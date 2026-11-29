@@ -561,7 +561,7 @@ document.getElementById('bands').onchange=document.getElementById('lines').oncha
 var gpsR=L.svg({pane:(function(){var p=map.createPane('gps');p.style.zIndex=660;return 'gps';})()}).addTo(map);
 var gps={watch:null,follow:false,first:true,dot:null,acc:null,last:null,lock:null,rbtn:null,h:null,shaftH:null,c:null,arrow:null,shaft:null,goto:null,gline:null,arrived:false};
 map.createPane('gpsm').style.zIndex=670;
-var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().appendChild(gpsInfo);
+var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';document.getElementById('map').appendChild(gpsInfo);
 L.DomEvent.disableClickPropagation(gpsInfo);
 L.DomEvent.on(gpsInfo,'click',function(ev){
  var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
@@ -571,7 +571,7 @@ L.DomEvent.on(gpsInfo,'click',function(ev){
  var r=document.createElement('a');
  r.href='#';r.id='gpsrc';r.title='Riposiziona sul cursore';r.setAttribute('role','button');r.setAttribute('aria-label','Riposiziona la mappa sul cursore');
  r.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2V5M12 19V22M2 12H5M19 12H22"/></svg>';
- map.getContainer().appendChild(r);L.DomEvent.disableClickPropagation(r);
+ document.getElementById('map').appendChild(r);L.DomEvent.disableClickPropagation(r);
  L.DomEvent.on(r,'click',function(e){L.DomEvent.preventDefault(e);gpsRecenter();});
  gps.rbtn=r;
 })();
@@ -1191,7 +1191,7 @@ function srcPanel(){
 }
 cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento della mappa (tocca per cambiare)';
 cmpEl.innerHTML='<svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 3L21 16H9Z" fill="#e11d48"/><path d="M15 27L9 16H21Z" fill="#8a97a0"/><text x="15" y="12.8" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Arial,sans-serif" fill="#ffffff">N</text></svg>';
-map.getContainer().appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);
+document.getElementById('map').appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);
 cmpEl.addEventListener('click',function(){setOrient(gps.cu?'north':'course');});
 map.on('resize',function(){if(gps.cu){cuSize(true);cuApply();}});
 
