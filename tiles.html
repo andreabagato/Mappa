@@ -30,6 +30,8 @@ label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #xh{transition:opacity .4s}
 #xht{position:absolute;left:16px;top:7px;white-space:nowrap;font-size:calc(22px*var(--fs));font-weight:700;line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000;pointer-events:none}
 #xhc{position:absolute;right:16px;top:7px;text-align:right;white-space:nowrap;pointer-events:none;font-size:calc(22px*var(--fs));font-weight:700;line-height:1.1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000}
+#gpsh{margin-top:2px;font-size:calc(22px*var(--fs));line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
+#gpsh.old{opacity:.55}
 #gpsc{margin-top:2px;font-size:calc(22px*var(--fs));line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
 #rot{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 50%;transition:transform .35s linear}
 #cmp{position:absolute;right:10px;top:11px;z-index:800;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -91,6 +93,9 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
 .wprow .bt button{margin:6px 6px 0 0;padding:6px 12px;font-size:calc(13px*var(--fs))}
 .wpd{background:#c0392b}
 .gpsg{font-size:calc(15px*var(--fs));font-weight:600;margin:2px 0 4px;color:#ffb27a}
+.gpsl{font-size:calc(15px*var(--fs));font-weight:600;color:#ffb27a}
+.gpsl small{font-size:calc(13px*var(--fs));font-weight:400}
+.gpsl.gpsn{font-weight:400;opacity:.8;font-size:calc(13px*var(--fs))}
 .gpsx{display:inline-block;padding:2px 9px;margin-left:6px;background:rgba(255,255,255,.2);border-radius:4px;cursor:pointer}
 .trkbar{height:8px;background:#dbe6ea;border-radius:4px;overflow:hidden}
 .trkfill{height:100%;background:#7c3aed}.trkfill.o{background:#e8890c}.trkfill.r{background:#dc2626}
@@ -642,10 +647,11 @@ function gpsMove(ll,v,h){
 }
 function gpsRender(){
  var c=gps.c;if(!c)return;
- var vh=gpsVec(c),ac=c.accuracy||0,us=unitSpeed(),u=us[3],k=us[2];
+ var vh=gpsVec(c),us=unitSpeed(),u=us[3],k=us[2];
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
- var rot=vh.h!==null?' · '+Math.round(vh.h)+'° '+GPS_DIR[Math.round(vh.h/45)%8]:'';
- gpsMsg('<div id="gpsv">'+vs+' <small>'+u+rot+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude,'<br>')+'</div>'+wpGoText()+trkText()+'<div>'+xhText(probe(c.latitude,c.longitude))+'</div>'+(ac>50?'<small>precisione GPS bassa: profondità poco affidabile</small>':''));
+ var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
+ var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
+ gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude,'<br>')+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+wpGoText()+trkText());
 }
 function gpsLayers(){
  var c=gps.c,ll=gps.last,ac=c.accuracy||0;
@@ -805,13 +811,23 @@ var UNITS_DIST=[['nm','NM'],['km','km'],['mi','mi']];
 var UNITS_DEPTH=[['m','m'],['ft','ft'],['fm','fm']];
 var UNITS_TEMP=[['c','°C'],['f','°F']];
 var UNITS_COORD=[['dd','DD'],['ddm','DDM'],['dms','DMS']];
-var UNIT_SETS={speed:UNITS_SPEED,dist:UNITS_DIST,depth:UNITS_DEPTH,temp:UNITS_TEMP,wind:UNITS_SPEED,coord:UNITS_COORD};
-var units={speed:'kn',dist:'nm',depth:'m',temp:'c',wind:'kn',coord:'dd'};
+var UNITS_FUEL=[['l','L/h'],['gal','gal/h']];
+var UNIT_SETS={speed:UNITS_SPEED,dist:UNITS_DIST,depth:UNITS_DEPTH,temp:UNITS_TEMP,wind:UNITS_SPEED,coord:UNITS_COORD,fuel:UNITS_FUEL};
+var units={speed:'kn',dist:'nm',depth:'m',temp:'c',wind:'kn',coord:'dd',fuel:'l'};
 try{
  var uj=JSON.parse(lsGet('isobate_units')||'null');
  if(uj)for(var uk in UNIT_SETS)if(UNIT_SETS[uk].some(function(u){return u[0]===uj[uk];}))units[uk]=uj[uk];
 }catch(e){}
 function unitsSave(){lsSet('isobate_units',JSON.stringify(units));}
+// consumi: velocità di crociera (nodi) e consumo a quella velocità (litri/ora); vuoti finché l'utente non li imposta
+var KN_MS=0.514444,GAL_L=3.785411784,cruise={kn:null,lh:null};
+try{var cj=JSON.parse(lsGet('isobate_cruise')||'null');if(cj){if(typeof cj.kn==='number'&&cj.kn>0&&cj.kn<=100)cruise.kn=cj.kn;if(typeof cj.lh==='number'&&cj.lh>0&&cj.lh<=2000)cruise.lh=cj.lh;}}catch(e){}
+function cruiseSave(){lsSet('isobate_cruise',JSON.stringify(cruise));}
+function fuelAmt(l){var g=units.fuel==='gal',x=g?l/GAL_L:l,r=Math.round(x*10)/10;return (r<10?r.toFixed(1):String(Math.round(x))).replace('.',',')+(g?' gal':' L');}
+function cruiseLiters(m){return (cruise.kn===null||cruise.lh===null||!(m>=0))?null:m/(cruise.kn*KN_MS)/3600*cruise.lh;}
+function cruiseNearest(list,x){var b=list[0],bd=Infinity;list.forEach(function(v){var dd=Math.abs(v-x);if(dd<bd){bd=dd;b=v;}});return b;}
+function cruiseSpeedList(){var u=units.speed,a=[],i;if(u==='kmh'){for(i=4;i<=74;i+=2)a.push(i);}else if(u==='mph'){for(i=2;i<=46;i++)a.push(i);}else{for(i=2;i<=40;i++)a.push(i);}return a;}
+function cruiseFuelList(){var a=[],i;if(units.fuel==='gal'){for(i=0.5;i<=10;i+=0.5)a.push(i);for(i=11;i<=30;i++)a.push(i);for(i=32;i<=80;i+=2)a.push(i);}else{for(i=1;i<=40;i++)a.push(i);for(i=45;i<=100;i+=5)a.push(i);for(i=110;i<=300;i+=10)a.push(i);}return a;}
 function unitSpeed(){return UNITS_SPEED.filter(function(u){return u[0]===units.speed;})[0]||UNITS_SPEED[0];}
 function depthFmt(d){
  var u=units.depth,k=u==='ft'?3.28084:(u==='fm'?0.546807:1),l=u==='ft'?' ft':(u==='fm'?' fm':' m');
@@ -853,15 +869,38 @@ function chipRow(items,cur,pick,cls,label){
  seg.mark=mark;return seg;
 }
 var UEX={dist:'5 km',depth:'25 m',speed:'5 m/s',temp:'22 °C',wind:'8 m/s'};
+function unitsFuelArea(bd){
+ var sec=wpH('div',{class:'usec'}),box=wpH('div',null),ex=wpH('div',{class:'uex'});
+ function cex(){var l=cruiseLiters(18520);ex.textContent='Esempio: '+wpFmtDist(18520)+' → '+(l===null?'imposta velocità e consumo':'≈ '+fuelAmt(l));}
+ function redo(){cex();if(gps.c)gpsRender();}
+ function fill(){
+  box.innerHTML='';
+  var us=unitSpeed(),sl=cruiseSpeedList(),fl=cruiseFuelList(),gal=units.fuel==='gal',fu=gal?'gal/h':'L/h';
+  box.appendChild(wpH('div',{class:'ut',style:'margin-top:8px',text:'Velocità di crociera'}));
+  box.appendChild(selectRow([['','Non impostata']].concat(sl.map(function(n){return [n,n+' '+us[3]];})),cruise.kn===null?'':cruiseNearest(sl,cruise.kn*KN_MS*us[2]),function(v){
+   cruise.kn=(v===''||!isFinite(+v))?null:Math.round(+v/us[2]/KN_MS*1000)/1000;cruiseSave();redo();
+  },'Velocità di crociera'));
+  box.appendChild(wpH('div',{class:'ut',style:'margin-top:8px',text:'Consumo a velocità di crociera'}));
+  box.appendChild(selectRow([['','Non impostato']].concat(fl.map(function(n){return [n,String(n).replace('.',',')+' '+fu];})),cruise.lh===null?'':cruiseNearest(fl,gal?cruise.lh/GAL_L:cruise.lh),function(v){
+   cruise.lh=(v===''||!isFinite(+v))?null:Math.round((gal?+v*GAL_L:+v)*1000)/1000;cruiseSave();redo();
+  },'Consumo a velocità di crociera'));
+ }
+ sec.appendChild(wpH('div',{class:'ut',text:'Consumi'}));
+ sec.appendChild(wpH('div',{class:'uex',style:'margin:0 0 6px',text:'Serve a stimare il carburante quando usi «Vai» su un waypoint: indica a che velocità navighi di solito e quanto consumi a quella velocità.'}));
+ sec.appendChild(chipRow(UNITS_FUEL.map(function(o){return [o[0],o[1]];}),units.fuel,function(id){units.fuel=id;unitsSave();fill();redo();},'','Unità dei consumi'));
+ sec.appendChild(box);sec.appendChild(ex);fill();cex();bd.appendChild(sec);
+ return function(){fill();cex();};
+}
 function unitsPanel(){
- var bd=wpFrame('Unità di misura');
+ var bd=wpFrame('Unità di misura'),fuelRef=null;
  bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Tocca l’unità che preferisci: vale subito in tutta l’app. Sotto ogni scelta vedi un esempio.'}));
  UPANEL.forEach(function(sp){
   var sec=wpH('div',{class:'usec'}),ex=wpH('div',{class:'uex'});
   function show(){ex.textContent='Esempio: '+(UEX[sp[1]]?UEX[sp[1]]+' → ':'')+sp[3]();}
-  var seg=chipRow(sp[2].map(function(o){return [o[0],o[1]];}),units[sp[1]],function(id){units[sp[1]]=id;unitsSave();gpsRedo();if(gps.c)gpsRender();updXh();show();},'',sp[0]);
+  var seg=chipRow(sp[2].map(function(o){return [o[0],o[1]];}),units[sp[1]],function(id){units[sp[1]]=id;unitsSave();gpsRedo();if(gps.c)gpsRender();updXh();show();if(fuelRef)fuelRef();},'',sp[0]);
   sec.appendChild(wpH('div',{class:'ut',text:sp[0]}));sec.appendChild(seg);sec.appendChild(ex);show();bd.appendChild(sec);
  });
+ fuelRef=unitsFuelArea(bd);
  bd.appendChild(wpH('small',{style:'display:block;margin-top:4px;color:#456',text:'Le isobate disegnate sulla mappa restano sempre in m. Temperatura e vento sono già salvati: serviranno quando arriveranno queste funzioni.'}));
 }
 
@@ -1316,6 +1355,7 @@ function wpFmtDist(m){
  if(d==='km')return m<1000?Math.round(m)+' m':f(m/1000)+' km';
  return m<161?Math.round(m*3.28084)+' ft':f(m/1609.344)+' mi';
 }
+function wpFmtHm(s){if(!isFinite(s)||s<0)return '—';var m=Math.round(s/60);return pad2(Math.floor(m/60))+'h,'+pad2(m%60)+'m';}
 function wpFmtEta(s){if(!isFinite(s)||s>86400)return '';if(s<60)return '<1 min';var m=Math.round(s/60);return m<90?m+' min':Math.floor(m/60)+' h '+pad2(m%60)+' min';}
 function wpFmtDate(t){var d=new Date(t);return d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});}
 function wpDir(b){return Math.round(b)+'° '+GPS_DIR[Math.round(b/45)%8];}
@@ -1441,14 +1481,22 @@ function wpGoUpdate(){
  if(!gps.gline)gps.gline=L.polyline(pts,{renderer:gpsR,interactive:false,color:'#e8590c',weight:3,opacity:.95,dashArray:'2 8',lineCap:'round'}).addTo(map);
  else gps.gline.setLatLngs(pts);
 }
+function wpGoEta(w,d,v){
+ var now=Date.now(),key=w.id+'|'+units.speed+'|'+units.fuel+'|'+cruise.kn+'|'+cruise.lh;
+ if(gps.eta&&gps.eta.key===key&&now-gps.eta.t<3000)return gps.eta.h;
+ var h='<div class="gpsl">Tempo: '+((v!==null&&v>=GPS_MINV)?wpFmtHm(d/v):'—')+'</div>',l=cruiseLiters(d);
+ if(l!==null){var us=unitSpeed();h+='<div class="gpsl">Consumo: ≈ '+fuelAmt(l)+' <small>a '+Math.round(cruise.kn*KN_MS*us[2])+' '+us[3]+'</small></div>';}
+ else h+='<div class="gpsl gpsn">Consumo: imposta i dati in Unità di misura</div>';
+ gps.eta=(v!==null&&v>=GPS_MINV)?{key:key,t:now,h:h}:null;return h;
+}
 function wpGoText(){
  var w=gps.goto?wpGet(gps.goto):null;
  if(!w){gps.goto=null;return '';}
  var me=gps.last;if(!me)return '';
- var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),vh=gps.c?gpsVec(gps.c):{v:null},t;
+ var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),vh=gps.c?gpsVec(gps.c):{v:null},t,ex='';
  if(d<25){t='<b>Arrivato</b> · '+escHtml(w.name);if(!gps.arrived){gps.arrived=true;try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
- else{if(d>60)gps.arrived=false;t='→ <b>'+escHtml(w.name)+'</b> · '+wpFmtDist(d)+' · '+wpDir(wpBrg(a,b))+((vh.v!==null&&vh.v>=GPS_MINV)?' · ~'+wpFmtEta(d/vh.v):'');}
- return '<div class="gpsg">'+t+' <span data-x="1" class="gpsx">✕</span></div>';
+ else{if(d>60)gps.arrived=false;t='→ <b>'+escHtml(w.name)+'</b> · '+wpFmtDist(d)+' · '+wpDir(wpBrg(a,b));ex=wpGoEta(w,d,vh.v);}
+ return '<div class="gpsg"><div>'+t+' <span data-x="1" class="gpsx">✕</span></div>'+ex+'</div>';
 }
 
 function wpXe(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
