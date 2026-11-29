@@ -1121,14 +1121,13 @@ function cuLayout(){
  return d;
 }
 function cuBig(on){
- if(!rotEl)return;
+ if(!rotEl||(!on&&!rotBig))return;
  var c=map.getCenter(),z=map.getZoom();
  if(on){
   if(!rotBig)rotSz0=map.getSize;
   rotBig=cuLayout();
   map.getSize=function(){return L.point(rotBig,rotBig);};
  }else{
-  if(!rotBig)return;
   rotBig=0;if(rotSz0)map.getSize=rotSz0;rotSz0=null;
   rotEl.style.left=rotEl.style.top=rotEl.style.width=rotEl.style.height='';
  }
