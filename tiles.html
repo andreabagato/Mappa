@@ -82,7 +82,7 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
 .wppop button{margin-top:8px;padding:6px 12px;font-size:calc(13px*var(--fs))}
 #wpt{position:absolute;top:11px;left:56px;right:62px;z-index:900;display:none;background:rgba(8,40,60,.95);color:#fff;border-radius:8px;padding:8px 12px;font-size:calc(13px*var(--fs));line-height:1.35}
 #wpt button{margin:4px 8px 0 0;padding:4px 10px;font-size:calc(12px*var(--fs));background:#fff;color:#08414f}
-#wpp{position:fixed;inset:0;z-index:3000;background:#f7fafb;display:none;flex-direction:column}
+#wpp{position:fixed;top:0;right:0;bottom:0;left:0;z-index:3000;background:#f7fafb;display:none;flex-direction:column}
 #wpp .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#08414f;color:#fff;font-weight:600}
 #wpp .bar button{margin:0;background:#fff;color:#08414f}
 #wpp .bd{flex:1;overflow-y:auto;padding:12px 14px}
@@ -95,14 +95,23 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
 .trkbar{height:8px;background:#dbe6ea;border-radius:4px;overflow:hidden}
 .trkfill{height:100%;background:#7c3aed}.trkfill.o{background:#e8890c}.trkfill.r{background:#dc2626}
 .gpsr{font-size:calc(14px*var(--fs));font-weight:700;color:#ff8a8a;margin:2px 0 4px}
-.clr{display:flex;align-items:center;gap:8px;border:1px solid #cfdde3;border-radius:8px;background:#fff;padding:6px 10px;margin:6px 0}
-.clr label{flex:1;margin:0;min-width:0;word-break:break-word}
-.clr input[type=checkbox]{width:24px;height:24px;flex:none;margin:0}
+.clhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.clpen{margin:0 0 0 8px;display:inline-flex;align-items:center;background:#e3eefc;color:#0b5d73;padding:7px 12px;font-size:calc(14px*var(--fs));flex:none}
+.clpen svg{width:18px;height:18px;margin-right:6px}
+.clopen{display:block;width:100%;text-align:left;background:#fff;color:#12303a;border:1px solid #cfdde3;border-radius:8px;margin:8px 0;padding:12px 14px;font-weight:400}
+.clopen b{display:block;font-size:calc(17px*var(--fs));color:#08414f}
+.clopen small{display:block;color:#456;margin-top:2px}
+.clr{display:flex;align-items:center;border:1px solid #cfdde3;border-radius:8px;background:#fff;padding:2px 12px;margin:6px 0}
+.clr label{flex:1;margin:0;padding:10px 0;min-width:0;word-break:break-word;font-size:calc(17px*var(--fs))}
+.clr input[type=checkbox]{width:26px;height:26px;flex:none;margin:0 12px 0 0}
 .clr.d span{text-decoration:line-through;color:#789}
+.clr .clt{flex:1;padding:10px 0;min-width:0;word-break:break-word;font-size:calc(17px*var(--fs))}
 .clb button{margin:6px 6px 0 0;padding:6px 12px;font-size:calc(13px*var(--fs))}
-.clq{display:flex;align-items:center;gap:8px;margin:6px 0}
-.clq input[type=text]{flex:1}
+.clq{display:flex;align-items:center;margin:6px 0 0}
+.clq input[type=text]{flex:1;margin-right:8px;min-width:0}
 .clq button{margin:0;flex:none}
+.cli{font-size:max(16px,calc(16px*var(--fs)))}
+.clcnt{display:block;text-align:right;color:#789;margin:2px 0 6px}
 @media(max-width:760px){header{padding:6px 12px;font-size:calc(14px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 </head>
@@ -880,7 +889,7 @@ function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringif
 function quickCheck(id,text){var cb=wpH('input',{type:'checkbox'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
 function quickPanel(){
  var bd=wpFrame('Strumenti rapidi'),sec=wpH('div',{class:'usec'});
- var cs=wpH('div',{class:'usec'}),cb0=wpH('button',{text:'Checklist ('+CL.length+')',on:{click:clList}});cb0.setAttribute('style','margin-top:0;width:100%;text-align:left');
+ var cs=wpH('div',{class:'usec'}),cb0=wpH('button',{text:'Checklist ('+CL.length+')',on:{click:function(){clList();}}});cb0.setAttribute('style','margin-top:0;width:100%;text-align:left');
  cs.appendChild(cb0);bd.appendChild(cs);
  QUICK_TOOLS.forEach(function(q){sec.appendChild(quickCheck(q[0],q[1]));});
  bd.appendChild(sec);
@@ -1123,11 +1132,11 @@ function tidePanel(){
 }
 // --- fine Maree ---
 
-var rotEl=null,cmpEl=null,rotBig=0,rotSz0=null;
+var rotEl=null,cmpEl=null,rotBig=0,rotSz0=null,rotSx=0,rotSy=0;
 function cuScr(){var c=map.getContainer();return (c.clientWidth&&c.clientHeight)?{x:c.clientWidth,y:c.clientHeight}:(rotSz0||map.getSize).call(map);}
 function cuLayout(){
  var s=cuScr(),d=Math.ceil(Math.hypot(s.x,s.y))+2;d+=d%2;
- rotEl.style.left=(s.x-d)/2+'px';rotEl.style.top=(s.y-d)/2+'px';rotEl.style.width=d+'px';rotEl.style.height=d+'px';
+ rotSx=s.x;rotSy=s.y;rotEl.style.left=(s.x-d)/2+'px';rotEl.style.top=(s.y-d)/2+'px';rotEl.style.width=d+'px';rotEl.style.height=d+'px';
  return d;
 }
 function cuBig(on){
@@ -1214,7 +1223,7 @@ cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento del
 cmpEl.innerHTML='<svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 3L21 16H9Z" fill="#e11d48"/><path d="M15 27L9 16H21Z" fill="#8a97a0"/><text x="15" y="12.8" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Arial,sans-serif" fill="#ffffff">N</text></svg>';
 map.getContainer().appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);
 cmpEl.addEventListener('click',function(){setOrient(gps.cu?'north':'course');});
-map.on('resize',cuApply);window.addEventListener('resize',function(){if(gps.cu&&rotBig){cuBig(true);cuApply();}});
+map.on('resize',cuApply);window.addEventListener('resize',function(){if(gps.cu&&rotBig){var q=cuScr();if(q.x===rotSx&&q.y===rotSy)return;cuBig(true);cuApply();}});
 
 gps.bowOn=lsGet('isobate_bow')==='1';gps.bowOff=+lsGet('isobate_bowoff')||0;
 gps.bowC=null;gps.bn=0;gps.bsx=0;gps.bcx=0;gps.bowT=0;gps.bowEv=0;gps.bow=null;gps.bowHalo=null;gps.bowL=null;
@@ -1811,7 +1820,9 @@ function trkEdit(id){
 }
 
 // --- Checklist: elenchi riutilizzabili per preparare le uscite (solo in questo telefono, funziona senza rete) ---
-var CL_KEY='isobate_checklists',CL=[],clN=0;
+// Uso normale: si vedono solo le scritte dell'utente con la casella. Con la matita (Modifica) compaiono i comandi.
+var CL_KEY='isobate_checklists',CL=[],clN=0,CL_MAXN=30,CL_MAXT=60;
+var CL_PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L5 16L16.5 4.5A2 2 0 0 1 19.5 7.5L8 19Z"/><path d="M14.5 6.5L17.5 9.5"/></svg>';
 function clId(){clN++;return 'c'+Math.random().toString(36).slice(2,8)+clN;}
 function clDefault(){return [{id:clId(),name:'Uscita in mare',items:['Documenti','Chiavi imbarcazione','Carburante','Acqua','Giubbotti','Telefono carico'].map(function(t){return {id:clId(),t:t,d:false};})}];}
 function clSave(){
@@ -1825,7 +1836,7 @@ function clLoad(){
   var a=JSON.parse(lsGet(CL_KEY));
   if(Array.isArray(a)){
    CL=a.filter(function(c){return c&&typeof c.name==='string'&&Array.isArray(c.items);}).map(function(c){
-    return {id:uid(c.id),name:c.name.slice(0,60),items:c.items.filter(function(i){return i&&typeof i.t==='string';}).map(function(i){return {id:uid(i.id),t:i.t.slice(0,120),d:i.d===true};})};
+    return {id:uid(c.id),name:c.name.slice(0,CL_MAXN),items:c.items.filter(function(i){return i&&typeof i.t==='string';}).map(function(i){return {id:uid(i.id),t:i.t.slice(0,CL_MAXT),d:i.d===true};})};
    });
    ok=true;
   }
@@ -1836,84 +1847,116 @@ function clGet(id){return CL.filter(function(c){return c.id===id;})[0];}
 function clSummary(c){var n=c.items.length,d=c.items.filter(function(i){return i.d;}).length;return n?(d+' di '+n+' completate'+(d===n?' ✔':'')):'Nessun elemento';}
 function clScroll(){var b=wpP.children&&wpP.children[1];return b&&b.scrollTop?b.scrollTop:0;}
 function clMove(arr,i,dir){var j=i+dir;if(j<0||j>=arr.length)return false;var t=arr[i];arr[i]=arr[j];arr[j]=t;clSave();return true;}
-function clBtn(text,fn,cls,dis,st){var b=wpH('button',{text:text,class:cls||'',on:{click:fn}});if(dis)b.setAttribute('disabled','disabled');if(st)b.setAttribute('style',st);return b;}
-function clArm(text,fn){var b=wpH('button',{text:text,class:'wpd'}),armed=false;b.addEventListener('click',function(){if(!armed){armed=true;b.textContent='Tocca ancora per eliminare';return;}fn();});return b;}
-function clList(){
+function clBtn(text,fn,cls,dis,st){var b=wpH('button',{text:text,type:'button',class:cls||'',on:{click:fn}});if(dis)b.setAttribute('disabled','disabled');if(st)b.setAttribute('style',st);return b;}
+function clArm(text,fn){var b=wpH('button',{text:text,type:'button',class:'wpd'}),armed=false;b.addEventListener('click',function(){if(!armed){armed=true;b.textContent='Tocca ancora per eliminare';return;}fn();});return b;}
+// campo di testo con limite e contatore (es. 12/30)
+function clInput(val,max,ph){
+ var inp=wpH('input',{type:'text',class:'cli',maxlength:String(max),value:val||'',placeholder:ph||'',autocapitalize:'sentences'}),cnt=wpH('small',{class:'clcnt'});
+ function u(){cnt.textContent=inp.value.length+'/'+max;}
+ inp.addEventListener('input',u);u();
+ return {input:inp,cnt:cnt};
+}
+// riga in alto: testo a sinistra, matita (o «Fine») a destra
+function clHead(bd,txt,edit,fn){
+ var pen=wpH('button',{type:'button',class:'clpen','aria-label':edit?'Fine modifica':'Modifica'}),sm=wpH('small',{style:'color:#456',text:txt});
+ if(edit)pen.textContent='Fine';else{pen.innerHTML=CL_PEN;pen.appendChild(wpH('span',{text:'Modifica'}));}
+ pen.addEventListener('click',fn);
+ bd.appendChild(wpH('div',{class:'clhead'},[sm,pen]));
+ return sm;
+}
+var CL_GREY='margin-left:6px;background:#6b7c85',CL_GAP='margin-right:6px';
+function clList(edit){
+ edit=edit===true;
  var sc=clScroll(),bd=wpFrame('Checklist ('+CL.length+')');
- bd.appendChild(wpH('div',null,[clBtn('Nuova checklist',clNew)]));
- bd.appendChild(wpH('small',{style:'display:block;margin:8px 0;color:#456',text:'Le checklist e le spunte restano salvate in questo telefono e funzionano anche senza rete. Con «Ripristina checklist» togli tutte le spunte per riusarla.'}));
- if(!CL.length)bd.appendChild(wpH('p',{text:'Nessuna checklist. Creane una con «Nuova checklist».'}));
+ clHead(bd,edit?'Modifica elenco':'Tocca una checklist per usarla',edit,function(){clList(!edit);});
+ if(edit)bd.appendChild(wpH('div',null,[clBtn('Nuova checklist',function(){clNew();})]));
+ if(!CL.length)bd.appendChild(wpH('p',{text:edit?'Nessuna checklist. Creane una con «Nuova checklist».':'Nessuna checklist. Tocca «Modifica» per crearne una.'}));
  CL.forEach(function(c,i){
+  if(!edit){
+   bd.appendChild(wpH('button',{type:'button',class:'clopen',on:{click:function(){clOpen(c.id);}}},[wpH('b',{text:c.name}),wpH('small',{text:clSummary(c)})]));
+   return;
+  }
   bd.appendChild(wpH('div',{class:'wprow'},[
    wpH('b',{text:c.name}),wpH('small',{text:clSummary(c)}),
    wpH('div',{class:'bt'},[
-    clBtn('Apri',function(){clOpen(c.id);}),
-    clBtn('↑ Su',function(){if(clMove(CL,i,-1))clList();},'',i===0),
-    clBtn('↓ Giù',function(){if(clMove(CL,i,1))clList();},'',i===CL.length-1),
+    clBtn('Rinomina',function(){clRename(c.id,'list');}),
+    clBtn('↑ Su',function(){if(clMove(CL,i,-1))clList(true);},'',i===0),
+    clBtn('↓ Giù',function(){if(clMove(CL,i,1))clList(true);},'',i===CL.length-1),
     clBtn('Duplica',function(){clDuplicate(c.id);}),
     clArm('Elimina',function(){clDelete(c.id);})
    ])
   ]));
  });
+ if(!edit&&CL.length)bd.appendChild(wpH('small',{style:'display:block;margin:10px 0;color:#456',text:'Le checklist e le spunte restano salvate in questo telefono e funzionano anche senza rete.'}));
  bd.scrollTop=sc;
 }
 function clNew(){
- var bd=wpFrame('Nuova checklist'),nm=wpH('input',{type:'text',maxlength:'60',placeholder:'Nome (per esempio Uscita di pesca)'});
- bd.appendChild(wpH('label',{style:'display:block'},['Nome',nm]));
- function go(){var n=(nm.value||'').trim().slice(0,60);if(!n){wpToast('Scrivi un nome per la checklist.');return;}var c={id:clId(),name:n,items:[]};CL.push(c);clSave();clOpen(c.id,null,true);}
- bd.appendChild(wpH('div',null,[clBtn('Crea',go),clBtn('Annulla',clList,'',false,'margin-left:6px;background:#6b7c85')]));
+ var bd=wpFrame('Nuova checklist'),f=clInput('',CL_MAXN,'Nome (per esempio Uscita di pesca)');
+ bd.appendChild(wpH('label',{style:'display:block'},['Nome',f.input,f.cnt]));
+ function go(){var n=(f.input.value||'').trim().slice(0,CL_MAXN);if(!n){wpToast('Scrivi un nome per la checklist.');return;}var c={id:clId(),name:n,items:[]};CL.push(c);clSave();clOpen(c.id,true,null,true);}
+ bd.appendChild(wpH('div',null,[clBtn('Crea',go),clBtn('Annulla',function(){clList(true);},'',false,CL_GREY)]));
 }
-function clRename(id){
+function clRename(id,from){
  var c=clGet(id);if(!c){clList();return;}
- var bd=wpFrame('Rinomina checklist'),nm=wpH('input',{type:'text',maxlength:'60',value:c.name});
- bd.appendChild(wpH('label',{style:'display:block'},['Nome',nm]));
- var no=clBtn('Annulla',function(){clOpen(id);},'',false,'margin-left:6px;background:#6b7c85');
- bd.appendChild(wpH('div',null,[clBtn('Salva',function(){var n=(nm.value||'').trim().slice(0,60);if(n){c.name=n;clSave();}clOpen(id);}),no]));
+ function back(){if(from==='list')clList(true);else clOpen(id,true);}
+ var bd=wpFrame('Rinomina checklist'),f=clInput(c.name,CL_MAXN);
+ bd.appendChild(wpH('label',{style:'display:block'},['Nome',f.input,f.cnt]));
+ bd.appendChild(wpH('div',null,[clBtn('Salva',function(){var n=(f.input.value||'').trim().slice(0,CL_MAXN);if(n){c.name=n;clSave();}back();}),clBtn('Annulla',back,'',false,CL_GREY)]));
 }
 function clDuplicate(id){
  var i=CL.map(function(c){return c.id;}).indexOf(id),c=CL[i];if(!c)return;
- var cp={id:clId(),name:('Copia di '+c.name).slice(0,60),items:c.items.map(function(t){return {id:clId(),t:t.t,d:false};})};
- CL.splice(i+1,0,cp);clSave();clList();wpToast('Checklist duplicata (senza spunte).');
+ var cp={id:clId(),name:('Copia di '+c.name).slice(0,CL_MAXN),items:c.items.map(function(t){return {id:clId(),t:t.t,d:false};})};
+ CL.splice(i+1,0,cp);clSave();clList(true);wpToast('Checklist duplicata (senza spunte).');
 }
-function clDelete(id){CL=CL.filter(function(c){return c.id!==id;});clSave();clList();}
-function clOpen(id,editId,focusAdd){
+function clDelete(id){CL=CL.filter(function(c){return c.id!==id;});clSave();clList(true);}
+function clOpen(id,edit,editId,focusAdd){
+ edit=edit===true;
  var c=clGet(id);if(!c){clList();return;}
- var sc=clScroll(),bd=wpFrame(c.name),sum=wpH('small',{style:'display:block;margin:0 0 8px;color:#456',text:clSummary(c)});
+ var sc=clScroll(),bd=wpFrame(c.name);
+ var sum=clHead(bd,edit?(c.items.length+(c.items.length===1?' elemento':' elementi')):clSummary(c),edit,function(){clOpen(id,!edit);});
  function upd(){sum.textContent=clSummary(c);}
- var addI=wpH('input',{type:'text',maxlength:'120',placeholder:'Nuovo elemento'});
- function add(){var t=(addI.value||'').trim().slice(0,120);if(!t)return;c.items.push({id:clId(),t:t,d:false});clSave();clOpen(id,null,true);}
- addI.addEventListener('keydown',function(e){if(e&&e.key==='Enter'){if(e.preventDefault)e.preventDefault();add();}});
- bd.appendChild(sum);
- bd.appendChild(wpH('div',{class:'clq'},[addI,clBtn('Aggiungi',add)]));
- if(!c.items.length)bd.appendChild(wpH('p',{text:'La checklist è vuota: scrivi sopra il primo elemento.'}));
+ var addI=null;
+ if(edit){
+  addI=clInput('',CL_MAXT,'Nuovo elemento');
+  var add=function(){var t=(addI.input.value||'').trim().slice(0,CL_MAXT);if(!t)return;c.items.push({id:clId(),t:t,d:false});clSave();clOpen(id,true,null,true);};
+  addI.input.addEventListener('keydown',function(e){if(e&&e.key==='Enter'){if(e.preventDefault)e.preventDefault();add();}});
+  bd.appendChild(wpH('div',{class:'clq'},[addI.input,clBtn('Aggiungi',add)]));bd.appendChild(addI.cnt);
+ }
+ if(!c.items.length)bd.appendChild(wpH('p',{text:edit?'La checklist è vuota: scrivi sopra il primo elemento.':'La checklist è vuota. Tocca «Modifica» per aggiungere gli elementi.'}));
  c.items.forEach(function(it,i){
+  if(!edit){
+   var cb=wpH('input',{type:'checkbox',checked:it.d}),line=wpH('div',{class:'clr'+(it.d?' d':'')},[wpH('label',null,[cb,wpH('span',{text:it.t})])]);
+   cb.addEventListener('change',function(){it.d=!!cb.checked;line.className='clr'+(it.d?' d':'');clSave();upd();});
+   bd.appendChild(line);return;
+  }
   if(it.id===editId){
-   var ei=wpH('input',{type:'text',maxlength:'120',value:it.t}),no=clBtn('Annulla',function(){clOpen(id);},'',false,'margin-left:6px;background:#6b7c85');
-   bd.appendChild(wpH('div',{class:'wprow'},[ei,wpH('div',{class:'bt'},[clBtn('Salva',function(){var t=(ei.value||'').trim().slice(0,120);if(t){it.t=t;clSave();}clOpen(id);}),no])]));
+   var f=clInput(it.t,CL_MAXT);
+   bd.appendChild(wpH('div',{class:'wprow'},[f.input,f.cnt,wpH('div',{class:'bt'},[
+    clBtn('Salva',function(){var t=(f.input.value||'').trim().slice(0,CL_MAXT);if(t){it.t=t;clSave();}clOpen(id,true);}),
+    clBtn('Annulla',function(){clOpen(id,true);},'',false,CL_GREY)])]));
    return;
   }
-  var cb=wpH('input',{type:'checkbox',checked:it.d}),sp=wpH('span',{text:it.t}),row=wpH('div',{class:'wprow'});
-  var line=wpH('div',{class:'clr'+(it.d?' d':'')},[wpH('label',null,[cb,sp])]);
-  cb.addEventListener('change',function(){it.d=!!cb.checked;line.className='clr'+(it.d?' d':'');clSave();upd();});
-  row.className='';row.appendChild(line);
-  row.appendChild(wpH('div',{class:'clb'},[
-   clBtn('Modifica',function(){clOpen(id,it.id);}),
-   clBtn('↑',function(){if(clMove(c.items,i,-1))clOpen(id);},'',i===0),
-   clBtn('↓',function(){if(clMove(c.items,i,1))clOpen(id);},'',i===c.items.length-1),
-   clArm('Elimina',function(){c.items.splice(i,1);clSave();clOpen(id);})
+  bd.appendChild(wpH('div',{class:'wprow'},[
+   wpH('div',{class:'clt',text:it.t}),
+   wpH('div',{class:'clb'},[
+    clBtn('Modifica',function(){clOpen(id,true,it.id);}),
+    clBtn('↑',function(){if(clMove(c.items,i,-1))clOpen(id,true);},'',i===0),
+    clBtn('↓',function(){if(clMove(c.items,i,1))clOpen(id,true);},'',i===c.items.length-1),
+    clArm('Elimina',function(){c.items.splice(i,1);clSave();clOpen(id,true);})
+   ])
   ]));
-  bd.appendChild(row);
  });
- var gap='margin-right:6px';
- bd.appendChild(wpH('div',{style:'margin-top:14px'},[
-  clBtn('Ripristina checklist',function(){c.items.forEach(function(i){i.d=false;});clSave();clOpen(id);wpToast('Tutte le voci sono state deselezionate.');},'',false,gap),
-  clBtn('Rinomina',function(){clRename(id);},'',false,gap),
-  clBtn('Duplica',function(){clDuplicate(id);},'',false,gap),
-  clArm('Elimina checklist',function(){clDelete(id);}),
-  clBtn('Elenco checklist',clList,'',false,'background:#6b7c85;margin-left:6px')
- ]));
+ var foot=edit?[
+  clBtn('Rinomina',function(){clRename(id,'open');},'',false,CL_GAP),
+  clBtn('Duplica',function(){clDuplicate(id);},'',false,CL_GAP),
+  clArm('Elimina checklist',function(){clDelete(id);})
+ ]:[
+  clBtn('Ripristina checklist',function(){c.items.forEach(function(i){i.d=false;});clSave();clOpen(id);wpToast('Tutte le voci sono state deselezionate.');},'',false,CL_GAP)
+ ];
+ foot.push(clBtn('Elenco checklist',function(){clList();},'',false,CL_GREY));
+ bd.appendChild(wpH('div',{style:'margin-top:14px'},foot));
  bd.scrollTop=sc;
- if(focusAdd&&addI.focus)addI.focus();
+ if(focusAdd&&addI&&addI.input.focus)addI.input.focus();
 }
 clLoad();
 
