@@ -32,19 +32,19 @@ label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #xhc{position:absolute;right:16px;top:7px;text-align:right;white-space:nowrap;pointer-events:none;font-size:calc(22px*var(--fs));font-weight:700;line-height:1.1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000}
 #gpsc{margin-top:2px;font-size:calc(22px*var(--fs));line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
 #rot{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 50%;transition:transform .35s linear}
-#cmp{position:absolute;right:10px;top:11px;z-index:800;width:42px;height:42px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;cursor:pointer}
-#cmp svg{width:33px;height:33px;transition:transform .35s linear}
-#wpnew,#qkb{display:flex;align-items:center;justify-content:center;width:37px;height:37px}
+#cmp{position:absolute;right:10px;top:11px;z-index:800;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#cmp svg{width:30px;height:30px;transition:transform .35s linear}
+#wpnew,#qkb{display:flex;align-items:center;justify-content:center;width:36px;height:36px}
 #wpnew{color:#e8590c}
 #qkb{color:#0b5d73}
 #qkb.on{background:#e3eefc;color:#1a73e8}
-#gpsrc{position:absolute;right:14.5px;top:64px;z-index:800;display:flex;align-items:center;justify-content:center;width:33px;height:33px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);color:#0b5d73;text-decoration:none;cursor:pointer}
+#gpsrc{position:absolute;right:10px;top:62px;z-index:800;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);color:#0b5d73;text-decoration:none;cursor:pointer}
 #gpsrc.on{background:#e3eefc;color:#1a73e8}
-#wpnew svg,#mnub svg,#qkb svg{width:24px;height:24px}
-div.leaflet-control-zoom a{width:33px!important;height:33px!important;line-height:33px!important;font-size:24px!important}
+#wpnew svg,#mnub svg,#qkb svg,#gpsrc svg{width:24px;height:24px}
+div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-height:36px!important;font-size:24px!important}
 .leaflet-top .leaflet-control{margin-top:11px}
 .mnuw{position:relative}
-#mnub{display:flex;align-items:center;justify-content:center;width:37px;height:37px;color:#0b5d73;background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
+#mnub{display:flex;align-items:center;justify-content:center;width:40px;height:40px;color:#0b5d73;background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
 #mnub.open{background:#e3eefc;color:#1a73e8}
 #mnub.rec::after,#mnub.rec.open::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#dc2626;border:2px solid #fff}
 #mnud{display:none;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
@@ -95,6 +95,14 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
 .trkbar{height:8px;background:#dbe6ea;border-radius:4px;overflow:hidden}
 .trkfill{height:100%;background:#7c3aed}.trkfill.o{background:#e8890c}.trkfill.r{background:#dc2626}
 .gpsr{font-size:calc(14px*var(--fs));font-weight:700;color:#ff8a8a;margin:2px 0 4px}
+.clr{display:flex;align-items:center;gap:8px;border:1px solid #cfdde3;border-radius:8px;background:#fff;padding:6px 10px;margin:6px 0}
+.clr label{flex:1;margin:0;min-width:0;word-break:break-word}
+.clr input[type=checkbox]{width:24px;height:24px;flex:none;margin:0}
+.clr.d span{text-decoration:line-through;color:#789}
+.clb button{margin:6px 6px 0 0;padding:6px 12px;font-size:calc(13px*var(--fs))}
+.clq{display:flex;align-items:center;gap:8px;margin:6px 0}
+.clq input[type=text]{flex:1}
+.clq button{margin:0;flex:none}
 @media(max-width:760px){header{padding:6px 12px;font-size:calc(14px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 </head>
@@ -872,6 +880,8 @@ function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringif
 function quickCheck(id,text){var cb=wpH('input',{type:'checkbox'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
 function quickPanel(){
  var bd=wpFrame('Strumenti rapidi'),sec=wpH('div',{class:'usec'});
+ var cs=wpH('div',{class:'usec'}),cb0=wpH('button',{text:'Checklist ('+CL.length+')',on:{click:clList}});cb0.setAttribute('style','margin-top:0;width:100%;text-align:left');
+ cs.appendChild(cb0);bd.appendChild(cs);
  QUICK_TOOLS.forEach(function(q){sec.appendChild(quickCheck(q[0],q[1]));});
  bd.appendChild(sec);
 }
@@ -1800,6 +1810,113 @@ function trkEdit(id){
  ]));
 }
 
+// --- Checklist: elenchi riutilizzabili per preparare le uscite (solo in questo telefono, funziona senza rete) ---
+var CL_KEY='isobate_checklists',CL=[],clN=0;
+function clId(){clN++;return 'c'+Math.random().toString(36).slice(2,8)+clN;}
+function clDefault(){return [{id:clId(),name:'Uscita in mare',items:['Documenti','Chiavi imbarcazione','Carburante','Acqua','Giubbotti','Telefono carico'].map(function(t){return {id:clId(),t:t,d:false};})}];}
+function clSave(){
+ if(!lsSet(CL_KEY,JSON.stringify(CL))){wpToast('Non riesco a salvare le checklist (spazio pieno o salvataggio bloccato).');return false;}
+ return true;
+}
+function clLoad(){
+ var ok=false,seen={};
+ function uid(x){var i=String(x||'');if(!i||seen[i])i=clId();seen[i]=1;return i;}
+ try{
+  var a=JSON.parse(lsGet(CL_KEY));
+  if(Array.isArray(a)){
+   CL=a.filter(function(c){return c&&typeof c.name==='string'&&Array.isArray(c.items);}).map(function(c){
+    return {id:uid(c.id),name:c.name.slice(0,60),items:c.items.filter(function(i){return i&&typeof i.t==='string';}).map(function(i){return {id:uid(i.id),t:i.t.slice(0,120),d:i.d===true};})};
+   });
+   ok=true;
+  }
+ }catch(e){}
+ if(!ok){CL=clDefault();clSave();}
+}
+function clGet(id){return CL.filter(function(c){return c.id===id;})[0];}
+function clSummary(c){var n=c.items.length,d=c.items.filter(function(i){return i.d;}).length;return n?(d+' di '+n+' completate'+(d===n?' ✔':'')):'Nessun elemento';}
+function clScroll(){var b=wpP.children&&wpP.children[1];return b&&b.scrollTop?b.scrollTop:0;}
+function clMove(arr,i,dir){var j=i+dir;if(j<0||j>=arr.length)return false;var t=arr[i];arr[i]=arr[j];arr[j]=t;clSave();return true;}
+function clBtn(text,fn,cls,dis,st){var b=wpH('button',{text:text,class:cls||'',on:{click:fn}});if(dis)b.setAttribute('disabled','disabled');if(st)b.setAttribute('style',st);return b;}
+function clArm(text,fn){var b=wpH('button',{text:text,class:'wpd'}),armed=false;b.addEventListener('click',function(){if(!armed){armed=true;b.textContent='Tocca ancora per eliminare';return;}fn();});return b;}
+function clList(){
+ var sc=clScroll(),bd=wpFrame('Checklist ('+CL.length+')');
+ bd.appendChild(wpH('div',null,[clBtn('Nuova checklist',clNew)]));
+ bd.appendChild(wpH('small',{style:'display:block;margin:8px 0;color:#456',text:'Le checklist e le spunte restano salvate in questo telefono e funzionano anche senza rete. Con «Ripristina checklist» togli tutte le spunte per riusarla.'}));
+ if(!CL.length)bd.appendChild(wpH('p',{text:'Nessuna checklist. Creane una con «Nuova checklist».'}));
+ CL.forEach(function(c,i){
+  bd.appendChild(wpH('div',{class:'wprow'},[
+   wpH('b',{text:c.name}),wpH('small',{text:clSummary(c)}),
+   wpH('div',{class:'bt'},[
+    clBtn('Apri',function(){clOpen(c.id);}),
+    clBtn('↑ Su',function(){if(clMove(CL,i,-1))clList();},'',i===0),
+    clBtn('↓ Giù',function(){if(clMove(CL,i,1))clList();},'',i===CL.length-1),
+    clBtn('Duplica',function(){clDuplicate(c.id);}),
+    clArm('Elimina',function(){clDelete(c.id);})
+   ])
+  ]));
+ });
+ bd.scrollTop=sc;
+}
+function clNew(){
+ var bd=wpFrame('Nuova checklist'),nm=wpH('input',{type:'text',maxlength:'60',placeholder:'Nome (per esempio Uscita di pesca)'});
+ bd.appendChild(wpH('label',{style:'display:block'},['Nome',nm]));
+ function go(){var n=(nm.value||'').trim().slice(0,60);if(!n){wpToast('Scrivi un nome per la checklist.');return;}var c={id:clId(),name:n,items:[]};CL.push(c);clSave();clOpen(c.id,null,true);}
+ bd.appendChild(wpH('div',null,[clBtn('Crea',go),clBtn('Annulla',clList,'',false,'margin-left:6px;background:#6b7c85')]));
+}
+function clRename(id){
+ var c=clGet(id);if(!c){clList();return;}
+ var bd=wpFrame('Rinomina checklist'),nm=wpH('input',{type:'text',maxlength:'60',value:c.name});
+ bd.appendChild(wpH('label',{style:'display:block'},['Nome',nm]));
+ var no=clBtn('Annulla',function(){clOpen(id);},'',false,'margin-left:6px;background:#6b7c85');
+ bd.appendChild(wpH('div',null,[clBtn('Salva',function(){var n=(nm.value||'').trim().slice(0,60);if(n){c.name=n;clSave();}clOpen(id);}),no]));
+}
+function clDuplicate(id){
+ var i=CL.map(function(c){return c.id;}).indexOf(id),c=CL[i];if(!c)return;
+ var cp={id:clId(),name:('Copia di '+c.name).slice(0,60),items:c.items.map(function(t){return {id:clId(),t:t.t,d:false};})};
+ CL.splice(i+1,0,cp);clSave();clList();wpToast('Checklist duplicata (senza spunte).');
+}
+function clDelete(id){CL=CL.filter(function(c){return c.id!==id;});clSave();clList();}
+function clOpen(id,editId,focusAdd){
+ var c=clGet(id);if(!c){clList();return;}
+ var sc=clScroll(),bd=wpFrame(c.name),sum=wpH('small',{style:'display:block;margin:0 0 8px;color:#456',text:clSummary(c)});
+ function upd(){sum.textContent=clSummary(c);}
+ var addI=wpH('input',{type:'text',maxlength:'120',placeholder:'Nuovo elemento'});
+ function add(){var t=(addI.value||'').trim().slice(0,120);if(!t)return;c.items.push({id:clId(),t:t,d:false});clSave();clOpen(id,null,true);}
+ addI.addEventListener('keydown',function(e){if(e&&e.key==='Enter'){if(e.preventDefault)e.preventDefault();add();}});
+ bd.appendChild(sum);
+ bd.appendChild(wpH('div',{class:'clq'},[addI,clBtn('Aggiungi',add)]));
+ if(!c.items.length)bd.appendChild(wpH('p',{text:'La checklist è vuota: scrivi sopra il primo elemento.'}));
+ c.items.forEach(function(it,i){
+  if(it.id===editId){
+   var ei=wpH('input',{type:'text',maxlength:'120',value:it.t}),no=clBtn('Annulla',function(){clOpen(id);},'',false,'margin-left:6px;background:#6b7c85');
+   bd.appendChild(wpH('div',{class:'wprow'},[ei,wpH('div',{class:'bt'},[clBtn('Salva',function(){var t=(ei.value||'').trim().slice(0,120);if(t){it.t=t;clSave();}clOpen(id);}),no])]));
+   return;
+  }
+  var cb=wpH('input',{type:'checkbox',checked:it.d}),sp=wpH('span',{text:it.t}),row=wpH('div',{class:'wprow'});
+  var line=wpH('div',{class:'clr'+(it.d?' d':'')},[wpH('label',null,[cb,sp])]);
+  cb.addEventListener('change',function(){it.d=!!cb.checked;line.className='clr'+(it.d?' d':'');clSave();upd();});
+  row.className='';row.appendChild(line);
+  row.appendChild(wpH('div',{class:'clb'},[
+   clBtn('Modifica',function(){clOpen(id,it.id);}),
+   clBtn('↑',function(){if(clMove(c.items,i,-1))clOpen(id);},'',i===0),
+   clBtn('↓',function(){if(clMove(c.items,i,1))clOpen(id);},'',i===c.items.length-1),
+   clArm('Elimina',function(){c.items.splice(i,1);clSave();clOpen(id);})
+  ]));
+  bd.appendChild(row);
+ });
+ var gap='margin-right:6px';
+ bd.appendChild(wpH('div',{style:'margin-top:14px'},[
+  clBtn('Ripristina checklist',function(){c.items.forEach(function(i){i.d=false;});clSave();clOpen(id);wpToast('Tutte le voci sono state deselezionate.');},'',false,gap),
+  clBtn('Rinomina',function(){clRename(id);},'',false,gap),
+  clBtn('Duplica',function(){clDuplicate(id);},'',false,gap),
+  clArm('Elimina checklist',function(){clDelete(id);}),
+  clBtn('Elenco checklist',clList,'',false,'background:#6b7c85;margin-left:6px')
+ ]));
+ bd.scrollTop=sc;
+ if(focusAdd&&addI.focus)addI.focus();
+}
+clLoad();
+
 var MNU_SVG={
  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>',
  rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>',
@@ -1818,7 +1935,11 @@ var MNU_SVG={
 function mnuClose(){menuOpen=false;if(mnuD)mnuD.style.display='none';if(mnuB)mnuB.className=trkCur?'rec':'';}
 function mnuToggle(){
  if(menuOpen){mnuClose();return;}
- menuOpen=true;mnuD.style.maxHeight=Math.max(140,(map.getContainer().clientHeight||map.getSize().y)-210)+'px';mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';
+ menuOpen=true;
+ var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y,mtop=0;
+ try{mtop=mnuB.getBoundingClientRect().bottom-mc.getBoundingClientRect().top+6;}catch(e){}
+ if(!(mtop>0))mtop=250;
+ mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';
 }
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
