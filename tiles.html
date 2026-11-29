@@ -47,7 +47,7 @@ div.leaflet-control-zoom a{width:33px!important;height:33px!important;line-heigh
 #mnub{display:flex;align-items:center;justify-content:center;width:37px;height:37px;color:#0b5d73;background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
 #mnub.open{background:#e3eefc;color:#1a73e8}
 #mnub.rec::after,#mnub.rec.open::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#dc2626;border:2px solid #fff}
-#mnud{display:none;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:8px}
+#mnud{display:none;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
 .mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:#12303a;font-size:calc(15px*var(--fs));font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
 .mnui:last-child{border-bottom:0}
 .mnui svg{flex:none;width:22px;height:22px}
@@ -140,8 +140,8 @@ function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':
 function pad2(n){return (n<10?'0':'')+n;}
 
 var map=L.map('map',{attributionControl:false}).setView([40.2,12.6],7);
-var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Immagini © Esri'}).addTo(map);
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:4,attribution:'Immagini © Esri'}).addTo(map);
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:4,attribution:'© OpenStreetMap'});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
@@ -425,7 +425,7 @@ function trace(c,p,zp,ox,oy,m2){
 function render(){
  schedXh();
  if(map._animatingZoom)return;
- var size=map.getSize(),px=Math.round(size.x*0.25),py=Math.round(size.y*0.25),W=size.x+2*px,H=size.y+2*py;
+ var size=map.getSize(),px=Math.round(size.x*0.35),py=Math.round(size.y*0.35),W=size.x+2*px,H=size.y+2*py;
  var dpr=(window.devicePixelRatio||1)*(lowRes?0.5:1),m2=lowRes?2.25:0.5;
  var pb=map.getPixelBounds(),ox=Math.round(pb.min.x)-px,oy=Math.round(pb.min.y)-py,zp=256*Math.pow(2,map.getZoom());
  var pos=L.point(ox,oy).subtract(map.getPixelOrigin());
@@ -1121,9 +1121,9 @@ function cuApply(){
  if(!gps.cu||!rotEl)return;
  var h=(gps.lastH===null||gps.lastH===undefined)?gps.rotH:gps.lastH;
  gps.rotH+=(((h-gps.rotH+180)%360)+360)%360-180;
- var a=gps.rotH,sz=map.getSize(),w=sz.x,hh=sz.y,t=a*DEG,c=Math.abs(Math.cos(t)),s=Math.abs(Math.sin(t)),sc=Math.max((w*c+hh*s)/w,(w*s+hh*c)/hh)*1.02;
- rotEl.style.transform='rotate('+(-a).toFixed(2)+'deg) scale('+sc.toFixed(4)+')';
- rotEl.style.setProperty('--cr',a.toFixed(2)+'deg');rotEl.style.setProperty('--cs',(1/sc).toFixed(4));
+ var a=gps.rotH;
+ rotEl.style.transform='rotate('+(-a).toFixed(2)+'deg)';
+ rotEl.style.setProperty('--cr',a.toFixed(2)+'deg');rotEl.style.setProperty('--cs','1');
  cmpUI();
 }
 function cuEnable(){
@@ -1795,19 +1795,10 @@ var MNU_SVG={
  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11V17"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>'
 };
 function mnuClose(){menuOpen=false;if(mnuD)mnuD.style.display='none';if(mnuB)mnuB.className=trkCur?'rec':'';}
-function mnuFit(){
- if(!mnuD)return;
- var r=mnuD.getBoundingClientRect(),vv=window.visualViewport;
- var bottom=vv?(vv.offsetTop+vv.height):window.innerHeight;
- var freeSpace=Math.floor(bottom-r.top-40);
- mnuD.style.maxHeight=Math.max(120,freeSpace)+'px';
-}
 function mnuToggle(){
  if(menuOpen){mnuClose();return;}
- menuOpen=true;mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';mnuFit();
+ menuOpen=true;mnuD.style.maxHeight=Math.max(140,map.getSize().y-210)+'px';mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';
 }
-window.addEventListener('resize',function(){if(menuOpen)mnuFit();});
-if(window.visualViewport)window.visualViewport.addEventListener('resize',function(){if(menuOpen)mnuFit();});
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
  mnuB=wpH('a',{href:'#',id:'mnub',title:'Menu','aria-label':'Menu',role:'button'});
