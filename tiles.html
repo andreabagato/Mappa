@@ -16,7 +16,7 @@ html,body{height:100%;margin:0}
 body{font-size:calc(16px*var(--fs));font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#0e2230;display:flex;flex-direction:column}
 header{padding:10px 16px;background:#08414f;color:#fff;font-size:calc(17px*var(--fs));font-weight:600}
 main{flex:1;display:flex;min-height:0}
-#map{flex:1;min-width:0;position:relative;overflow:hidden}#mapcore{position:absolute;inset:0}
+#map{flex:1;min-width:0}
 h2{font-size:calc(14px*var(--fs));margin:16px 0 6px}
 h2:first-child{margin-top:0}
 input[type=text],textarea{width:100%;padding:7px;border:1px solid #cfdde3;border-radius:6px;font:inherit}
@@ -126,7 +126,7 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
   <div class="warn"><b>Solo prova di valutazione.</b> Dati EMODnet, celle fino a ~100 m, quote riferite a LAT. Non usare per la navigazione né per la sicurezza in mare.</div>
  </div>
 </div>
-<div id="map"><div id="mapcore"></div></div>
+<div id="map"></div>
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
@@ -139,7 +139,7 @@ function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
 function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad2(n){return (n<10?'0':'')+n;}
 
-var map=L.map('mapcore',{attributionControl:false}).setView([40.2,12.6],7);
+var map=L.map('map',{attributionControl:false}).setView([40.2,12.6],7);
 var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:4,attribution:'Immagini © Esri'}).addTo(map);
 var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:4,attribution:'© OpenStreetMap'});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
@@ -425,7 +425,7 @@ function trace(c,p,zp,ox,oy,m2){
 function render(){
  schedXh();
  if(map._animatingZoom)return;
- var size=map.getSize(),px=Math.round(size.x*0.35),py=Math.round(size.y*0.35),W=size.x+2*px,H=size.y+2*py;
+ var size=map.getSize(),mg=rotBig?0.06:0.35,px=Math.round(size.x*mg),py=Math.round(size.y*mg),W=size.x+2*px,H=size.y+2*py;
  var dpr=(window.devicePixelRatio||1)*(lowRes?0.5:1),m2=lowRes?2.25:0.5;
  var pb=map.getPixelBounds(),ox=Math.round(pb.min.x)-px,oy=Math.round(pb.min.y)-py,zp=256*Math.pow(2,map.getZoom());
  var pos=L.point(ox,oy).subtract(map.getPixelOrigin());
@@ -561,7 +561,7 @@ document.getElementById('bands').onchange=document.getElementById('lines').oncha
 var gpsR=L.svg({pane:(function(){var p=map.createPane('gps');p.style.zIndex=660;return 'gps';})()}).addTo(map);
 var gps={watch:null,follow:false,first:true,dot:null,acc:null,last:null,lock:null,rbtn:null,h:null,shaftH:null,c:null,arrow:null,shaft:null,goto:null,gline:null,arrived:false};
 map.createPane('gpsm').style.zIndex=670;
-var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';document.getElementById('map').appendChild(gpsInfo);
+var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().appendChild(gpsInfo);
 L.DomEvent.disableClickPropagation(gpsInfo);
 L.DomEvent.on(gpsInfo,'click',function(ev){
  var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
@@ -571,7 +571,7 @@ L.DomEvent.on(gpsInfo,'click',function(ev){
  var r=document.createElement('a');
  r.href='#';r.id='gpsrc';r.title='Riposiziona sul cursore';r.setAttribute('role','button');r.setAttribute('aria-label','Riposiziona la mappa sul cursore');
  r.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2V5M12 19V22M2 12H5M19 12H22"/></svg>';
- document.getElementById('map').appendChild(r);L.DomEvent.disableClickPropagation(r);
+ map.getContainer().appendChild(r);L.DomEvent.disableClickPropagation(r);
  L.DomEvent.on(r,'click',function(e){L.DomEvent.preventDefault(e);gpsRecenter();});
  gps.rbtn=r;
 })();
@@ -1113,43 +1113,55 @@ function tidePanel(){
 }
 // --- fine Maree ---
 
-var rotEl=null,cmpEl=null,cuGeom=null;
+var rotEl=null,cmpEl=null,rotBig=0,rotSz0=null;
+function cuScr(){var c=map.getContainer();return (c.clientWidth&&c.clientHeight)?{x:c.clientWidth,y:c.clientHeight}:(rotSz0||map.getSize).call(map);}
+function cuLayout(){
+ var s=cuScr(),d=Math.ceil(Math.hypot(s.x,s.y))+2;d+=d%2;
+ rotEl.style.left=(s.x-d)/2+'px';rotEl.style.top=(s.y-d)/2+'px';rotEl.style.width=d+'px';rotEl.style.height=d+'px';
+ return d;
+}
+function cuBig(on){
+ if(!rotEl)return;
+ var c=map.getCenter(),z=map.getZoom();
+ if(on){
+  if(!rotBig)rotSz0=map.getSize;
+  rotBig=cuLayout();
+  map.getSize=function(){return L.point(rotBig,rotBig);};
+ }else{
+  if(!rotBig)return;
+  rotBig=0;if(rotSz0)map.getSize=rotSz0;rotSz0=null;
+  rotEl.style.left=rotEl.style.top=rotEl.style.width=rotEl.style.height='';
+ }
+ map.setView(c,z,{reset:true});
+}
 gps.cu=false;gps.rotH=0;
 function cuInit(){if(rotEl)return;var mp=map.getPane('mapPane');rotEl=document.createElement('div');rotEl.id='rot';mp.parentNode.insertBefore(rotEl,mp);rotEl.appendChild(mp);}
 function cmpUI(){if(cmpEl&&cmpEl.firstChild)cmpEl.firstChild.style.transform='rotate('+(gps.cu?(-gps.rotH).toFixed(1):0)+'deg)';}
-function cuControls(x,y,w,h){var c=map.getContainer().querySelector('.leaflet-control-container');if(!c)return;c.style.position='absolute';c.style.left=x+'px';c.style.top=y+'px';c.style.width=w+'px';c.style.height=h+'px';}
-function cuSize(on){
- var shell=document.getElementById('map'),core=map.getContainer(),r=shell.getBoundingClientRect();
- var center=map.getCenter(),zoom=map.getZoom(),w=Math.round(r.width),h=Math.round(r.height);
- if(on){
-  var side=Math.ceil(Math.sqrt(w*w+h*h)*1.10),x=Math.round((w-side)/2),y=Math.round((h-side)/2);
-  cuGeom={w:w,h:h,side:side,x:x,y:y};
-  core.style.inset='auto';core.style.width=side+'px';core.style.height=side+'px';core.style.left=x+'px';core.style.top=y+'px';
-  cuControls(-x,-y,w,h);
- }else{
-  cuGeom=null;core.style.inset='0';core.style.width='';core.style.height='';core.style.left='';core.style.top='';cuControls(0,0,w,h);
- }
- map.invalidateSize({pan:false,animate:false});map.setView(center,zoom,{animate:false});
-}
 function cuApply(){
  if(!gps.cu||!rotEl)return;
  var h=(gps.lastH===null||gps.lastH===undefined)?gps.rotH:gps.lastH;
  gps.rotH+=(((h-gps.rotH+180)%360)+360)%360-180;
- var a=gps.rotH;rotEl.style.transform='rotate('+(-a).toFixed(2)+'deg)';
- rotEl.style.setProperty('--cr',a.toFixed(2)+'deg');rotEl.style.setProperty('--cs','1');cmpUI();
+ var a=gps.rotH;
+ rotEl.style.transform='rotate('+(-a).toFixed(2)+'deg)';
+ rotEl.style.setProperty('--cr',a.toFixed(2)+'deg');rotEl.style.setProperty('--cs','1');
+ cmpUI();
 }
 function cuEnable(){
- try{cuInit();cuSize(true);}catch(e){gps.cu=false;wpToast('La rotazione della mappa non è disponibile su questo browser.');return;}
+ try{cuInit();}catch(e){gps.cu=false;wpToast('La rotazione della mappa non è disponibile su questo browser.');return;}
+ try{cuBig(true);}catch(e){cuBig(false);gps.cu=false;wpToast('La rotazione della mappa non è disponibile su questo browser.');return;}
  gps.cu=true;gps.follow=true;gps.rotH=(gps.lastH===null||gps.lastH===undefined)?0:gps.lastH;
- map.dragging.disable();map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom='center';map.closePopup();
- if(gps.last)map.setView(gps.last,map.getZoom(),{animate:false});cuApply();gpsUI();
+ map.dragging.disable();map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom='center';
+ map.closePopup();
+ if(gps.last)map.setView(gps.last,map.getZoom());
+ cuApply();gpsUI();
 }
 function cuDisable(){
- var center=map.getCenter(),zoom=map.getZoom();gps.cu=false;
+ gps.cu=false;
  if(rotEl){rotEl.style.transform='';rotEl.style.removeProperty('--cr');rotEl.style.removeProperty('--cs');}
- cuSize(false);map.setView(center,zoom,{animate:false});map.dragging.enable();map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom=true;cmpUI();
+ cuBig(false);
+ map.dragging.enable();map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom=true;
+ cmpUI();
 }
-
 function setOrient(o,silent){
  if(o==='course')cuEnable();else cuDisable();
  lsSet('isobate_orient',gps.cu?'course':'north');
@@ -1191,9 +1203,9 @@ function srcPanel(){
 }
 cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento della mappa (tocca per cambiare)';
 cmpEl.innerHTML='<svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 3L21 16H9Z" fill="#e11d48"/><path d="M15 27L9 16H21Z" fill="#8a97a0"/><text x="15" y="12.8" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Arial,sans-serif" fill="#ffffff">N</text></svg>';
-document.getElementById('map').appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);
+map.getContainer().appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);
 cmpEl.addEventListener('click',function(){setOrient(gps.cu?'north':'course');});
-map.on('resize',function(){if(gps.cu){cuSize(true);cuApply();}});
+map.on('resize',cuApply);window.addEventListener('resize',function(){if(gps.cu&&rotBig){cuBig(true);cuApply();}});
 
 gps.bowOn=lsGet('isobate_bow')==='1';gps.bowOff=+lsGet('isobate_bowoff')||0;
 gps.bowC=null;gps.bn=0;gps.bsx=0;gps.bcx=0;gps.bowT=0;gps.bowEv=0;gps.bow=null;gps.bowHalo=null;gps.bowL=null;
@@ -1807,7 +1819,7 @@ var MNU_SVG={
 function mnuClose(){menuOpen=false;if(mnuD)mnuD.style.display='none';if(mnuB)mnuB.className=trkCur?'rec':'';}
 function mnuToggle(){
  if(menuOpen){mnuClose();return;}
- menuOpen=true;mnuD.style.maxHeight=Math.max(140,map.getSize().y-210)+'px';mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';
+ menuOpen=true;mnuD.style.maxHeight=Math.max(140,(map.getContainer().clientHeight||map.getSize().y)-210)+'px';mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';
 }
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
