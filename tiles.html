@@ -168,6 +168,7 @@ if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
 map.getPane('bands').style.opacity=(bandOpSaved!==null&&bandOpSaved!==''&&+bandOpSaved>=0&&+bandOpSaved<=100)?(+bandOpSaved/100):0.5;
+var bpS=parseInt(lsGet('isobate_bandpal'),10),bsS=parseInt(lsGet('isobate_bandshift'),10);bandPal=(bpS>=0&&bpS<BAND_PALS.length)?bpS:0;bandShift=(bsS>=-100&&bsS<=100)?bsS:0;bandK=Math.pow(2,bandShift/100);bandCache={};
 map.createPane('zone').style.zIndex=420;
 map.createPane('isolines').style.zIndex=450;
 var lineR=L.canvas({pane:'isolines'}),osmG=L.layerGroup().addTo(map);
@@ -245,18 +246,13 @@ function parseLevels(){
  var v=document.getElementById('levels').value.split(/[;,\s]+/).map(parseFloat).filter(function(x){return !isNaN(x)&&x>0;});
  return Array.from(new Set(v)).sort(function(a,b){return a-b;});
 }
-var DEEP=[[250,'#082a5c'],[500,'#0a2350'],[1000,'#1a1b55'],[2000,'#241048'],[4000,'#12082a']],bandCache={};
-function bandColor(d){
- var k=Math.round(d*10)/10;
- if(bandCache[k])return bandCache[k];
- var c;
- if(d<=250)c=d3.interpolateRgb('#c9f0f2','#082a5c')(Math.sqrt(d/250));
- else{
-  c=DEEP[DEEP.length-1][1];
-  for(var i=1;i<DEEP.length;i++)if(d<=DEEP[i][0]){c=d3.interpolateRgb(DEEP[i-1][1],DEEP[i][1])((d-DEEP[i-1][0])/(DEEP[i][0]-DEEP[i-1][0]));break;}
- }
- return (bandCache[k]=c);
-}
+var BAND_PALS=[{n:'Standard',a:'#c9f0f2',b:'#082a5c',deep:[[500,'#0a2350'],[1000,'#1a1b55'],[2000,'#241048'],[4000,'#12082a']]},{n:'Verde mare',a:'#d9f5e3',b:'#0a4a4a',deep:[[500,'#083a40'],[1000,'#0a2a3a'],[2000,'#0a1f30'],[4000,'#06121f']]},{n:'Viola',a:'#f3e6fa',b:'#4a1a78',deep:[[500,'#3a1264'],[1000,'#2a0f50'],[2000,'#1c0a3a'],[4000,'#10061f']]},{n:'Sabbia',a:'#fff1c9',b:'#7a2e0a',deep:[[500,'#5e220a'],[1000,'#431808'],[2000,'#2d1005'],[4000,'#1a0a03']]},{n:'Grigio',a:'#f2f2f2',b:'#2b2f36',deep:[[500,'#262a30'],[1000,'#1d2025'],[2000,'#14161a'],[4000,'#0b0c0e']]}];
+var bandPal=0,bandShift=0,bandK=1,bandCache={},bandT=0;
+function bandColorFor(p,e){if(e<=250)return d3.interpolateRgb(p.a,p.b)(Math.sqrt(e/250));var st=[[250,p.b]].concat(p.deep),c=st[st.length-1][1];for(var i=1;i<st.length;i++)if(e<=st[i][0]){c=d3.interpolateRgb(st[i-1][1],st[i][1])((e-st[i-1][0])/(st[i][0]-st[i-1][0]));break;}return c;}
+function bandColor(d){var k=Math.round(d*10)/10;if(bandCache[k])return bandCache[k];return (bandCache[k]=bandColorFor(BAND_PALS[bandPal],d/bandK));}
+function bandSwatch(p){return 'linear-gradient(90deg,'+[0,4,16,50,120,250,700].map(function(e){return bandColorFor(p,e);}).join(',')+')';}
+function bandRedraw(){if(bandT)return;bandT=setTimeout(function(){bandT=0;render();},80);}
+function bandApply(pal,shift,save){pal=(pal>=0&&pal<BAND_PALS.length)?Math.floor(pal):0;shift=Math.max(-100,Math.min(100,Math.round(+shift||0)));bandPal=pal;bandShift=shift;bandK=Math.pow(2,shift/100);bandCache={};if(save){lsSet('isobate_bandpal',String(pal));lsSet('isobate_bandshift',String(shift));}bandRedraw();}
 function allLevels(maxD){
  var base=parseLevels(),st=parseFloat(document.getElementById('step').value);
  if(!(st>0)||!base.length)return base;
@@ -285,7 +281,7 @@ function buildGeom(rec){
     if(!cur.length)cur.push(a);cur.push(b);}
    if(cur.length>1)runs.push(pack(cur));
   });});
-  bands.push({color:bandColor(lv),rings:rings});
+  var bo={color:bandColor(lv),rings:rings};Object.defineProperty(bo,'lv',{value:lv});bands.push(bo);
   if(lv===0&&rec.L==='F'&&coastAvail[Math.floor(rec.ti/4)+'_'+Math.floor(rec.tj/4)])return;
   lines.push({lv:lv,color:lv===0?'#fff':(lv%50===0?'#ffe08a':'#fff3c4'),w:lv===0?1.6:(lv%50===0?1.6:0.9),runs:runs});
  });
@@ -477,7 +473,7 @@ function render(){
  tiles.forEach(function(r){
   if(showB){
    var x=cx[0];clip(x,r);
-   r.geom.bands.forEach(function(bd){x.fillStyle=bd.color;x.beginPath();bd.rings.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,m2);x.closePath();});x.fill('evenodd');});
+   r.geom.bands.forEach(function(bd){x.fillStyle=bd.lv===undefined?bd.color:bandColor(bd.lv);x.beginPath();bd.rings.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,m2);x.closePath();});x.fill('evenodd');});
    if(r.geom.gaps.length){x.fillStyle=hatch(x);x.beginPath();r.geom.gaps.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,m2);x.closePath();});x.fill('evenodd');}
    x.restore();
   }
@@ -1244,6 +1240,13 @@ function mapPanel(){
  bd.appendChild(wpH('input',{type:'range',min:'0',max:'100',value:String(cur),style:'width:100%',on:{input:function(e){var v=+e.target.value;map.getPane('bands').style.opacity=v/100;lab.textContent=v+'%';lsSet('isobate_bandop',String(v));}}}));
  tit('Linee batimetriche');stashPut(bd,'g_iso');
  tit('Colorazione');stashPut(bd,'g_bands');
+ tit('Personalizzazione');
+ var nt='margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))';
+ bd.appendChild(wpH('p',{style:nt,text:'Tavolozza dei colori: tutte vanno dal chiaro (poco profondo) allo scuro (profondo).'}));
+ bd.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);}));
+ bd.appendChild(wpH('p',{style:nt+';margin-top:12px',text:'Posizione delle sfumature: verso sinistra i colori scuri arrivano con meno profondità, verso destra più in basso. Al centro è l’impostazione standard.'}));
+ bd.appendChild(wpH('input',{type:'range',min:'-100',max:'100',step:'5',value:String(bandShift),'aria-label':'Posizione delle sfumature',style:'width:100%',on:{input:function(e){bandApply(bandPal,+e.target.value,true);}}}));
+ bd.appendChild(wpH('div',{style:'display:flex;justify-content:space-between;color:#456;font-size:calc(12px*var(--fs))'},[wpH('span',{text:'Meno profondo'}),wpH('span',{text:'Più profondo'})]));
 }
 function devPanel(){
  var bd=wpFrame('Sviluppatore');
