@@ -817,11 +817,20 @@ try{
 }catch(e){}
 function unitsSave(){lsSet('isobate_units',JSON.stringify(units));}
 // consumi: velocità di crociera (nodi) e consumo a quella velocità (litri/ora); vuoti finché l'utente non li imposta
-var KN_MS=0.514444,GAL_L=3.785411784,cruise={kn:null,lh:null};
-try{var cj=JSON.parse(lsGet('isobate_cruise')||'null');if(cj){if(typeof cj.kn==='number'&&cj.kn>0&&cj.kn<=100)cruise.kn=cj.kn;if(typeof cj.lh==='number'&&cj.lh>0&&cj.lh<=2000)cruise.lh=cj.lh;}}catch(e){}
-function cruiseSave(){lsSet('isobate_cruise',JSON.stringify(cruise));}
+// Profili di crociera (dati canonici: nodi e litri/ora, indipendenti dalle unità mostrate).
+// Salvati in 'isobate_cruise' come {v:2,fast:{kn,lh},slow:{kn,lh}}. Le funzioni di pianificazione future
+// usano cruiseProfiles() (profili completi) e cruisePlan(metri,id) (tempo, litri, litri per miglio).
+var KN_MS=0.514444,GAL_L=3.785411784;
+var CRUISE_PROFILES=[{id:'fast',name:'Crociera veloce',short:'veloce'},{id:'slow',name:'Crociera lenta',short:'lenta'}];
+var cruise={fast:{kn:null,lh:null},slow:{kn:null,lh:null}};
+function cruiseClean(o,dst){if(o&&typeof o==='object'){if(typeof o.kn==='number'&&o.kn>0&&o.kn<=100)dst.kn=o.kn;if(typeof o.lh==='number'&&o.lh>0&&o.lh<=2000)dst.lh=o.lh;}}
+function cruiseSave(){lsSet('isobate_cruise',JSON.stringify({v:2,fast:cruise.fast,slow:cruise.slow}));}
+try{var cj=JSON.parse(lsGet('isobate_cruise')||'null');if(cj&&typeof cj==='object'){if(cj.v===2||cj.fast||cj.slow){cruiseClean(cj.fast,cruise.fast);cruiseClean(cj.slow,cruise.slow);}else{cruiseClean(cj,cruise.fast);cruiseSave();}}}catch(e){}
+function cruiseOk(p){return p.kn!==null&&p.lh!==null;}
+function cruiseProfiles(){return CRUISE_PROFILES.filter(function(pf){return cruiseOk(cruise[pf.id]);}).map(function(pf){var p=cruise[pf.id];return {id:pf.id,name:pf.name,short:pf.short,kn:p.kn,lh:p.lh};});}
+function cruisePlan(m,id){var p=cruise[id];if(!p||!cruiseOk(p)||!(m>=0))return null;var ms=p.kn*KN_MS,sec=m/ms,h=sec/3600;return {id:id,kn:p.kn,ms:ms,lh:p.lh,sec:sec,hours:h,liters:h*p.lh,lPerNm:p.lh/p.kn};}
 function fuelAmt(l){var g=units.fuel==='gal',x=g?l/GAL_L:l,r=Math.round(x*10)/10;return (r<10?r.toFixed(1):String(Math.round(x))).replace('.',',')+(g?' gal':' L');}
-function cruiseLiters(m){return (cruise.kn===null||cruise.lh===null||!(m>=0))?null:m/(cruise.kn*KN_MS)/3600*cruise.lh;}
+function cruiseLiters(m,id){var pl=cruisePlan(m,id);return pl?pl.liters:null;}
 function cruiseNearest(list,x){var b=list[0],bd=Infinity;list.forEach(function(v){var dd=Math.abs(v-x);if(dd<bd){bd=dd;b=v;}});return b;}
 function cruiseSpeedList(){var u=units.speed,a=[],i;if(u==='kmh'){for(i=4;i<=74;i+=2)a.push(i);}else if(u==='mph'){for(i=2;i<=46;i++)a.push(i);}else{for(i=2;i<=40;i++)a.push(i);}return a;}
 function cruiseFuelList(){var a=[],i;if(units.fuel==='gal'){for(i=0.5;i<=10;i+=0.5)a.push(i);for(i=11;i<=30;i++)a.push(i);for(i=32;i<=80;i+=2)a.push(i);}else{for(i=1;i<=40;i++)a.push(i);for(i=45;i<=100;i+=5)a.push(i);for(i=110;i<=300;i+=10)a.push(i);}return a;}
@@ -868,22 +877,26 @@ function chipRow(items,cur,pick,cls,label){
 var UEX={dist:'5 km',depth:'25 m',speed:'5 m/s',temp:'22 °C',wind:'8 m/s'};
 function unitsFuelArea(bd){
  var sec=wpH('div',{class:'usec'}),box=wpH('div',null),ex=wpH('div',{class:'uex'});
- function cex(){var l=cruiseLiters(18520);ex.textContent='Esempio: '+wpFmtDist(18520)+' → '+(l===null?'imposta velocità e consumo':'≈ '+fuelAmt(l));}
+ function cex(){var parts=cruiseProfiles().map(function(p){return p.short+' ≈ '+fuelAmt(cruiseLiters(18520,p.id));});ex.textContent='Esempio: '+wpFmtDist(18520)+' → '+(parts.length?parts.join(' · '):'imposta velocità e consumo');}
  function redo(){cex();if(gps.c)gpsRender();}
  function fill(){
   box.innerHTML='';
   var us=unitSpeed(),sl=cruiseSpeedList(),fl=cruiseFuelList(),gal=units.fuel==='gal',fu=gal?'gal/h':'L/h';
-  box.appendChild(wpH('div',{class:'ut',style:'margin-top:8px',text:'Velocità di crociera'}));
-  box.appendChild(selectRow([['','Non impostata']].concat(sl.map(function(n){return [n,n+' '+us[3]];})),cruise.kn===null?'':cruiseNearest(sl,cruise.kn*KN_MS*us[2]),function(v){
-   cruise.kn=(v===''||!isFinite(+v))?null:Math.round(+v/us[2]/KN_MS*1000)/1000;cruiseSave();redo();
-  },'Velocità di crociera'));
-  box.appendChild(wpH('div',{class:'ut',style:'margin-top:8px',text:'Consumo a velocità di crociera'}));
-  box.appendChild(selectRow([['','Non impostato']].concat(fl.map(function(n){return [n,String(n).replace('.',',')+' '+fu];})),cruise.lh===null?'':cruiseNearest(fl,gal?cruise.lh/GAL_L:cruise.lh),function(v){
-   cruise.lh=(v===''||!isFinite(+v))?null:Math.round((gal?+v*GAL_L:+v)*1000)/1000;cruiseSave();redo();
-  },'Consumo a velocità di crociera'));
+  CRUISE_PROFILES.forEach(function(pf){
+   var c=cruise[pf.id];
+   box.appendChild(wpH('div',{class:'ut',style:'margin-top:12px',text:pf.name}));
+   box.appendChild(wpH('div',{class:'uex',style:'margin:4px 0 2px',text:'Velocità'}));
+   box.appendChild(selectRow([['','Non impostata']].concat(sl.map(function(n){return [n,n+' '+us[3]];})),c.kn===null?'':cruiseNearest(sl,c.kn*KN_MS*us[2]),function(v){
+    c.kn=(v===''||!isFinite(+v))?null:Math.round(+v/us[2]/KN_MS*1000)/1000;cruiseSave();redo();
+   },pf.name+': velocità'));
+   box.appendChild(wpH('div',{class:'uex',style:'margin:6px 0 2px',text:'Consumo'}));
+   box.appendChild(selectRow([['','Non impostato']].concat(fl.map(function(n){return [n,String(n).replace('.',',')+' '+fu];})),c.lh===null?'':cruiseNearest(fl,gal?c.lh/GAL_L:c.lh),function(v){
+    c.lh=(v===''||!isFinite(+v))?null:Math.round((gal?+v*GAL_L:+v)*1000)/1000;cruiseSave();redo();
+   },pf.name+': consumo'));
+  });
  }
  sec.appendChild(wpH('div',{class:'ut',text:'Consumi'}));
- sec.appendChild(wpH('div',{class:'uex',style:'margin:0 0 6px',text:'Serve a stimare il carburante quando usi «Vai» su un waypoint: indica a che velocità navighi di solito e quanto consumi a quella velocità.'}));
+ sec.appendChild(wpH('div',{class:'uex',style:'margin:0 0 6px',text:'Serve a stimare il carburante quando usi «Vai» su un waypoint. Imposta due profili, crociera veloce e crociera lenta: per ciascuno la velocità a cui navighi e quanto consumi a quella velocità.'}));
  sec.appendChild(chipRow(UNITS_FUEL.map(function(o){return [o[0],o[1]];}),units.fuel,function(id){units.fuel=id;unitsSave();fill();redo();},'','Unità dei consumi'));
  sec.appendChild(box);sec.appendChild(ex);fill();cex();bd.appendChild(sec);
  return function(){fill();cex();};
@@ -1486,11 +1499,11 @@ function wpGoUpdate(){
  else gps.gline.setLatLngs(pts);
 }
 function wpGoEta(w,d,v){
- var now=Date.now(),key=w.id+'|'+units.speed+'|'+units.fuel+'|'+cruise.kn+'|'+cruise.lh;
+ var now=Date.now(),key=w.id+'|'+units.speed+'|'+units.fuel+'|'+JSON.stringify(cruise);
  if(gps.eta&&gps.eta.key===key&&now-gps.eta.t<3000)return gps.eta.h;
- var h='<div class="gpsl">Tempo: '+((v!==null&&v>=GPS_MINV)?wpFmtHm(d/v):'—')+'</div>',l=cruiseLiters(d);
- if(l!==null){var us=unitSpeed();h+='<div class="gpsl">Consumo: ≈ '+fuelAmt(l)+' <small>a '+Math.round(cruise.kn*KN_MS*us[2])+' '+us[3]+'</small></div>';}
- else h+='<div class="gpsl gpsn">Consumo: imposta i dati in Unità di misura</div>';
+ var h='<div class="gpsl">Tempo: '+((v!==null&&v>=GPS_MINV)?wpFmtHm(d/v):'—')+'</div>',pr=cruiseProfiles(),us=unitSpeed();
+ pr.forEach(function(p){var pl=cruisePlan(d,p.id);h+='<div class="gpsl">Consumo '+p.short+': ≈ '+fuelAmt(pl.liters)+' <small>a '+Math.round(pl.kn*KN_MS*us[2])+' '+us[3]+'</small></div>';});
+ if(!pr.length)h+='<div class="gpsl gpsn">Consumo: imposta i dati in Unità di misura</div>';
  gps.eta=(v!==null&&v>=GPS_MINV)?{key:key,t:now,h:h}:null;return h;
 }
 function wpGoText(){
