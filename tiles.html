@@ -55,6 +55,15 @@ div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-heigh
 .mnui svg{flex:none;width:22px;height:22px}
 .mnui.rec{color:#dc2626}
 #gpsi{position:absolute;left:10px;bottom:30px;z-index:800;max-width:70%;display:none;pointer-events:auto;background:rgba(8,40,60,.88);color:#fff;border-radius:6px;padding:5px 10px;font-size:calc(13px*var(--fs));line-height:1.3}
+#gpsi.nv{max-width:50%}
+#gpsn{position:absolute;right:10px;bottom:30px;z-index:800;max-width:46%;display:none;pointer-events:auto;background:rgba(8,40,60,.88);color:#fff;border-radius:6px;padding:5px 10px;font-size:calc(13px*var(--fs));line-height:1.3;text-align:right}
+#gpsn .gpsnn{font-size:calc(15px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gpsn .gpsnn b{font-weight:700}
+#gpsn .gpsnd{font-size:calc(26px*var(--fs));font-weight:700;line-height:1.15}
+#gpsn .gpsnb{font-size:calc(22px*var(--fs));font-weight:600;line-height:1.15}
+#gpsn .gpsl{font-size:calc(17px*var(--fs))}
+.npl{display:flex;justify-content:space-between;padding:3px 0}
+.npl b{margin-left:12px;text-align:right}
 #gpsi small{display:block;font-weight:400;font-size:calc(11px*var(--fs));opacity:.85}
 #gpsv{font-size:calc(44px*var(--fs));font-weight:700;line-height:1.2;margin-bottom:2px}
 #gpsv small{display:inline;font-size:calc(24px*var(--fs));font-weight:400}
@@ -582,10 +591,14 @@ var gps={watch:null,follow:false,first:true,dot:null,acc:null,last:null,lock:nul
 map.createPane('gpsm').style.zIndex=670;
 var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().appendChild(gpsInfo);
 L.DomEvent.disableClickPropagation(gpsInfo);
-L.DomEvent.on(gpsInfo,'click',function(ev){
+var gpsXClick=function(ev){
  var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
 
-});
+};
+L.DomEvent.on(gpsInfo,'click',gpsXClick);
+var gpsNav=document.createElement('div');gpsNav.id='gpsn';map.getContainer().appendChild(gpsNav);
+L.DomEvent.disableClickPropagation(gpsNav);
+L.DomEvent.on(gpsNav,'click',gpsXClick);
 (function(){
  var r=document.createElement('a');
  r.href='#';r.id='gpsrc';r.title='Riposiziona sul cursore';r.setAttribute('role','button');r.setAttribute('aria-label','Riposiziona la mappa sul cursore');
@@ -595,7 +608,7 @@ L.DomEvent.on(gpsInfo,'click',function(ev){
  gps.rbtn=r;
 })();
 function gpsUI(){if(gps.rbtn)gps.rbtn.className=(gps.watch!==null&&gps.follow)?'on':'';}
-function gpsMsg(h){gpsInfo.innerHTML=h;gpsInfo.style.display=h?'block':'none';}
+function gpsMsg(h){gpsInfo.innerHTML=h;gpsInfo.style.display=h?'block':'none';wpNavRender();}
 function gpsLock(){if(navigator.wakeLock&&gps.watch!==null)navigator.wakeLock.request('screen').then(function(l){gps.lock=l;l.addEventListener('release',function(){gps.lock=null;});}).catch(function(){});}
 document.addEventListener('pointerdown',function(){if(gps.watch!==null&&!gps.lock)gpsLock();},{passive:true});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&gps.watch!==null&&!gps.lock)gpsLock();});
@@ -648,7 +661,7 @@ function gpsRender(){
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
  var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
  var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
- gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude,'<br>')+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+wpGoText()+trkText());
+ gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude,'<br>')+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+trkText());
 }
 function gpsLayers(){
  var c=gps.c,ll=gps.last,ac=c.accuracy||0;
@@ -1372,7 +1385,7 @@ function wpFmtDist(m){
  if(d==='km')return m<1000?Math.round(m)+' m':f(m/1000)+' km';
  return m<161?Math.round(m*3.28084)+' ft':f(m/1609.344)+' mi';
 }
-function wpFmtHm(s){if(!isFinite(s)||s<0)return '—';var m=Math.round(s/60);return pad2(Math.floor(m/60))+'h,'+pad2(m%60)+'m';}
+function wpFmtHm(s){if(!isFinite(s)||s<0)return '—';var m=Math.round(s/60),h=Math.floor(m/60);return h>0?h+'h '+pad2(m%60)+'m':m+'m';}
 function wpFmtEta(s){if(!isFinite(s)||s>86400)return '';if(s<60)return '<1 min';var m=Math.round(s/60);return m<90?m+' min':Math.floor(m/60)+' h '+pad2(m%60)+' min';}
 function wpFmtDate(t){var d=new Date(t);return d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});}
 function wpDir(b){return Math.round(b)+'° '+GPS_DIR[Math.round(b/45)%8];}
@@ -1465,7 +1478,7 @@ function wpPopup(id){
  var d=wpH('div',{class:'wppop'},[wpHead(w,30),wpH('div',{text:wpDepthTxt(w)}),wpH('div',{style:'display:flex;align-items:center;gap:6px'},[wpFmtDate(w.t),wpMoonIcon(w,16),wpTideIcon(w,16)].filter(Boolean))]);
  if(gps.last){var a={lat:gps.last.lat,lng:gps.last.lng},b={lat:w.lat,lng:w.lon};d.appendChild(wpH('div',{text:'da te: '+wpFmtDist(wpDist(a,b))+' · '+wpDir(wpBrg(a,b))}));}
  if(w.note)d.appendChild(wpH('div',{text:w.note,style:'font-style:italic;margin-top:4px'}));
- d.appendChild(wpH('button',{text:'Vai',on:{click:function(){map.closePopup();wpGo(id);}}}));
+ d.appendChild(wpH('button',{text:'Vai',on:{click:function(){map.closePopup();wpGoAsk(id);}}}));
  d.appendChild(wpH('button',{text:'Modifica',style:'margin-left:6px',on:{click:function(){map.closePopup();wpEdit(id);}}}));
  L.popup({offset:[0,-26]}).setLatLng([w.lat,w.lon]).setContent(d).openOn(map);
 }
@@ -1498,22 +1511,45 @@ function wpGoUpdate(){
  if(!gps.gline)gps.gline=L.polyline(pts,{renderer:gpsR,interactive:false,color:'#e8590c',weight:3,opacity:.95,dashArray:'2 8',lineCap:'round'}).addTo(map);
  else gps.gline.setLatLngs(pts);
 }
-function wpGoEta(w,d,v){
- var now=Date.now(),key=w.id+'|'+units.speed+'|'+units.fuel+'|'+JSON.stringify(cruise);
- if(gps.eta&&gps.eta.key===key&&now-gps.eta.t<3000)return gps.eta.h;
- var h='<div class="gpsl">Tempo: '+((v!==null&&v>=GPS_MINV)?wpFmtHm(d/v):'—')+'</div>',pr=cruiseProfiles(),us=unitSpeed();
- pr.forEach(function(p){var pl=cruisePlan(d,p.id);h+='<div class="gpsl">Consumo '+p.short+': ≈ '+fuelAmt(pl.liters)+' <small>a '+Math.round(pl.kn*KN_MS*us[2])+' '+us[3]+'</small></div>';});
- if(!pr.length)h+='<div class="gpsl gpsn">Consumo: imposta i dati in Unità di misura</div>';
- gps.eta=(v!==null&&v>=GPS_MINV)?{key:key,t:now,h:h}:null;return h;
+// ETA = distanza residua / velocità GPS istantanea (a ogni fix). Sotto 1 nodo: nessuna previsione.
+var GPS_ETA_MIN=0.514444;
+function wpDayN(d){return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);}
+function wpArrTxt(sec){var n=new Date(),t=new Date(n.getTime()+sec*1000),k=wpDayN(t)-wpDayN(n);return pad2(t.getHours())+':'+pad2(t.getMinutes())+(k>0?' +'+k+'g':'');}
+function wpNavRender(){
+ var w=gps.goto?wpGet(gps.goto):null,me=gps.last;
+ if(!w||!me||!gps.c||gps.watch===null){gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
+ var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x=' <span data-x="1" class="gpsx">✕</span>',h;
+ if(d<25){h='<div class="gpsnn"><b>Arrivato</b> · '+escHtml(w.name)+x+'</div>';if(!gps.arrived){gps.arrived=true;try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
+ else{
+  if(d>60)gps.arrived=false;
+  var v=gpsVec(gps.c).v,ok=(v!==null&&v>=GPS_ETA_MIN);
+  h='<div class="gpsnn">→ <b>'+escHtml(w.name)+'</b>'+x+'</div><div class="gpsnd">'+wpFmtDist(d)+'</div><div class="gpsnb">'+wpDir(wpBrg(a,b))+'</div>'
+   +'<div class="gpsl">ETA '+(ok?wpFmtHm(d/v):'--')+'</div><div class="gpsl">Arrivo '+(ok?wpArrTxt(d/v):'--')+'</div>';
+ }
+ gpsNav.innerHTML=h;gpsNav.style.display='block';gpsInfo.className='nv';
 }
-function wpGoText(){
- var w=gps.goto?wpGet(gps.goto):null;
- if(!w){gps.goto=null;return '';}
- var me=gps.last;if(!me)return '';
- var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),vh=gps.c?gpsVec(gps.c):{v:null},t,ex='';
- if(d<25){t='<b>Arrivato</b> · '+escHtml(w.name);if(!gps.arrived){gps.arrived=true;try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
- else{if(d>60)gps.arrived=false;t='→ <b>'+escHtml(w.name)+'</b> · '+wpFmtDist(d)+' · '+wpDir(wpBrg(a,b));ex=wpGoEta(w,d,vh.v);}
- return '<div class="gpsg"><div>'+t+' <span data-x="1" class="gpsx">✕</span></div>'+ex+'</div>';
+// Finestra informativa prima di avviare la navigazione (la navigazione parte solo da «Inizia navigazione»: wpGo non cambia)
+function wpGoAsk(id,back){
+ var w=wpGet(id);if(!w)return;
+ if(!gps.last){wpGo(id);return;}
+ var d=wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon}),us=unitSpeed(),miss=false;
+ function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
+ var bd=wpFrame('Pianificazione viaggio');
+ bd.appendChild(wpH('div',{class:'usec'},[row('Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
+ ['slow','fast'].forEach(function(id2){
+  var pf=CRUISE_PROFILES.filter(function(q){return q.id===id2;})[0],c=cruise[pf.id],pl=cruisePlan(d,pf.id);
+  if(c.kn===null||c.lh===null)miss=true;
+  bd.appendChild(wpH('div',{class:'usec'},[wpH('div',{class:'ut',text:pf.name}),
+   row('Velocità',c.kn===null?'Non impostata':Math.round(c.kn*KN_MS*us[2])+' '+us[3]),
+   row('Tempo previsto',c.kn===null?'—':wpFmtHm(d/(c.kn*KN_MS))),
+   row('Consumo previsto',pl?'≈ '+fuelAmt(pl.liters):'—')]));
+ });
+ bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Stima teorica basata sui consumi e sulle velocità inseriti dall’utente.'}));
+ if(miss)bd.appendChild(wpH('p',{class:'uex',style:'margin-top:2px',text:'Per completare le stime imposta velocità e consumi in Unità di misura.'}));
+ bd.appendChild(wpH('div',{style:'margin-top:14px'},[
+  wpH('button',{text:'Annulla',type:'button',style:'background:#6b7c85;margin-right:8px',on:{click:function(){if(back)back();else wpCloseP();}}}),
+  wpH('button',{text:'Inizia navigazione',type:'button',on:{click:function(){wpGo(id);}}})
+ ]));
 }
 
 function wpXe(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
@@ -1620,7 +1656,7 @@ function wpList(){
   if(w.note)row.appendChild(wpH('small',{text:w.note,style:'font-style:italic'}));
   row.appendChild(wpH('div',{class:'bt'},[
    wpH('button',{text:'Centra',on:{click:function(){wpCloseP();map.setView([w.lat,w.lon],Math.max(map.getZoom(),14));}}}),
-   wpH('button',{text:'Vai',on:{click:function(){wpGo(w.id);}}}),
+   wpH('button',{text:'Vai',on:{click:function(){wpGoAsk(w.id,wpList);}}}),
    wpH('button',{text:'Modifica',on:{click:function(){wpEdit(w.id);}}})
   ]));
   bd.appendChild(row);
