@@ -618,6 +618,23 @@ function gpsVec(c){
  var h=(v!==null&&v>=GPS_MINV&&typeof c.heading==='number'&&isFinite(c.heading))?c.heading:null;
  return {v:v,h:h};
 }
+var gpsF={rv:[],rh:[],v:null,h:null};
+function gpsFReset(){gpsF.rv=[];gpsF.rh=[];gpsF.v=null;gpsF.h=null;}
+function gpsCMed(a){
+ var n=a.length,i,j,s,b=n-1,bs=1e9;
+ if(!n)return null;
+ if(n===1)return a[0];
+ if(n===2)return (a[0]+((((a[1]-a[0]+540)%360)+360)%360-180)/2+360)%360;
+ for(i=n-1;i>=0;i--){s=0;for(j=0;j<n;j++)s+=wpAngDiff(a[i],a[j]);if(s<bs){bs=s;b=i;}}
+ return a[b];
+}
+function gpsFeed(c){
+ var sp=(typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?c.speed:null,h=gpsVec(c).h;
+ if(sp!==null){gpsF.rv.push(sp);if(gpsF.rv.length>3)gpsF.rv.shift();}
+ if(h!==null){gpsF.rh.push(h);if(gpsF.rh.length>3)gpsF.rh.shift();}
+ gpsF.v=sp===null?null:wpMedian(gpsF.rv);gpsF.h=h===null?null:gpsCMed(gpsF.rh);
+}
+function gpsFV(){return {v:gpsF.v,h:gpsF.h};}
 function gpsShaftEnd(ll,h){
  var sz=map.getSize(),p=map.latLngToContainerPoint(ll),t=h*DEG,m=0;
  [[0,0],[sz.x,0],[0,sz.y],[sz.x,sz.y]].forEach(function(c){m=Math.max(m,Math.hypot(c[0]-p.x,c[1]-p.y));});
@@ -657,7 +674,7 @@ function gpsMove(ll,v,h){
 }
 function gpsRender(){
  var c=gps.c;if(!c)return;
- var vh=gpsVec(c),us=unitSpeed(),u=us[3],k=us[2];
+ var vh=gpsFV(),us=unitSpeed(),u=us[3],k=us[2];
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
  var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
  var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
@@ -669,11 +686,11 @@ function gpsLayers(){
   gps.acc=L.circle(ll,{radius:ac,renderer:gpsR,interactive:false,color:'#1a73e8',weight:1,fillColor:'#1a73e8',fillOpacity:.12}).addTo(map);
   gps.dot=L.circleMarker(ll,{radius:8,renderer:gpsR,interactive:false,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);
  }else{gps.dot.setLatLng(ll);gps.acc.setLatLng(ll);gps.acc.setRadius(ac);}
- var vh=gpsVec(c);gpsMove(ll,vh.v,vh.h);wpGoUpdate();bowDraw();cuApply();
+ gpsMove(ll,gpsVec(c).v,gpsF.h);wpGoUpdate();bowDraw();cuApply();
 }
 function gpsAfterZoom(){gps.zooming=false;gps.pend=false;if(gps.last&&gps.c)gpsLayers();}
 function gpsOk(p){
- var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;
+ var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;gpsFeed(c);
  if(gps.zooming)gps.pend=true;else gpsLayers();
  trkPoint(c);
  if(gps.first){gps.first=false;map.setView(ll,Math.max(map.getZoom(),14));}
@@ -685,7 +702,7 @@ function gpsErr(e){
  gpsMsg(e&&e.code===3?'Nessun segnale GPS per ora, riprovo…':'Posizione non disponibile (segnale GPS debole?)');
 }
 function gpsStart(){
- gps.first=true;gps.follow=true;gpsMsg('Cerco la posizione…');
+ gps.first=true;gps.follow=true;gpsFReset();gpsMsg('Cerco la posizione…');
  gps.watch=navigator.geolocation.watchPosition(gpsOk,gpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
  gpsLock();gpsUI();
 }
@@ -694,7 +711,7 @@ function gpsStop(){
  if(gps.watch!==null){navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
  ['dot','acc','arrow','shaft','shaftH','gline'].forEach(function(k){if(gps[k]){map.removeLayer(gps[k]);gps[k]=null;}});
  gps.h=null;gps.lastH=null;bowClear();
- gps.c=null;gps.last=null;gps.follow=false;
+ gps.c=null;gps.last=null;gps.follow=false;gpsFReset();
  if(gps.lock){gps.lock.release().catch(function(){});gps.lock=null;}
  gpsMsg('');gpsUI();
 }
@@ -754,7 +771,7 @@ function gpsLineH(v,h){
  if(t==='std')return h;
  return (v!==null&&v>=(+t)/unitSpeed()[2])?h:null;
 }
-function gpsRedo(){if(gps.dot&&gps.c&&gps.last){var vh=gpsVec(gps.c);gpsMove(gps.last,vh.v,vh.h);}bowDraw();}
+function gpsRedo(){if(gps.dot&&gps.c&&gps.last){gpsMove(gps.last,gpsVec(gps.c).v,gpsF.h);}bowDraw();}
 function gpsBoatRefresh(){if(gps.arrow){map.removeLayer(gps.arrow);gps.arrow=null;}gpsRedo();}
 function gpsLineRefresh(){if(!gps.shaft)return;var l=gpsLS();gps.shaft.setStyle({color:l[2],weight:l[3],dashArray:l[6]||null});gps.shaftH.setStyle({color:l[4],weight:l[5]});}
 function stGrid(items,cur,cols,cell,onPick){
@@ -1295,7 +1312,7 @@ cmpEl.addEventListener('click',function(){setOrient(gps.cu?'north':'course');});
 map.on('resize',cuApply);window.addEventListener('resize',function(){if(gps.cu&&rotBig){var q=cuScr();if(q.x===rotSx&&q.y===rotSy)return;cuBig(true);cuApply();}});
 
 gps.bowOn=lsGet('isobate_bow')==='1';gps.bowOff=+lsGet('isobate_bowoff')||0;
-gps.bowC=null;gps.bn=0;gps.bsx=0;gps.bcx=0;gps.bowT=0;gps.bowEv=0;gps.bow=null;gps.bowHalo=null;gps.bowL=null;
+gps.bowC=null;gps.bowB=[];gps.bn=0;gps.bowT=0;gps.bowEv=0;gps.bow=null;gps.bowHalo=null;gps.bowL=null;
 function bowRaw(ev){
  if(typeof ev.webkitCompassHeading==='number'&&isFinite(ev.webkitCompassHeading))return ev.webkitCompassHeading;
  if(ev.absolute!==true||typeof ev.alpha!=='number')return null;
@@ -1322,14 +1339,14 @@ function bowDraw(){
 function bowLineRefresh(){if(!gps.bow)return;var l=bowLS();gps.bow.setStyle({color:l[2],weight:l[3],dashArray:l[6]});gps.bowHalo.setStyle({color:l[4],weight:l[5],dashArray:l[6]});}
 function bowEvent(ev){
  var h=bowRaw(ev);if(h===null)return;
- gps.bowEv=Date.now();var r=h*DEG;
- if(gps.bn===0){gps.bsx=Math.sin(r);gps.bcx=Math.cos(r);}else{gps.bsx=gps.bsx*0.85+Math.sin(r)*0.15;gps.bcx=gps.bcx*0.85+Math.cos(r)*0.15;}
- gps.bn++;gps.bowC=(Math.atan2(gps.bsx,gps.bcx)/DEG+360)%360;
+ gps.bowEv=Date.now();
+ gps.bowB.push(h);if(gps.bowB.length>3)gps.bowB.shift();
+ gps.bn++;gps.bowC=gpsCMed(gps.bowB);
  var now=Date.now();if(now-gps.bowT<100)return;gps.bowT=now;bowDraw();
 }
 function bowStart(){
  if(gps.bowL)return;
- gps.bowL=bowEvent;gps.bn=0;gps.bowC=null;gps.bowEv=0;
+ gps.bowL=bowEvent;gps.bn=0;gps.bowB=[];gps.bowC=null;gps.bowEv=0;
  window.addEventListener('deviceorientationabsolute',gps.bowL,true);
  window.addEventListener('deviceorientation',gps.bowL,true);
  clearTimeout(gps.bowTT);
@@ -1337,7 +1354,7 @@ function bowStart(){
 }
 function bowStop(){
  if(gps.bowL){window.removeEventListener('deviceorientationabsolute',gps.bowL,true);window.removeEventListener('deviceorientation',gps.bowL,true);gps.bowL=null;}
- clearTimeout(gps.bowTT);gps.bowC=null;gps.bn=0;bowClear();
+ clearTimeout(gps.bowTT);gps.bowC=null;gps.bowB=[];gps.bn=0;bowClear();
 }
 function bowSet(on){
  gps.bowOn=!!on;lsSet('isobate_bow',gps.bowOn?'1':'0');
@@ -1521,7 +1538,7 @@ function wpAngDiff(a,b){return Math.abs((((a-b+540)%360)+360)%360-180);}
 function wpMedian(a){var s=a.slice().sort(function(x,y){return x-y;}),n=s.length,m=n>>1;return n%2?s[m]:(s[m-1]+s[m])/2;}
 function wpEta(w,a,b,d){
  if(wpEtaF.id!==w.id){wpEtaReset();wpEtaF.id=w.id;}
- var vh=gpsVec(gps.c),o={s:null,away:false};
+ var vh=gpsFV(),o={s:null,away:false};
  if(vh.v===null||vh.v<GPS_ETA_MIN||vh.h===null)return o;
  var ang=wpAngDiff(vh.h,wpBrg(a,b));
  if(wpEtaF.c!==gps.c){wpEtaF.c=gps.c;wpEtaF.a.push(vh.v*Math.cos(ang*DEG));if(wpEtaF.a.length>5)wpEtaF.a.shift();}
@@ -1700,6 +1717,7 @@ map.on('contextmenu',function(e){if(!gps.cu)wpAdd(e.latlng.lat,e.latlng.lng,'map
 wpLoad();wp.forEach(wpDraw);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 
+var trkB=[];
 var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=3;
 var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},trkBtn=null,menuOpen=false,mnuB=null,mnuD=null;
 var trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
@@ -1773,7 +1791,7 @@ function trkStart(silent){
  var ls0=trkStyleOf(null);
  trkLiveH=L.polyline([],{renderer:gpsR,interactive:false,color:trkHaloC(ls0.c),weight:ls0.w+2.4,opacity:.5}).addTo(map);
  trkLive=L.polyline([],{renderer:gpsR,interactive:false,color:ls0.c,weight:ls0.w,opacity:1}).addTo(map);
- trkUI();trkSaveCur();
+ trkB=[];trkUI();trkSaveCur();
  if(gps.c){trkPoint(gps.c);gpsRender();}
  if(!silent)wpToast('Registrazione avviata. Tieni l’app aperta e lo schermo acceso: a schermo spento il telefono non registra.');
  trkCheckMem();
@@ -1785,11 +1803,14 @@ function trkRoll(){
  trkCur.base=base;trkCur.part=part;trkCur.name=base+' (parte '+part+')';
  trkAlert('Limite di '+TRK_MAX+' punti raggiunto: traccia salvata e ne è partita un’altra ('+trkCur.name+').');
 }
+function trkFilt(){return [wpMedian(trkB.map(function(q){return q[0];})),wpMedian(trkB.map(function(q){return q[1];}))];}
 function trkPoint(c){
  if(!trkCur)return;
  var ac=c.accuracy||0;if(ac>50)return;
- var p=trkCur.pts,n=p.length,la=+c.latitude.toFixed(5),lo=+c.longitude.toFixed(5);
- if(n&&wpDist({lat:p[n-1][0],lng:p[n-1][1]},{lat:la,lng:lo})<Math.max(5,ac*0.5))return;
+ if(typeof c.latitude!=='number'||typeof c.longitude!=='number'||!isFinite(c.latitude)||!isFinite(c.longitude))return;
+ trkB.push([c.latitude,c.longitude]);if(trkB.length>5)trkB.shift();
+ var p=trkCur.pts,n=p.length,f=trkFilt(),la=+f[0].toFixed(5),lo=+f[1].toFixed(5);
+ if(n&&wpDist({lat:p[n-1][0],lng:p[n-1][1]},{lat:la,lng:lo})<3)return;
  if(n>=TRK_MAX){trkRoll();return;}
  var sp=(typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?+c.speed.toFixed(1):null;
  p.push([la,lo,Math.round((Date.now()-trkCur.t0)/1000),sp]);
@@ -1800,6 +1821,11 @@ function trkPoint(c){
 function trkStop(){
  if(!trkCur)return;
  var t=trkCur;trkCur=null;
+ if(trkB.length&&t.pts.length&&t.pts.length<TRK_MAX){
+  var r=trkB[trkB.length-1],la=+r[0].toFixed(5),lo=+r[1].toFixed(5),q=t.pts[t.pts.length-1],c=gps.c;
+  if(wpDist({lat:q[0],lng:q[1]},{lat:la,lng:lo})>=3)t.pts.push([la,lo,Math.round((Date.now()-t.t0)/1000),(c&&typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?+c.speed.toFixed(1):null]);
+ }
+ trkB=[];
  if(trkLive){map.removeLayer(trkLive);trkLive=null;}
  if(trkLiveH){map.removeLayer(trkLiveH);trkLiveH=null;}
  lsDel(TRK_CUR);trkUI();
