@@ -618,6 +618,7 @@ function gpsVec(c){
  var h=(v!==null&&v>=GPS_MINV&&typeof c.heading==='number'&&isFinite(c.heading))?c.heading:null;
  return {v:v,h:h};
 }
+var GPS_MED=5;
 var gpsF={rv:[],rh:[],v:null,h:null};
 function gpsFReset(){gpsF.rv=[];gpsF.rh=[];gpsF.v=null;gpsF.h=null;}
 function gpsCMed(a){
@@ -630,8 +631,8 @@ function gpsCMed(a){
 }
 function gpsFeed(c){
  var sp=(typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?c.speed:null,h=gpsVec(c).h;
- if(sp!==null){gpsF.rv.push(sp);if(gpsF.rv.length>3)gpsF.rv.shift();}
- if(h!==null){gpsF.rh.push(h);if(gpsF.rh.length>3)gpsF.rh.shift();}
+ if(sp!==null){gpsF.rv.push(sp);if(gpsF.rv.length>GPS_MED)gpsF.rv.shift();}
+ if(h!==null){gpsF.rh.push(h);if(gpsF.rh.length>GPS_MED)gpsF.rh.shift();}
  gpsF.v=sp===null?null:wpMedian(gpsF.rv);gpsF.h=h===null?null:gpsCMed(gpsF.rh);
 }
 function gpsFV(){return {v:gpsF.v,h:gpsF.h};}
@@ -1340,7 +1341,7 @@ function bowLineRefresh(){if(!gps.bow)return;var l=bowLS();gps.bow.setStyle({col
 function bowEvent(ev){
  var h=bowRaw(ev);if(h===null)return;
  gps.bowEv=Date.now();
- gps.bowB.push(h);if(gps.bowB.length>3)gps.bowB.shift();
+ gps.bowB.push(h);if(gps.bowB.length>GPS_MED)gps.bowB.shift();
  gps.bn++;gps.bowC=gpsCMed(gps.bowB);
  var now=Date.now();if(now-gps.bowT<100)return;gps.bowT=now;bowDraw();
 }
