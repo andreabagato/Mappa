@@ -171,8 +171,8 @@ function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':
 function pad2(n){return (n<10?'0':'')+n;}
 
 var map=L.map('map',{attributionControl:false}).setView([40.2,12.6],7);
-var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:4,attribution:'Immagini © Esri'}).addTo(map);
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:4,attribution:'© OpenStreetMap'});
+var sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Immagini © Esri'}).addTo(map);
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'© OpenStreetMap'});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
@@ -453,7 +453,7 @@ function trace(c,p,zp,ox,oy,m2){
 function render(){
  schedXh();
  if(map._animatingZoom)return;
- var size=map.getSize(),mg=rotBig?0.06:0.35,px=Math.round(size.x*mg),py=Math.round(size.y*mg),W=size.x+2*px,H=size.y+2*py;
+ var size=map.getSize(),mg=rotBig?0.06:0.2,px=Math.round(size.x*mg),py=Math.round(size.y*mg),W=size.x+2*px,H=size.y+2*py;
  var dpr=(window.devicePixelRatio||1)*(lowRes?0.5:1),m2=lowRes?2.25:0.5;
  var pb=map.getPixelBounds(),ox=Math.round(pb.min.x)-px,oy=Math.round(pb.min.y)-py,zp=256*Math.pow(2,map.getZoom());
  var pos=L.point(ox,oy).subtract(map.getPixelOrigin());
