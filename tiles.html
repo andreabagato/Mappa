@@ -1511,20 +1511,35 @@ function wpGoUpdate(){
  if(!gps.gline)gps.gline=L.polyline(pts,{renderer:gpsR,interactive:false,color:'#e8590c',weight:3,opacity:.95,dashArray:'2 8',lineCap:'round'}).addTo(map);
  else gps.gline.setLatLngs(pts);
 }
-// ETA = distanza residua / velocità GPS istantanea (a ogni fix). Sotto 1 nodo: nessuna previsione.
+// ETA = distanza residua / VMC, con VMC = velocità GPS × cos(rotta GPS − direzione del waypoint), mediana delle ultime 5 letture valide. Sotto 1 nodo: nessuna previsione.
 var GPS_ETA_MIN=0.514444;
 function wpDayN(d){return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/864e5);}
 function wpArrTxt(sec){var n=new Date(),t=new Date(n.getTime()+sec*1000),k=wpDayN(t)-wpDayN(n);return pad2(t.getHours())+':'+pad2(t.getMinutes())+(k>0?' +'+k+'g':'');}
+var wpEtaF={id:null,c:null,a:[]};
+function wpEtaReset(){wpEtaF.id=null;wpEtaF.c=null;wpEtaF.a=[];}
+function wpAngDiff(a,b){return Math.abs((((a-b+540)%360)+360)%360-180);}
+function wpMedian(a){var s=a.slice().sort(function(x,y){return x-y;}),n=s.length,m=n>>1;return n%2?s[m]:(s[m-1]+s[m])/2;}
+function wpEta(w,a,b,d){
+ if(wpEtaF.id!==w.id){wpEtaReset();wpEtaF.id=w.id;}
+ var vh=gpsVec(gps.c),o={s:null,away:false};
+ if(vh.v===null||vh.v<GPS_ETA_MIN||vh.h===null)return o;
+ var ang=wpAngDiff(vh.h,wpBrg(a,b));
+ if(wpEtaF.c!==gps.c){wpEtaF.c=gps.c;wpEtaF.a.push(vh.v*Math.cos(ang*DEG));if(wpEtaF.a.length>5)wpEtaF.a.shift();}
+ if(ang>=90){o.away=true;return o;}
+ var m=wpMedian(wpEtaF.a);
+ if(m>=GPS_ETA_MIN)o.s=d/m;
+ return o;
+}
 function wpNavRender(){
  var w=gps.goto?wpGet(gps.goto):null,me=gps.last;
- if(!w||!me||!gps.c||gps.watch===null){gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
+ if(!w||!me||!gps.c||gps.watch===null){wpEtaReset();gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
  var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x=' <span data-x="1" class="gpsx">✕</span>',h;
  if(d<25){h='<div class="gpsnn"><b>Arrivato</b> · '+escHtml(w.name)+x+'</div>';if(!gps.arrived){gps.arrived=true;try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
  else{
   if(d>60)gps.arrived=false;
-  var v=gpsVec(gps.c).v,ok=(v!==null&&v>=GPS_ETA_MIN);
+  var r=wpEta(w,a,b,d);
   h='<div class="gpsnn">→ <b>'+escHtml(w.name)+'</b>'+x+'</div><div class="gpsnd">'+wpFmtDist(d)+'</div><div class="gpsnb">'+wpDir(wpBrg(a,b))+'</div>'
-   +'<div class="gpsl">ETA '+(ok?wpFmtHm(d/v):'--')+'</div><div class="gpsl">Arrivo '+(ok?wpArrTxt(d/v):'--')+'</div>';
+   +(r.away?'<div class="gpsl">In allontanamento</div>':'<div class="gpsl">ETA '+(r.s!==null?wpFmtHm(r.s):'--')+'</div><div class="gpsl">Arrivo '+(r.s!==null?wpArrTxt(r.s):'--')+'</div>');
  }
  gpsNav.innerHTML=h;gpsNav.style.display='block';gpsInfo.className='nv';
 }
