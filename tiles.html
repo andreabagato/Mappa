@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#08414f">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="lib/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 *{box-sizing:border-box}
 :root{--fs:1}
@@ -159,8 +159,10 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
 </div>
 <div id="map"></div>
 </main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="lib/leaflet.min.js"></script>
+<script>window.L&&L.map||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"><\/script>')</script>
+<script src="lib/d3-lite.min.js"></script>
+<script>window.d3&&d3.contours&&d3.interpolateRgb||document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"><\/script>')</script>
 <script>
 (function(){
 var DEG=Math.PI/180;
@@ -353,7 +355,7 @@ function report(){
  say('Tasselli caricati – base: '+c.C+', medio: '+c.M+', fine: '+c.F+'\nScaricati finora: '+(bytes/1048576).toFixed(1)+' MB\nZoom attuale: '+map.getZoom()+
  (map.getZoom()<8?' (solo base)':map.getZoom()<10?' (base + medio)':' (base + medio + fine)')+'\nTocca la mappa per la profondità.');
 }
-function update(){
+function update(quiet){
  if(!T)return;var b=map.getBounds().pad(0.1),z=map.getZoom();
  ['C','M','F'].forEach(function(L){
   if(z<LV[L].z)return;var st=240*LV[L].s/960;
@@ -366,7 +368,7 @@ function update(){
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(coastAvail[ti+'_'+tj])ensureCoast(ti,tj);
  }
- report();render();
+ if(!quiet)report();render();
 }
 
 var cB=document.createElement('canvas'),cL=document.createElement('canvas'),cZ=document.createElement('canvas');
@@ -528,12 +530,13 @@ function render(){
   y2.setLineDash([]);
  }
 }
-map.on('zoomstart',function(){gesture=true;});
+map.on('zoomstart',function(){gesture=true;zLast=0;});
 map.on('moveend zoomend resize',function(){gesture=false;lowRes=false;update();});
 function xform(pt,scale){[cB,cL,cZ].forEach(function(c){L.DomUtil.setTransform(c,pt,scale);});}
 map.on('zoomanim',function(e){if(!curLL)return;xform(map._latLngToNewLayerPoint(curLL,e.zoom,e.center),map.getZoomScale(e.zoom,curZ));});
-var zq=0;
-map.on('zoom',function(){if(!curLL||map._animatingZoom)return;xform(map.latLngToLayerPoint(curLL),map.getZoomScale(map.getZoom(),curZ));if(!zq)zq=requestAnimationFrame(function(){zq=0;if(gesture){lowRes=true;update();}});});
+var zq=0,zLast=0,ZG=120;
+function zFrame(){zq=0;if(!gesture)return;var n=Date.now();if(n-zLast<ZG){zq=requestAnimationFrame(zFrame);return;}zLast=n;lowRes=true;update(true);}
+map.on('zoom',function(){if(!curLL||map._animatingZoom)return;xform(map.latLngToLayerPoint(curLL),map.getZoomScale(map.getZoom(),curZ));if(!zq)zq=requestAnimationFrame(zFrame);});
 
 function probe(la,lo){
  if(!T)return null;
