@@ -80,6 +80,47 @@ jobs:
           mkdir -p site/tiles
           printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=../"><a href="../">Vai alla mappa</a>' > site/tiles/index.html
 
+      - name: Aggiungi le librerie per l'uso offline
+        continue-on-error: true
+        run: |
+          mkdir -p site/lib
+          if [ -d lib ]; then cp -r lib/. site/lib/; fi
+          prendi() {
+            # $1 indirizzo, $2 nome del file, $3 dimensione minima in byte, $4 testo che deve contenere
+            if [ -s "site/lib/$2" ]; then echo "$2: gia' presente nel repository"; return 0; fi
+            if curl -fsSL --retry 3 --max-time 60 -o "/tmp/$2" "$1" && [ "$(wc -c < "/tmp/$2")" -ge "$3" ] && grep -q "$4" "/tmp/$2"; then
+              cp "/tmp/$2" "site/lib/$2"
+              echo "$2: scaricato"
+            else
+              echo "ATTENZIONE: $2 non scaricato, per questo file il sito usera' la CDN"
+            fi
+          }
+          prendi https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js leaflet.min.js 100000 Leaflet
+          prendi https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css leaflet.min.css 5000 leaflet-pane
+          if [ -s site/lib/d3-lite.min.js ]; then
+            echo "d3-lite.min.js: gia' presente nel repository"
+          else
+            ok=1
+            : > /tmp/d3-lite.min.js
+            for m in d3-array@3.2.4 d3-contour@4.0.2 d3-color@3.1.0 d3-interpolate@3.0.1; do
+              n="${m%@*}"
+              if curl -fsSL --retry 3 --max-time 60 -o "/tmp/$n.min.js" "https://cdn.jsdelivr.net/npm/$m/dist/$n.min.js"; then
+                cat "/tmp/$n.min.js" >> /tmp/d3-lite.min.js
+                printf '\n;\n' >> /tmp/d3-lite.min.js
+              else
+                ok=0
+              fi
+            done
+            h=$(sha256sum /tmp/d3-lite.min.js | cut -d' ' -f1)
+            if [ "$ok" = 1 ] && [ "$h" = "50f22d6df00cbba101e12679b1ad5b712f4271178f09e4cd78184096b994f2c7" ]; then
+              cp /tmp/d3-lite.min.js site/lib/d3-lite.min.js
+              echo "d3-lite.min.js: costruito e verificato"
+            else
+              echo "ATTENZIONE: d3-lite.min.js non costruito o diverso dall'originale (impronta $h), per questo file il sito usera' la CDN"
+            fi
+          fi
+          ls -l site/lib
+
       - name: Configura Pages
         uses: actions/configure-pages@v5
 
