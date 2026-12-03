@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Anteprima terra e porti</title>
+<style>
+html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f6f7;color:#1b1b1a}
+#w{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#bar{display:flex;flex-wrap:wrap;gap:8px;padding:8px;align-items:center;background:#fff;border-bottom:1px solid #c9ced1}
+#bar button,#bar select{font:inherit;font-size:15px;padding:8px 12px;border:1px solid #9aa3a8;border-radius:8px;background:#fff;color:#1b1b1a}
+#bar span{font-size:14px;color:#4a4f52}
+#m{position:relative;flex:1;min-height:0;touch-action:none}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+#st{position:absolute;left:8px;top:8px;right:8px;font-size:13px;color:#1b1b1a;background:rgba(255,255,255,.85);padding:6px 8px;border-radius:6px;display:none}
+</style></head><body>
+<div id="w">
+<div id="bar"><button id="zm" type="button">&minus;</button><button id="zp" type="button">+</button><span id="zt"></span>
+<select id="c" aria-label="Centro della vista"></select><button id="n" type="button">Notte</button></div>
+<div id="m"><canvas id="cv"></canvas><div id="st"></div></div>
+</div>
+<script>
+var DEG=Math.PI/180;
+function mercX(lon){return (lon+180)/360;}
+function mercY(lat){var s=Math.sin(lat*DEG);return 0.5-Math.log((1+s)/(1-s))/(4*Math.PI);}
+function landSpans(ways,W,H,ox,oy,zp,st,x0){
+ st=st||1;var HH=Math.ceil(H/st),rows=new Array(HH),spans=[],vc=[];
+ ways.forEach(function(w){
+  var p=w.m;
+  for(var i=0;i<p.length-2;i+=2){
+   var x1=p[i]*zp-ox,y1=(p[i+1]*zp-oy)/st,x2=p[i+2]*zp-ox,y2=(p[i+3]*zp-oy)/st;
+   if(x0!==undefined&&x1!==x2&&((x1<=x0&&x2>x0)||(x2<=x0&&x1>x0)))vc.push([y1+(x0-x1)*(y2-y1)/(x2-x1),x2<x1]);
+   if(y1===y2)continue;
+   var a=Math.min(y1,y2),b=Math.max(y1,y2);if(b<0||a>=HH)continue;
+   var r0=Math.max(0,Math.ceil(a-0.5)),r1=Math.min(HH-1,Math.ceil(b-0.5)-1),north=y2<y1;
+   for(var r=r0;r<=r1;r++){var yc=r+0.5;(rows[r]||(rows[r]=[])).push([x1+(yc-y1)*(x2-x1)/(y2-y1),north?1:0]);}
+  }
+ });
+ vc.sort(function(a,b){return a[0]-b[0];});
+ var k=0;
+ for(var r=0;r<HH;r++){
+  var cr=rows[r];
+  if(!cr){
+   if(!vc.length)continue;
+   while(k<vc.length&&vc[k][0]<=r+0.5)k++;
+   if(k>0?vc[k-1][1]:!vc[0][1])spans.push(r,-Infinity,Infinity);
+   continue;
+  }
+  cr.sort(function(a,b){return a[0]-b[0];});
+  var ls=(cr[0][1]===1)?-Infinity:null;
+  for(var q=0;q<cr.length;q++){
+   if(cr[q][1]===1){if(ls!==null){spans.push(r,ls,cr[q][0]);ls=null;}}
+   else if(ls===null)ls=cr[q][0];
+  }
+  if(ls!==null)spans.push(r,ls,Infinity);
+ }
+ return spans;
+}
+var T=null,tiles={},loading={},failed={},night=0,W=0,H=0,dpr=1,moving=false,dirty=false,V={cx:0,cy:0,z:10};
+var CEN=[['Golfo di Napoli',40.78,14.25,10.2],['Procida (porticcioli)',40.755,14.03,12.4],['Ischia',40.73,13.9,11.6],['Capri',40.553,14.24,12],['Penisola sorrentina',40.62,14.40,11]];
+var P=[
+['Napoli',40.838,14.252,'c',1,8,4],['Pozzuoli',40.823,14.12,'c',1,6,-6],['Sorrento',40.626,14.376,'c',1,8,10],['Procida',40.757,14.03,'c',1,-8,-9],['Ischia',40.735,13.93,'c',1,-4,16],['Capri',40.553,14.243,'c',1,0,16],
+['Torre del Greco',40.785,14.37,'c',2,8,2],['Castellammare',40.70,14.485,'c',2,-6,14],['Amalfi',40.634,14.603,'c',2,-4,14],['Positano',40.628,14.485,'c',2,-8,14],
+['Porto di Napoli',40.842,14.263,'p',2,-6,-8],['Porto di Pozzuoli',40.82,14.122,'p',2,-8,12],['Porto d\u2019Ischia',40.744,13.946,'p',2,6,-6],['Marina Grande',40.558,14.239,'p',2,-6,-8],['Porto di Amalfi',40.634,14.60,'p',2,4,-9],
+['Bacoli',40.80,14.08,'c',3,-6,-10],['Casamicciola',40.748,13.909,'c',3,0,-9],['Forio',40.74,13.857,'c',3,-12,4],['Massa Lubrense',40.605,14.33,'c',3,-10,14],['Portici',40.815,14.335,'c',3,8,-2],['Anacapri',40.558,14.22,'c',3,-6,-9],
+['Mergellina',40.828,14.222,'p',3,-8,14],['Santa Lucia',40.829,14.247,'p',3,2,-12],['Marina di Stabia',40.705,14.482,'p',3,-10,-6],['Marina Grande (Procida)',40.76,14.025,'p',3,-8,-4],['Baia',40.815,14.077,'p',3,6,-4],['Marina Piccola',40.628,14.373,'p',3,-8,10],['Marina della Lobra',40.599,14.336,'p',3,-6,12],['Porto di Portici',40.814,14.334,'p',3,8,10],['Marina di Cassano',40.6305,14.4085,'p',3,0,-10],['Praiano',40.611,14.538,'p',3,-4,14],
+['Corricella',40.7595,14.0345,'p',4,8,-6],['Chiaiolella',40.7475,14.0225,'p',4,-4,12],['Sant\u2019Angelo',40.696,13.893,'p',4,-6,14],['Lacco Ameno',40.7525,13.885,'p',4,-12,-6],['Marina Piccola (Capri)',40.5435,14.2455,'p',4,6,10],['Miseno',40.78,14.088,'p',4,-4,12],['Nisida',40.795,14.165,'p',4,-8,-8],['Marechiaro',40.7895,14.1935,'p',4,6,12],['Conca dei Marini',40.62,14.57,'p',4,-4,12],['Marina del Cantone',40.576,14.33,'p',4,-4,12]];
+var PAL=[{bg:'#f4f6f7',land:'#cfcfc7',coast:'#3f3f3c',t:'#1b1b1a',h:'#ffffff',p:'#0c447c'},{bg:'#0b1620',land:'#2b3036',coast:'#8b98a4',t:'#dbe3e9',h:'#0b1620',p:'#85b7eb'}];
+function lonLatOf(mx,my){return [mx*360-180,Math.atan(Math.sinh(Math.PI*(1-2*my)))/DEG];}
+function view(){var zp=256*Math.pow(2,V.z);return {zp:zp,ox:V.cx*zp-W/2,oy:V.cy*zp-H/2};}
+function need(){
+ if(!T)return;var v=view(),a=lonLatOf((v.ox-W*0.2)/v.zp,(v.oy-H*0.2)/v.zp),b=lonLatOf((v.ox+W*1.2)/v.zp,(v.oy+H*1.2)/v.zp);
+ var ti0=Math.floor(b[1]-T.lat0),ti1=Math.floor(a[1]-T.lat0),tj0=Math.floor(a[0]-T.lon0),tj1=Math.floor(b[0]-T.lon0);
+ for(var ti=ti0;ti<=ti1;ti++)for(var tj=tj0;tj<=tj1;tj++){var k=ti+'_'+tj;if(T.coastSet[k])load(k,ti,tj);}
+}
+function load(k,ti,tj){
+ if(tiles[k]||loading[k]||failed[k])return;loading[k]=1;status();
+ fetch('coast/'+k+'.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(c){
+  var t=tiles[k]={s:T.lat0+ti,w:T.lon0+tj,ways:[]};
+  (c.ways||[]).forEach(function(a){var n=a.length/2,m=new Float64Array(a.length);for(var i=0;i<n;i++){m[2*i]=mercX(a[2*i+1]);m[2*i+1]=mercY(a[2*i]);}t.ways.push({m:m});});
+  delete loading[k];status();draw();
+ }).catch(function(){delete loading[k];failed[k]=1;status();});
+}
+function status(){
+ var st=document.getElementById('st'),n=0,l=0,f=0,k;for(k in tiles)n++;for(k in loading)l++;for(k in failed)f++;
+ if(!T){st.style.display='block';st.textContent=failed.tiles?'Non riesco a leggere tiles.json. Apri la pagina dal sito (indirizzo https), non come file.':'Carico l\u2019elenco dei file di costa\u2026';return;}
+ st.style.display=(l||f||!n)?'block':'none';st.textContent=(l?'Carico '+l+' file di costa\u2026 ':'')+(f?f+' file non letti. ':'')+(!n&&!l?'Nessun file di costa in questa zona.':'');
+}
+function niceKm(pxPerKm){var c=[0.1,0.2,0.5,1,2,5,10,20,50,100],i;for(i=0;i<c.length;i++)if(c[i]*pxPerKm>=70)return c[i];return 100;}
+function draw(){if(dirty)return;dirty=true;requestAnimationFrame(render);}
+function render(){
+ dirty=false;if(!W)return;var cv=document.getElementById('cv'),x=cv.getContext('2d'),pal=PAL[night],v=view(),zp=v.zp,ox=v.ox,oy=v.oy,st=moving?2:1;
+ x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle=pal.bg;x.fillRect(0,0,W,H);
+ for(var k in tiles){
+  var ct=tiles[k],rx0=Math.floor(mercX(ct.w)*zp-ox),rx1=Math.ceil(mercX(ct.w+1)*zp-ox),ry0=Math.floor(mercY(ct.s+1)*zp-oy),ry1=Math.ceil(mercY(ct.s)*zp-oy);
+  if(rx1<0||rx0>W||ry1<0||ry0>H)continue;
+  var sp=landSpans(ct.ways,W,H,ox,oy,zp,st,rx0+2);if(!sp.length)continue;
+  x.save();x.beginPath();x.rect(rx0,ry0,rx1-rx0,ry1-ry0);x.clip();x.fillStyle=pal.land;x.beginPath();
+  for(var i=0;i<sp.length;i+=3){var a=Math.max(0,sp[i+1]),b=Math.min(W,sp[i+2]);if(b>a)x.rect(a,sp[i]*st,b-a,st);}
+  x.fill();
+  x.strokeStyle=pal.coast;x.lineWidth=1.1;x.lineJoin='round';x.beginPath();
+  ct.ways.forEach(function(w){var p=w.m;for(var j=0;j<p.length;j+=2){var X=p[j]*zp-ox,Y=p[j+1]*zp-oy;if(j===0)x.moveTo(X,Y);else x.lineTo(X,Y);}});
+  x.stroke();x.restore();
+ }
+ var boxes=[],mk=[],shown=P.filter(function(p){return V.z>=8+p[4];}).sort(function(a,b){return (a[3]==='c'?0:1)-(b[3]==='c'?0:1)||a[4]-b[4];});
+ x.textBaseline='alphabetic';x.lineJoin='round';
+ shown.forEach(function(p){
+  var X=mercX(p[2])*zp-ox,Y=mercY(p[1])*zp-oy;if(X<-20||X>W+20||Y<-20||Y>H+20)return;
+  if(p[3]==='c'){x.fillStyle=pal.t;x.strokeStyle=pal.h;x.lineWidth=1;x.fillRect(X-3,Y-3,6,6);x.strokeRect(X-3,Y-3,6,6);}
+  else{x.fillStyle=pal.h;x.strokeStyle=pal.p;x.lineWidth=1.6;x.beginPath();x.arc(X,Y,3.4,0,6.2832);x.fill();x.stroke();}
+  var f=(p[3]==='c'?'600 13px ':'italic 12px ')+'system-ui,sans-serif';x.font=f;
+  var w=x.measureText(p[0]).width+4,lx=X+p[5],ly=Y+p[6],bx=p[5]<0?lx-w:lx,box=[bx,ly-12,bx+w,ly+3];
+  if(boxes.some(function(b){return !(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3]);}))return;
+  if(box[0]<2||box[2]>W-2||box[1]<2||box[3]>H-2)return;boxes.push(box);
+  x.textAlign=p[5]<0?'right':'left';x.lineWidth=3.5;x.strokeStyle=pal.h;x.strokeText(p[0],lx,ly);x.fillStyle=p[3]==='c'?pal.t:pal.p;x.fillText(p[0],lx,ly);
+ });
+ var latC=lonLatOf(V.cx,V.cy)[1],pxKm=zp/(40075.017*Math.cos(latC*DEG)),km=niceKm(pxKm),L=km*pxKm;
+ x.fillStyle=night?'rgba(11,22,32,.8)':'rgba(255,255,255,.8)';x.fillRect(8,H-34,L+70,24);
+ x.strokeStyle=pal.t;x.fillStyle=pal.t;x.lineWidth=1.4;x.beginPath();x.moveTo(14,H-22);x.lineTo(14+L,H-22);x.moveTo(14,H-27);x.lineTo(14,H-17);x.moveTo(14+L,H-27);x.lineTo(14+L,H-17);x.stroke();
+ x.font='12px system-ui,sans-serif';x.textAlign='left';x.fillText((km<1?km*1000+' m':km+' km'),20+L,H-18);
+ var at='Costa: \u00a9 OpenStreetMap contributors \u00b7 nomi e porti: esempio illustrativo';x.font='11px system-ui,sans-serif';x.textAlign='right';
+ var aw=x.measureText(at).width+10;x.fillStyle=night?'rgba(11,22,32,.8)':'rgba(255,255,255,.8)';x.fillRect(W-aw-4,H-20,aw+4,16);x.fillStyle=pal.t;x.fillText(at,W-8,H-8);
+ document.getElementById('zt').textContent='zoom '+V.z.toFixed(1);
+}
+function size(){
+ var cv=document.getElementById('cv'),r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=Math.max(1,Math.round(r.width));H=Math.max(1,Math.round(r.height));
+ cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);need();draw();
+}
+function setCenter(i){var c=CEN[i];V.cx=mercX(c[2]);V.cy=mercY(c[1]);V.z=c[3];need();draw();}
+function zoomBy(dz,px,py){
+ var z0=V.z,zn=Math.max(7,Math.min(16,z0+dz));if(zn===z0)return;var v=view(),zp0=v.zp,mx=(v.ox+px)/zp0,my=(v.oy+py)/zp0;V.z=zn;var zp1=256*Math.pow(2,zn);V.cx=mx-(px-W/2)/zp1;V.cy=my-(py-H/2)/zp1;need();draw();
+}
+function init(){
+ var cv=document.getElementById('cv'),sel=document.getElementById('c'),ptr={},last=null;
+ CEN.forEach(function(c,i){var o=document.createElement('option');o.value=i;o.textContent=c[0];sel.appendChild(o);});
+ sel.onchange=function(){setCenter(+sel.value);};
+ document.getElementById('zp').onclick=function(){zoomBy(1,W/2,H/2);};document.getElementById('zm').onclick=function(){zoomBy(-1,W/2,H/2);};
+ document.getElementById('n').onclick=function(){night=1-night;this.textContent=night?'Giorno':'Notte';draw();};
+ cv.addEventListener('wheel',function(e){e.preventDefault();var r=cv.getBoundingClientRect();zoomBy(-e.deltaY*0.0025,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+ cv.addEventListener('dblclick',function(e){var r=cv.getBoundingClientRect();zoomBy(1,e.clientX-r.left,e.clientY-r.top);});
+ function pts(){return Object.keys(ptr).map(function(k){return ptr[k];});}
+ cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId);}catch(_){}ptr[e.pointerId]=[e.clientX,e.clientY];last=null;moving=true;});
+ cv.addEventListener('pointermove',function(e){
+  if(!ptr[e.pointerId])return;var before=pts().map(function(p){return p.slice();});ptr[e.pointerId]=[e.clientX,e.clientY];var after=pts(),r=cv.getBoundingClientRect();
+  if(after.length===1){var zp=view().zp;V.cx-=(after[0][0]-before[0][0])/zp;V.cy-=(after[0][1]-before[0][1])/zp;}
+  else if(after.length>=2){var d0=Math.hypot(before[0][0]-before[1][0],before[0][1]-before[1][1]),d1=Math.hypot(after[0][0]-after[1][0],after[0][1]-after[1][1]);
+   if(d0>0&&d1>0)zoomBy(Math.log(d1/d0)/Math.LN2,(after[0][0]+after[1][0])/2-r.left,(after[0][1]+after[1][1])/2-r.top);}
+  draw();
+ });
+ function up(e){delete ptr[e.pointerId];if(!Object.keys(ptr).length){moving=false;need();draw();}}
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ window.addEventListener('resize',size);
+ status();
+ fetch('tiles.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(j){
+  T={lat0:j.lat0,lon0:j.lon0,coastSet:{}};(j.coast||[]).forEach(function(k){T.coastSet[k]=1;});
+  setCenter(0);size();status();
+ }).catch(function(){failed.tiles=1;status();});
+ size();
+}
+init();
+</script></body></html>
