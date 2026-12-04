@@ -13,7 +13,7 @@ html,body{margin:0;height:100%;font-family:system-ui,-apple-system,Segoe UI,Robo
 </style></head><body>
 <div id="w">
 <div id="bar"><button id="zm" type="button">&minus;</button><button id="zp" type="button">+</button><span id="zt"></span>
-<select id="c" aria-label="Centro della vista"></select><button id="n" type="button">Notte</button></div>
+<select id="c" aria-label="Centro della vista"></select><button id="n" type="button">Notte</button><button id="f" type="button">Solo costa</button></div>
 <div id="m"><canvas id="cv"></canvas><div id="st"></div></div>
 </div>
 <script>
@@ -53,8 +53,8 @@ function landSpans(ways,W,H,ox,oy,zp,st,x0){
  }
  return spans;
 }
-var T=null,tiles={},loading={},failed={},night=0,W=0,H=0,dpr=1,moving=false,dirty=false,V={cx:0,cy:0,z:10};
-var CEN=[['Golfo di Napoli',40.78,14.25,10.2],['Procida (porticcioli)',40.755,14.03,12.4],['Ischia',40.73,13.9,11.6],['Capri',40.553,14.24,12],['Penisola sorrentina',40.62,14.40,11]];
+var T=null,tiles={},loading={},failed={},night=0,showFill=1,W=0,H=0,dpr=1,moving=false,dirty=false,anim=null,pinched=false,pmid=[0,0],V={cx:0,cy:0,z:10},ZMIN=7,ZMAX=18;
+var CEN=[['Golfo di Napoli',40.78,14.25,10],['Procida (porticcioli)',40.755,14.03,12],['Ischia',40.73,13.9,11],['Capri',40.553,14.24,12],['Penisola sorrentina',40.62,14.40,11]];
 var P=[
 ['Napoli',40.838,14.252,'c',1,8,4],['Pozzuoli',40.823,14.12,'c',1,6,-6],['Sorrento',40.626,14.376,'c',1,8,10],['Procida',40.757,14.03,'c',1,-8,-9],['Ischia',40.735,13.93,'c',1,-4,16],['Capri',40.553,14.243,'c',1,0,16],
 ['Torre del Greco',40.785,14.37,'c',2,8,2],['Castellammare',40.70,14.485,'c',2,-6,14],['Amalfi',40.634,14.603,'c',2,-4,14],['Positano',40.628,14.485,'c',2,-8,14],
@@ -91,11 +91,11 @@ function render(){
  for(var k in tiles){
   var ct=tiles[k],rx0=Math.floor(mercX(ct.w)*zp-ox),rx1=Math.ceil(mercX(ct.w+1)*zp-ox),ry0=Math.floor(mercY(ct.s+1)*zp-oy),ry1=Math.ceil(mercY(ct.s)*zp-oy);
   if(rx1<0||rx0>W||ry1<0||ry0>H)continue;
-  var sp=landSpans(ct.ways,W,H,ox,oy,zp,st,rx0+2);if(!sp.length)continue;
+  var sp=showFill?landSpans(ct.ways,W,H,ox,oy,zp,st,rx0+2):[];if(showFill&&!sp.length)continue;
   x.save();x.beginPath();x.rect(rx0,ry0,rx1-rx0,ry1-ry0);x.clip();x.fillStyle=pal.land;x.beginPath();
   for(var i=0;i<sp.length;i+=3){var a=Math.max(0,sp[i+1]),b=Math.min(W,sp[i+2]);if(b>a)x.rect(a,sp[i]*st,b-a,st);}
   x.fill();
-  x.strokeStyle=pal.coast;x.lineWidth=1.1;x.lineJoin='round';x.beginPath();
+  x.strokeStyle=showFill?pal.coast:'#d6312b';x.lineWidth=showFill?1.1:1.4;x.lineJoin='round';x.beginPath();
   ct.ways.forEach(function(w){var p=w.m;for(var j=0;j<p.length;j+=2){var X=p[j]*zp-ox,Y=p[j+1]*zp-oy;if(j===0)x.moveTo(X,Y);else x.lineTo(X,Y);}});
   x.stroke();x.restore();
  }
@@ -106,10 +106,15 @@ function render(){
   if(p[3]==='c'){x.fillStyle=pal.t;x.strokeStyle=pal.h;x.lineWidth=1;x.fillRect(X-3,Y-3,6,6);x.strokeRect(X-3,Y-3,6,6);}
   else{x.fillStyle=pal.h;x.strokeStyle=pal.p;x.lineWidth=1.6;x.beginPath();x.arc(X,Y,3.4,0,6.2832);x.fill();x.stroke();}
   var f=(p[3]==='c'?'600 13px ':'italic 12px ')+'system-ui,sans-serif';x.font=f;
-  var w=x.measureText(p[0]).width+4,lx=X+p[5],ly=Y+p[6],bx=p[5]<0?lx-w:lx,box=[bx,ly-12,bx+w,ly+3];
-  if(boxes.some(function(b){return !(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3]);}))return;
-  if(box[0]<2||box[2]>W-2||box[1]<2||box[3]>H-2)return;boxes.push(box);
-  x.textAlign=p[5]<0?'right':'left';x.lineWidth=3.5;x.strokeStyle=pal.h;x.strokeText(p[0],lx,ly);x.fillStyle=p[3]==='c'?pal.t:pal.p;x.fillText(p[0],lx,ly);
+  var w=x.measureText(p[0]).width+4,cand=[[p[5],p[6]],[-p[5],p[6]],[p[5],-p[6]],[-p[5],-p[6]],[0,-10],[0,16]],put=null,ci;
+  for(ci=0;ci<cand.length&&!put;ci++){
+   var lx=X+cand[ci][0],ly=Y+cand[ci][1],bx=cand[ci][0]<0?lx-w:lx,box=[bx,ly-12,bx+w,ly+3];
+   if(box[0]<2||box[2]>W-2||box[1]<2||box[3]>H-2)continue;
+   if(boxes.some(function(b){return !(box[2]<b[0]||box[0]>b[2]||box[3]<b[1]||box[1]>b[3]);}))continue;
+   put={lx:lx,ly:ly,box:box,left:cand[ci][0]<0};
+  }
+  if(!put)return;boxes.push(put.box);
+  x.textAlign=put.left?'right':'left';x.lineWidth=3.5;x.strokeStyle=pal.h;x.strokeText(p[0],put.lx,put.ly);x.fillStyle=p[3]==='c'?pal.t:pal.p;x.fillText(p[0],put.lx,put.ly);
  });
  var latC=lonLatOf(V.cx,V.cy)[1],pxKm=zp/(40075.017*Math.cos(latC*DEG)),km=niceKm(pxKm),L=km*pxKm;
  x.fillStyle=night?'rgba(11,22,32,.8)':'rgba(255,255,255,.8)';x.fillRect(8,H-34,L+70,24);
@@ -117,34 +122,48 @@ function render(){
  x.font='12px system-ui,sans-serif';x.textAlign='left';x.fillText((km<1?km*1000+' m':km+' km'),20+L,H-18);
  var at='Costa: \u00a9 OpenStreetMap contributors \u00b7 nomi e porti: esempio illustrativo';x.font='11px system-ui,sans-serif';x.textAlign='right';
  var aw=x.measureText(at).width+10;x.fillStyle=night?'rgba(11,22,32,.8)':'rgba(255,255,255,.8)';x.fillRect(W-aw-4,H-20,aw+4,16);x.fillStyle=pal.t;x.fillText(at,W-8,H-8);
- document.getElementById('zt').textContent='zoom '+V.z.toFixed(1);
+ document.getElementById('zt').textContent='zoom '+(Math.round(V.z*10)/10);
 }
 function size(){
  var cv=document.getElementById('cv'),r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=Math.max(1,Math.round(r.width));H=Math.max(1,Math.round(r.height));
  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);need();draw();
 }
-function setCenter(i){var c=CEN[i];V.cx=mercX(c[2]);V.cy=mercY(c[1]);V.z=c[3];need();draw();}
-function zoomBy(dz,px,py){
- var z0=V.z,zn=Math.max(7,Math.min(16,z0+dz));if(zn===z0)return;var v=view(),zp0=v.zp,mx=(v.ox+px)/zp0,my=(v.oy+py)/zp0;V.z=zn;var zp1=256*Math.pow(2,zn);V.cx=mx-(px-W/2)/zp1;V.cy=my-(py-H/2)/zp1;need();draw();
+function setCenter(i){var c=CEN[i];anim=null;moving=false;V.cx=mercX(c[2]);V.cy=mercY(c[1]);V.z=c[3];need();draw();}
+function setZoomAt(z,mx,my,px,py){V.z=z;var zp=256*Math.pow(2,z);V.cx=mx-(px-W/2)/zp;V.cy=my-(py-H/2)/zp;}
+function zoomFree(dz,px,py){
+ var zn=Math.max(ZMIN,Math.min(ZMAX,V.z+dz));if(zn===V.z)return;var v=view();setZoomAt(zn,(v.ox+px)/v.zp,(v.oy+py)/v.zp,px,py);need();draw();
 }
+function animateTo(zt,px,py){
+ zt=Math.max(ZMIN,Math.min(ZMAX,Math.round(zt)));var v=view();
+ anim={z0:V.z,zt:zt,mx:(v.ox+px)/v.zp,my:(v.oy+py)/v.zp,px:px,py:py,t0:Date.now(),D:250};moving=true;tick();
+}
+function tick(){
+ if(!anim)return;var a=anim,t=Math.min(1,(Date.now()-a.t0)/a.D),e=1-Math.pow(1-t,3.2);
+ setZoomAt(a.z0+(a.zt-a.z0)*e,a.mx,a.my,a.px,a.py);need();
+ if(t>=1){anim=null;moving=false;}else requestAnimationFrame(tick);
+ draw();
+}
+function zoomStep(d,px,py){if(anim)return;animateTo(Math.round(V.z)+d,px,py);}
 function init(){
  var cv=document.getElementById('cv'),sel=document.getElementById('c'),ptr={},last=null;
  CEN.forEach(function(c,i){var o=document.createElement('option');o.value=i;o.textContent=c[0];sel.appendChild(o);});
  sel.onchange=function(){setCenter(+sel.value);};
- document.getElementById('zp').onclick=function(){zoomBy(1,W/2,H/2);};document.getElementById('zm').onclick=function(){zoomBy(-1,W/2,H/2);};
+ document.getElementById('zp').onclick=function(){zoomStep(1,W/2,H/2);};document.getElementById('zm').onclick=function(){zoomStep(-1,W/2,H/2);};
+ document.getElementById('f').onclick=function(){showFill=1-showFill;this.textContent=showFill?'Solo costa':'Riempimento';draw();};
  document.getElementById('n').onclick=function(){night=1-night;this.textContent=night?'Giorno':'Notte';draw();};
- cv.addEventListener('wheel',function(e){e.preventDefault();var r=cv.getBoundingClientRect();zoomBy(-e.deltaY*0.0025,e.clientX-r.left,e.clientY-r.top);},{passive:false});
- cv.addEventListener('dblclick',function(e){var r=cv.getBoundingClientRect();zoomBy(1,e.clientX-r.left,e.clientY-r.top);});
+ cv.addEventListener('wheel',function(e){e.preventDefault();var r=cv.getBoundingClientRect();zoomStep(e.deltaY<0?1:-1,e.clientX-r.left,e.clientY-r.top);},{passive:false});
+ cv.addEventListener('dblclick',function(e){var r=cv.getBoundingClientRect();zoomStep(1,e.clientX-r.left,e.clientY-r.top);});
  function pts(){return Object.keys(ptr).map(function(k){return ptr[k];});}
- cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId);}catch(_){}ptr[e.pointerId]=[e.clientX,e.clientY];last=null;moving=true;});
+ cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId);}catch(_){}anim=null;ptr[e.pointerId]=[e.clientX,e.clientY];last=null;moving=true;});
  cv.addEventListener('pointermove',function(e){
   if(!ptr[e.pointerId])return;var before=pts().map(function(p){return p.slice();});ptr[e.pointerId]=[e.clientX,e.clientY];var after=pts(),r=cv.getBoundingClientRect();
   if(after.length===1){var zp=view().zp;V.cx-=(after[0][0]-before[0][0])/zp;V.cy-=(after[0][1]-before[0][1])/zp;}
   else if(after.length>=2){var d0=Math.hypot(before[0][0]-before[1][0],before[0][1]-before[1][1]),d1=Math.hypot(after[0][0]-after[1][0],after[0][1]-after[1][1]);
-   if(d0>0&&d1>0)zoomBy(Math.log(d1/d0)/Math.LN2,(after[0][0]+after[1][0])/2-r.left,(after[0][1]+after[1][1])/2-r.top);}
+   pinched=true;pmid=[(after[0][0]+after[1][0])/2-r.left,(after[0][1]+after[1][1])/2-r.top];
+   if(d0>0&&d1>0)zoomFree(Math.log(d1/d0)/Math.LN2,pmid[0],pmid[1]);}
   draw();
  });
- function up(e){delete ptr[e.pointerId];if(!Object.keys(ptr).length){moving=false;need();draw();}}
+ function up(e){delete ptr[e.pointerId];if(!Object.keys(ptr).length){if(pinched){pinched=false;animateTo(V.z,pmid[0],pmid[1]);}else{moving=false;need();draw();}}}
  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  window.addEventListener('resize',size);
  status();
