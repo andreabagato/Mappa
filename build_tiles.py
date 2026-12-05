@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Prepara i tasselli batimetrici a tre livelli (base, medio, fine), a lotti.
 
+Versione 9: i tasselli fini arrivano fino a FINE_DEPTH metri (predefinito 300, prima 125). Portare FINE_DEPTH a un valore
+  piu' alto aggiorna anche le aree gia' fatte (rilegge i tasselli medi gia' su disco, senza nuove richieste a ERDDAP) e scarica
+  solo i tasselli fini che mancano. Il limite MAX_FINE ora vale sui tasselli DA SCARICARE (prima, oltre 3000 richiesti, i
+  tasselli oltre i primi 3000 non venivano mai raggiunti).
 Versione 8: FORCE_FINE=true scarica i tasselli fini in tutta l'area scelta (per piccoli pezzi mancanti, es. un porto).
 Versione 7: se ERDDAP rifiuta un tassello, lo script aspetta (1 e 2 minuti) e riprova prima di darlo per fallito.
 Versione 6: la costa si chiede prima dove c'e' terra nei tasselli fini; se Overpass non risponde fa pause e riprova.
@@ -18,7 +22,7 @@ Livelli (tutti con 240 celle per lato + 1 di sovrapposizione):
   C = 1 cella ogni 16 della griglia EMODnet (~1,7 km), tasselli di 4 gradi
   M = 1 cella ogni 4  (~420 m),                         tasselli di 1 grado
   F = tutte le celle  (~100 m),                         tasselli di 0,25 gradi
-M si genera dove c'e' fondale tra 90 e 350 m; F dove c'e' fondale sotto i 125 m.
+M si genera dove c'e' fondale tra 90 e 350 m; F dove c'e' fondale sotto FINE_DEPTH metri (predefinito 300).
 Scrive in tiles-data/: tiles.json, state.json, C|M|F/<ti>_<tj>.bin.gz, coast/<ti>_<tj>.json
 Valori: quote in quarti di metro (int16 little-endian, nord in alto, -32768 = mancante).
 Solo libreria standard di Python.
@@ -47,6 +51,12 @@ NODATA = -32768
 STRIDE = {"C": 16, "M": 4, "F": 1}
 MAX_FINE = int(os.environ.get("MAX_FINE", "3000"))   # limite di sicurezza sul numero di tasselli fini per lancio
 MAX_MINUTES = float(os.environ.get("MAX_MINUTES", "300"))   # tempo massimo di lavoro
+try:
+    FINE_DEPTH = float(os.environ.get("FINE_DEPTH", "300").strip() or "300")   # profondita' (m) fino a cui servono i tasselli fini
+except ValueError:
+    raise SystemExit("FINE_DEPTH non valido: scrivere un numero di metri tra 50 e 350")
+if not (50 <= FINE_DEPTH <= 350):
+    raise SystemExit("FINE_DEPTH fuori dai limiti: scrivere un numero di metri tra 50 e 350 (i tasselli medi coprono 90-350 m)")
 COAST_MAX_CONSECUTIVE_FAILS = 3   # dopo tanti fallimenti di fila si fa una pausa
 COAST_RETRY_WAIT = 600            # secondi di pausa prima di riprovare (Overpass sovraccarico)
 COAST_RETRY_ROUNDS = 3            # quante pause al massimo, poi la costa si interrompe
@@ -55,7 +65,7 @@ COAST_SPLIT = 2   # ogni quadrato di 1 grado si chiede a Overpass in 2x2 richies
 PAUSE = 3         # secondi tra una richiesta e l'altra a ERDDAP
 COAST_PAUSE = 4   # secondi tra una richiesta e l'altra a Overpass
 BASE = "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv"
-UA = "mappa-isobate-prototipo/0.8 (progetto personale; GitHub Actions)"
+UA = "mappa-isobate-prototipo/0.9 (progetto personale; GitHub Actions)"
 OVERPASS = ["https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
@@ -145,6 +155,20 @@ FORCE_FINE = os.environ.get("FORCE_FINE", "").strip().lower() in ("1", "true", "
 FORCE_FINE_MAX = 400   # limite di sicurezza: oltre questo numero di tasselli fini forzati ci si ferma
 PATIENT_ROUNDS = 3     # tentativi "pazienti" per ogni tassello (ERDDAP a volte rifiuta le connessioni per un po')
 PATIENT_WAIT = 60      # secondi di attesa dopo il primo giro, raddoppiano al secondo
+
+
+def fine_from_m(arr, ti, tj, depth):
+    """Tasselli fini (0,25 gradi = 60 celle medie) da fare dentro un tassello medio, per i fondali sotto depth metri."""
+    lo = -int(depth * SCALE)
+    rows = [arr[r * 241:(r + 1) * 241] for r in range(241)][::-1]  # sud -> nord
+    mine = set()
+    for a in range(4):
+        for c in range(4):
+            for r in range(a * 60, a * 60 + 61):
+                if any(lo <= v < 0 for v in rows[r][c * 60:c * 60 + 61]):
+                    mine.add((ti * 4 + a, tj * 4 + c))
+                    break
+    return mine
 
 
 def fetch_tile_patient(level, ti, tj, L0, M0):
@@ -332,6 +356,27 @@ def main():
     state = load_state()
     fails, notes = [], []
     stopped = False
+    if state.get("fine_depth") != FINE_DEPTH:
+        # profondita' dei tasselli fini cambiata: si ricalcolano le liste dai tasselli medi gia' su disco (nessuna richiesta)
+        aggiornati, illeggibili = 0, 0
+        for key in list(state["m_done"]):
+            ti, tj = (int(x) for x in key.split("_"))
+            if not os.path.exists(tile_path("M", ti, tj)):
+                continue      # nessun fondale tra 90 e 350 m: la lista non cambia
+            arr = read_tile("M", ti, tj)
+            if arr is None:
+                illeggibili += 1
+                continue
+            old = set(state["m_done"][key])
+            new = {f"{a}_{b}" for a, b in fine_from_m(arr, ti, tj, FINE_DEPTH)}
+            if new - old:
+                state["m_done"][key] = sorted(old | new, key=lambda t: tuple(int(x) for x in t.split("_")))
+                aggiornati += 1
+        state["fine_depth"] = FINE_DEPTH
+        save_state(state)
+        print(f"Tasselli fini portati a {FINE_DEPTH:.0f} m di profondita': aggiornati {aggiornati} tasselli medi", flush=True)
+        if illeggibili:
+            notes.append(f"{illeggibili} tasselli medi illeggibili: la loro lista di tasselli fini non e' stata aggiornata")
 
     # --- C: base ---
     for ti in tile_range("C", B["lat_min"], B["lat_max"], L0):
@@ -371,14 +416,7 @@ def main():
             if any(-350 * SCALE <= v <= -90 * SCALE for v in arr if v != NODATA):
                 write_tile("M", ti, tj, arr)
             # tasselli fini necessari: 0,25 gradi = 60 celle medie
-            mine = set()
-            rows = [arr[r * 241:(r + 1) * 241] for r in range(241)][::-1]  # sud -> nord
-            for a in range(4):
-                for c in range(4):
-                    for r in range(a * 60, a * 60 + 61):
-                        if any(-125 * SCALE <= v < 0 for v in rows[r][c * 60:c * 60 + 61]):
-                            mine.add((ti * 4 + a, tj * 4 + c))
-                            break
+            mine = fine_from_m(arr, ti, tj, FINE_DEPTH)
             state["m_done"][key] = [f"{a}_{b}" for a, b in sorted(mine)]
             fine_wanted |= mine
             save_state(state)
@@ -393,11 +431,12 @@ def main():
             raise SystemExit(f"Con 'tasselli fini ovunque' l'area contiene {len(forced)} tasselli (massimo {FORCE_FINE_MAX}): usare un'area piu' piccola.")
         print(f"Tasselli fini forzati nell'area: {len(forced)}", flush=True)
         fine_wanted |= forced
-    fine = sorted(fine_wanted)[:MAX_FINE]
-    if len(fine_wanted) > MAX_FINE:
-        notes.append(f"troppi tasselli fini ({len(fine_wanted)}): considerati solo {MAX_FINE}")
-    todo = [(ti, tj) for ti, tj in fine if not os.path.exists(tile_path("F", ti, tj))]
-    print(f"F: {len(fine)} richiesti, {len(fine) - len(todo)} gia' presenti, {len(todo)} da scaricare", flush=True)
+    fine = sorted(fine_wanted)
+    todo_all = [(ti, tj) for ti, tj in fine if not os.path.exists(tile_path("F", ti, tj))]
+    todo = todo_all[:MAX_FINE]
+    if len(todo_all) > MAX_FINE:
+        notes.append(f"tasselli fini da scaricare: {len(todo_all)}; in questo lancio {MAX_FINE}, rilanciare per continuare")
+    print(f"F: {len(fine)} richiesti, {len(fine) - len(todo_all)} gia' presenti, {len(todo_all)} da scaricare ({len(todo)} in questo lancio)", flush=True)
     for n, (ti, tj) in enumerate(todo, 1):
         if out_of_time():
             stopped = True
