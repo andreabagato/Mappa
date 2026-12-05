@@ -1,0 +1,29 @@
+name: Verifica dati
+
+on:
+  workflow_dispatch:
+    inputs:
+      profondita:
+        description: "Profondita' fino a cui vuoi i tasselli fini (metri)"
+        type: string
+        default: "300"
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Scarica i file del repository
+        uses: actions/checkout@v4
+
+      - name: Installa Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verifica i dati (sola lettura)
+        env:
+          DEPTH: ${{ inputs.profondita }}
+        run: python verifica_dati.py
