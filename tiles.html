@@ -1967,7 +1967,7 @@ function trkEdit(id){
 
 // --- Checklist: elenchi riutilizzabili per preparare le uscite (solo in questo telefono, funziona senza rete) ---
 // Uso normale: si vedono solo le scritte dell'utente con la casella. Con la matita (Modifica) compaiono i comandi.
-var CL_KEY='isobate_checklists',CL=[],clN=0,CL_MAXN=30,CL_MAXT=60;
+var CL_KEY='isobate_checklists',CL=[],clN=0,CL_MAXN=50,CL_MAXT=100;
 var CL_PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L5 16L16.5 4.5A2 2 0 0 1 19.5 7.5L8 19Z"/><path d="M14.5 6.5L17.5 9.5"/></svg>';
 function clId(){clN++;return 'c'+Math.random().toString(36).slice(2,8)+clN;}
 function clDefault(){return [{id:clId(),name:'Uscita in mare',items:['Documenti','Chiavi imbarcazione','Carburante','Acqua','Giubbotti','Telefono carico'].map(function(t){return {id:clId(),t:t,d:false};})}];}
