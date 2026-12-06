@@ -38,7 +38,7 @@ def parse_bbox():
     except ValueError:
         raise SystemExit("Area non valida: scrivere lat_min,lat_max,lon_min,lon_max (es. 39.0,41.3,9.5,15.8)")
     if not (a < b and c < d and 30 <= a and b <= 60 and -10 <= c and d <= 40):
-        raise SystemExit("Area fuori dai limiti previsti (lat 30-60, lon 0-40, minimo < massimo): " + raw)
+        raise SystemExit("Area fuori dai limiti previsti (lat 30-60, lon da -10 a 40, minimo < massimo): " + raw)
     return {"lat_min": a, "lat_max": b, "lon_min": c, "lon_max": d}
 
 
