@@ -154,6 +154,49 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-
   <h2>Livelli di dettaglio</h2>
   <p>Le zone <b>tratteggiate</b> sono vicino alla costa dove EMODnet non ha dati: la profondità è solo ipotizzata dai punti vicini.</p>
   <p>Si caricano da soli in base allo zoom: base su tutto il mare, poi medio (da zoom 8) e fine (da zoom 10), solo dove il fondale è meno profondo.</p>
+  <h2>Componenti open source</h2>
+  <p><b>Leaflet</b> · licenza BSD-2-Clause · <a href="https://leafletjs.com" target="_blank" rel="noopener">leafletjs.com</a><br><b>d3</b> (solo d3-array, d3-contour, d3-color, d3-interpolate) · licenza ISC · <a href="https://d3js.org" target="_blank" rel="noopener">d3js.org</a><br><b>Capacitor</b> · licenza MIT · <a href="https://capacitorjs.com" target="_blank" rel="noopener">capacitorjs.com</a><br><b>@capgo/background-geolocation</b> · licenza MPL-2.0 · codice sorgente: <a href="https://github.com/Cap-go/capacitor-background-geolocation" target="_blank" rel="noopener">github.com/Cap-go/capacitor-background-geolocation</a></p>
+  <p>Capacitor e @capgo/background-geolocation sono usati solo nell'app Android; nel browser lavorano solo Leaflet e d3.</p>
+  <details id="lic"><summary>Testi delle licenze e copyright</summary>
+<pre style="white-space:pre-wrap;font:inherit;font-size:calc(11.5px*var(--fs));margin:8px 0">LEAFLET
+BSD 2-Clause License
+Copyright (c) 2010-2023, Volodymyr Agafonkin
+Copyright (c) 2010-2011, CloudMade
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+D3 (moduli d3-array 3.2.4, d3-contour 4.0.2, d3-color 3.1.0, d3-interpolate 3.0.1)
+ISC License
+Copyright 2010-2023 Mike Bostock (d3-array)
+Copyright 2012-2023 Mike Bostock (d3-contour)
+Copyright 2010-2022 Mike Bostock (d3-color)
+Copyright 2010-2021 Mike Bostock (d3-interpolate)
+
+Permission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+CAPACITOR
+MIT License
+Copyright (c) 2017-present Drifty Co.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+@CAPGO/BACKGROUND-GEOLOCATION
+Mozilla Public License 2.0 (MPL-2.0)
+Codice sorgente: https://github.com/Cap-go/capacitor-background-geolocation
+Testo della licenza: https://www.mozilla.org/MPL/2.0/</pre></details>
   <div class="warn"><b>Solo prova di valutazione.</b> Dati EMODnet, celle fino a ~100 m, quote riferite a LAT. Non usare per la navigazione né per la sicurezza in mare.</div>
  </div>
 </div>
@@ -705,14 +748,66 @@ function gpsErr(e){
  if(e&&e.code===1){gpsStop();gpsMsg('Permesso di posizione negato.<small>Attivalo nelle impostazioni del sito in Chrome, poi tocca la freccia per riprovare.</small>');setTimeout(function(){if(gps.watch===null)gpsMsg('');},10000);return;}
  gpsMsg(e&&e.code===3?'Nessun segnale GPS per ora, riprovo…':'Posizione non disponibile (segnale GPS debole?)');
 }
+// --- Posizione in background: solo dentro l'APK Capacitor con il plugin BackgroundGeolocation; nel browser/PWA non cambia nulla ---
+var GPS_NAT='nativo',gpsNatN=0,gpsNatP=null;
+function gpsNatPlug(){
+ try{
+  var C=window.Capacitor;
+  if(!C)return null;
+  var nat=typeof C.isNativePlatform==='function'?C.isNativePlatform():(typeof C.getPlatform==='function'&&C.getPlatform()!=='web');
+  if(!nat)return null;
+  if(typeof C.isPluginAvailable==='function'&&!C.isPluginAvailable('BackgroundGeolocation'))return null;
+  var pl=C.Plugins&&C.Plugins.BackgroundGeolocation;
+  if(!pl&&typeof C.registerPlugin==='function')pl=C.registerPlugin('BackgroundGeolocation');
+  return (pl&&typeof pl.start==='function'&&typeof pl.stop==='function')?pl:null;
+ }catch(e){return null;}
+}
+function gpsNatNum(v){return (typeof v==='number'&&isFinite(v))?v:null;}
+function gpsNatConv(l){
+ if(!l||typeof l.latitude!=='number'||typeof l.longitude!=='number'||!isFinite(l.latitude)||!isFinite(l.longitude)||Math.abs(l.latitude)>90||Math.abs(l.longitude)>180)return null;
+ return {coords:{latitude:l.latitude,longitude:l.longitude,accuracy:gpsNatNum(l.accuracy),speed:gpsNatNum(l.speed),heading:gpsNatNum(l.bearing),altitude:gpsNatNum(l.altitude)},timestamp:gpsNatNum(l.time)||Date.now()};
+}
+function gpsNatErr(e){
+ if(e&&e.code==='NOT_AUTHORIZED'){
+  gpsErr({code:1});
+  gpsMsg('Permesso di posizione negato.<small>Attivalo nelle impostazioni del telefono (App → Mappa isobate → Autorizzazioni), poi tocca la freccia per riprovare.</small>');
+  return;
+ }
+ gpsErr({code:2});
+}
+function gpsNatStop(){
+ var pl=gpsNatP;gpsNatP=null;
+ try{if(pl){var r=pl.stop();if(r&&typeof r.then==='function')r.then(null,function(){});}}catch(e){}
+}
+function gpsWebWatch(){return navigator.geolocation.watchPosition(gpsOk,gpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});}
+function gpsNatFall(id){
+ if(id!==gpsNatN||gps.watch!==GPS_NAT)return;
+ gpsNatN++;gpsNatP=null;
+ if(navigator.geolocation){gps.watch=gpsWebWatch();gpsUI();return;}
+ gpsStop();gpsMsg('Posizione non disponibile su questo dispositivo.');
+}
+function gpsNatStart(pl){
+ var id=++gpsNatN;
+ gps.watch=GPS_NAT;gpsNatP=pl;
+ try{
+  var pr=pl.start({backgroundTitle:'Mappa isobate',backgroundMessage:'Registrazione della posizione in corso',requestPermissions:true,stale:false,distanceFilter:0},function(loc,err){
+   if(id!==gpsNatN||gps.watch!==GPS_NAT)return;
+   if(err){gpsNatErr(err);return;}
+   var c=gpsNatConv(loc);
+   if(c)gpsOk(c);
+  });
+  if(pr&&typeof pr.then==='function')pr.then(null,function(){gpsNatFall(id);});
+ }catch(e){gpsNatFall(id);}
+}
 function gpsStart(){
- gps.first=true;gps.follow=true;gpsFReset();gpsMsg('Cerco la posizione…');
- gps.watch=navigator.geolocation.watchPosition(gpsOk,gpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+ var np=gpsNatPlug();
+ gps.first=true;gps.follow=true;gpsFReset();gpsMsg(np?'Cerco la posizione… (modalità app)':'Cerco la posizione…');
+ if(np)gpsNatStart(np);else gps.watch=gpsWebWatch();
  gpsLock();gpsUI();
 }
 function gpsStop(){
  trkStop();
- if(gps.watch!==null){navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
+ if(gps.watch!==null){if(gps.watch===GPS_NAT)gpsNatStop();else navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
  ['dot','acc','arrow','shaft','shaftH','gline'].forEach(function(k){if(gps[k]){map.removeLayer(gps[k]);gps[k]=null;}});
  gps.h=null;gps.lastH=null;bowClear();
  gps.c=null;gps.last=null;gps.follow=false;gpsFReset();
