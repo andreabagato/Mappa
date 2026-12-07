@@ -97,6 +97,8 @@ jobs:
           fi
           ls -l apk/www apk/www/lib
           du -sh apk/www
+          echo "Tasselli dati in www: $(find apk/www/data -name '*.bin.gz' | wc -l)"
+          for f in $(find apk/www/data -name '*.bin.gz' | head -3); do echo "$f: primi byte $(head -c2 "$f" | od -An -tx1) (1f 8b = gzip corretto)"; done
 
       - name: Crea il progetto Capacitor
         run: |
@@ -222,6 +224,11 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
           ls -l app/build/outputs/apk/debug/
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          n_repo=$(find ../../tiles-data -name '*.bin.gz' | wc -l)
+          n_apk=$(unzip -l "$APK" | grep -c 'assets/public/data/.*\.bin\.gz' || true)
+          echo "Tasselli nel repository: $n_repo, dentro l'APK: $n_apk, dimensione APK: $(du -h "$APK" | cut -f1)"
+          if [ "$n_repo" != "$n_apk" ]; then echo "ERRORE: i dati nell'APK non coincidono con quelli del repository"; exit 1; fi
 
       - name: Conserva l'APK tra gli Artifacts
         uses: actions/upload-artifact@v4
