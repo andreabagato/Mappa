@@ -225,7 +225,7 @@ map.getPane('bands').style.opacity=(bandOpSaved!==null&&bandOpSaved!==''&&+bandO
 map.createPane('zone').style.zIndex=420;
 map.createPane('isolines').style.zIndex=450;
 var lineR=L.canvas({pane:'isolines'}),osmG=L.layerGroup().addTo(map);
-var T=null,avail={},coastAvail={},store={},coastLoaded={},coastTiles={},bytes=0,N=241;
+var T=null,avail={},coastAvail={},store={},coastLoaded={},coastTiles={},bytes=0,N=241,errN=0,errLast='';
 var LV={C:{s:16,z:0,o:0},M:{s:4,z:8,o:1},F:{s:1,z:10,o:2}};
 var KIND={rock:'Scoglio',wreck:'Relitto',obstruction:'Ostacolo',reef:'Scogliera/secca',shoal:'Secca'};
 var statusEl=document.getElementById('status');
@@ -358,20 +358,41 @@ function zoneOf(r){
  return r.zone.rings;
 }
 function ungzip(buf){
+ var u=new Uint8Array(buf);
+ if(u.length<2||u[0]!==0x1f||u[1]!==0x8b)return Promise.resolve(buf);
  var s=new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'));
  return new Response(s).arrayBuffer();
 }
+var FQ=[],FN=0,FMAX=(function(){try{var C=window.Capacitor;return(C&&typeof C.isNativePlatform==='function'&&C.isNativePlatform())?4:1e9;}catch(e){return 1e9;}})();
+function fpump(){while(FN<FMAX&&FQ.length)FQ.shift()();}
+function qfetch(url){
+ return new Promise(function(ok,ko){
+  FQ.push(function(){
+   FN++;
+   fetch(url).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();})
+   .then(function(b){FN--;fpump();ok(b);},function(e){FN--;fpump();ko(e);});
+  });
+  fpump();
+ });
+}
 function ensure(L,ti,tj){
  var key=L+ti+'_'+tj;if(store[key])return;
- var rec=store[key]={L:L,ti:ti,tj:tj,g:geo(L,ti,tj),st:0};
- fetch('data/'+L+'/'+ti+'_'+tj+'.bin.gz').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer();})
- .then(function(b){bytes+=b.byteLength;return ungzip(b);})
- .then(function(b){
-  var raw=new Int16Array(b);if(raw.length!==N*N)throw 0;
-  var d=new Float32Array(raw.length);
-  for(var i=0;i<raw.length;i++)d[i]=raw[i]===-32768?-100:-raw[i]/T.scale;
-  rec.depth=d;rec.fill=(L==='F')?dilate(d,N,N,10):null;rec.st=1;report();render();
- }).catch(function(){rec.st=-1;report();});
+ var rec=store[key]={L:L,ti:ti,tj:tj,g:geo(L,ti,tj),st:0},url='data/'+L+'/'+ti+'_'+tj+'.bin.gz',tries=0;
+ function once(){
+  tries++;
+  qfetch(url).then(function(b){rec.nb=b.byteLength;bytes+=b.byteLength;return ungzip(b);})
+  .then(function(b){
+   var raw=new Int16Array(b);if(raw.length!==N*N)throw new Error('dimensione '+raw.length+' invece di '+N*N);
+   var d=new Float32Array(raw.length);
+   for(var i=0;i<raw.length;i++)d[i]=raw[i]===-32768?-100:-raw[i]/T.scale;
+   rec.depth=d;rec.fill=(L==='F')?dilate(d,N,N,10):null;rec.st=1;report();render();
+  }).catch(function(e){
+   var m=e&&e.message?e.message:String(e);
+   if(tries<3&&m.indexOf('HTTP 404')<0){setTimeout(once,400*tries);return;}
+   rec.st=-1;errN++;errLast=L+' '+ti+'_'+tj+': '+m+(rec.nb?' ('+rec.nb+' byte ricevuti)':'');report();
+  });
+ }
+ once();
 }
 function ensureCoast(ti,tj){
  var key=ti+'_'+tj;if(coastLoaded[key])return;coastLoaded[key]=1;
@@ -396,7 +417,7 @@ function report(){
  schedXh();
  var c={C:0,M:0,F:0};for(var k in store)if(store[k].st===1)c[store[k].L]++;
  say('Tasselli caricati – base: '+c.C+', medio: '+c.M+', fine: '+c.F+'\nScaricati finora: '+(bytes/1048576).toFixed(1)+' MB\nZoom attuale: '+map.getZoom()+
- (map.getZoom()<8?' (solo base)':map.getZoom()<10?' (base + medio)':' (base + medio + fine)')+'\nTocca la mappa per la profondità.');
+ (map.getZoom()<8?' (solo base)':map.getZoom()<10?' (base + medio)':' (base + medio + fine)')+'\nTocca la mappa per la profondità.'+(errN?'\nTasselli non letti: '+errN+' – ultimo: '+errLast:''));
 }
 function update(quiet){
  if(!T)return;var b=map.getBounds().pad(0.1),z=map.getZoom();
