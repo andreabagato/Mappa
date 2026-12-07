@@ -1,0 +1,104 @@
+name: Crea APK Android (prova)
+
+# Si lancia solo a mano: Actions -> "Crea APK Android (prova)" -> Run workflow.
+# L'APK e' un guscio Capacitor che apre il sito https://andreabagato.github.io/Mappa/
+# (ogni nuovo tiles.html pubblicato si vede subito nell'app, senza rifare l'APK).
+# Include il plugin @capgo/background-geolocation per la posizione a schermo spento.
+# Risultato: pagina Releases, voce "apk-test" (file app-debug.apk), piu' una copia in "Artifacts".
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+env:
+  SITO: "https://andreabagato.github.io/Mappa/"
+  APP_ID: "it.andreabagato.mappaisobate"
+  APP_NOME: "Mappa isobate"
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Installa Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Installa Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Crea il progetto Capacitor
+        run: |
+          mkdir apk && cd apk
+          npm init -y
+          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8
+          mkdir www
+          echo '<!doctype html><meta charset="utf-8"><title>Mappa isobate</title><p>Caricamento della mappa...</p>' > www/index.html
+          node -e '
+          var fs=require("fs");
+          var c={appId:process.env.APP_ID,appName:process.env.APP_NOME,webDir:"www",
+            server:{url:process.env.SITO,allowNavigation:["andreabagato.github.io"],androidScheme:"https"},
+            android:{useLegacyBridge:true}};
+          fs.writeFileSync("capacitor.config.json",JSON.stringify(c,null,2));
+          '
+          cat capacitor.config.json
+          npx cap add android
+          npx cap sync android
+          npm ls @capacitor/core @capacitor/android @capgo/background-geolocation
+
+      - name: Aggiungi i permessi di posizione e notifica
+        run: |
+          python3 - <<'PY'
+          p = "apk/android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          voci = ["android.permission.ACCESS_FINE_LOCATION",
+                  "android.permission.ACCESS_COARSE_LOCATION",
+                  "android.permission.FOREGROUND_SERVICE",
+                  "android.permission.FOREGROUND_SERVICE_LOCATION",
+                  "android.permission.POST_NOTIFICATIONS"]
+          add = ""
+          for v in voci:
+              if ('android:name="%s"' % v) not in s:
+                  add += '    <uses-permission android:name="%s" />\n' % v
+          assert s.count("</manifest>") == 1, "manifest inatteso"
+          s = s.replace("</manifest>", add + "</manifest>")
+          open(p, "w", encoding="utf-8").write(s)
+          print(s)
+          PY
+
+      - name: Accetta le licenze Android
+        run: yes | sdkmanager --licenses > /dev/null || true
+
+      - name: Compila l'APK
+        run: |
+          cd apk/android
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+          ls -l app/build/outputs/apk/debug/
+
+      - name: Conserva l'APK tra gli Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Mappa-isobate-apk
+          path: apk/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Pubblica l'APK nelle Releases (scarico diretto dal telefono)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete apk-test --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create apk-test apk/android/app/build/outputs/apk/debug/app-debug.apk \
+            --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "APK di prova" \
+            --notes "APK di prova (firma di debug). Apre il sito della mappa e usa il plugin di posizione in background."
