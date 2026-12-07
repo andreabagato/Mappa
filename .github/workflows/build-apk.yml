@@ -226,6 +226,8 @@ jobs:
           ls -l app/build/outputs/apk/debug/
           APK=app/build/outputs/apk/debug/app-debug.apk
           n_repo=$(find ../../tiles-data -name '*.bin.gz' | wc -l)
+		unzip -l "$APK" | grep 'assets/public/data' | head -10
+		unzip -l "$APK" | grep -c 'assets/public/data/'
           n_apk=$(unzip -l "$APK" | grep -c 'assets/public/data/.*\.bin\.gz' || true)
           echo "Tasselli nel repository: $n_repo, dentro l'APK: $n_apk, dimensione APK: $(du -h "$APK" | cut -f1)"
           if [ "$n_repo" != "$n_apk" ]; then echo "ERRORE: i dati nell'APK non coincidono con quelli del repository"; exit 1; fi
