@@ -231,7 +231,7 @@ jobs:
           grep 'assets/public/data/' /tmp/apk-list.txt | sed -n '1,10p' || true
           grep 'assets/' /tmp/apk-list.txt | sed -n '1,15p' || true
           n_repo=$(find ../../tiles-data -name '*.bin.gz' | wc -l)
-          n_apk=$(unzip -l "$APK" | grep -c 'assets/public/data/.*\.bin\.gz' || true)
+          n_apk=$(unzip -l "$APK" | grep -c 'assets/public/data/.*\.bin\(\.gz\)\?$' || true)
           echo "Tasselli nel repository: $n_repo, dentro l'APK: $n_apk, dimensione APK: $(du -h "$APK" | cut -f1)"
           if [ "$n_repo" != "$n_apk" ]; then echo "ERRORE: i dati nell'APK non coincidono con quelli del repository"; exit 1; fi
 
