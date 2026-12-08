@@ -380,7 +380,7 @@ function ensure(L,ti,tj){
  var rec=store[key]={L:L,ti:ti,tj:tj,g:geo(L,ti,tj),st:0},url='data/'+L+'/'+ti+'_'+tj+'.bin.gz',tries=0;
  function once(){
   tries++;
-  qfetch(url).then(function(b){rec.nb=b.byteLength;bytes+=b.byteLength;return ungzip(b);})
+  qfetch(url).catch(function(e){return qfetch(url.replace(/\.gz$/,''));}).then(function(b){rec.nb=b.byteLength;bytes+=b.byteLength;return ungzip(b);})
   .then(function(b){
    var raw=new Int16Array(b);if(raw.length!==N*N)throw new Error('dimensione '+raw.length+' invece di '+N*N);
    var d=new Float32Array(raw.length);
