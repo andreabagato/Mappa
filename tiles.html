@@ -612,6 +612,25 @@ map.on('zoomanim',function(e){if(!curLL)return;xform(map._latLngToNewLayerPoint(
 var zq=0,zLast=0,ZG=120;
 function zFrame(){zq=0;if(!gesture)return;var n=Date.now();if(n-zLast<ZG){zq=requestAnimationFrame(zFrame);return;}zLast=n;lowRes=true;update(true);}
 map.on('zoom',function(){if(!curLL||map._animatingZoom)return;xform(map.latLngToLayerPoint(curLL),map.getZoomScale(map.getZoom(),curZ));if(!zq)zq=requestAnimationFrame(zFrame);});
+// Trascinamento lungo: i disegni coprono lo schermo più un margine. Quando il margine sta per finire si ridisegna
+// (a mezza risoluzione, come nello zoom) senza aspettare la fine del gesto; alla fine del movimento resta il disegno completo.
+var mq=0,mLast=0,MG_MIN=0.5,DG=60;
+function mMargin(){
+ if(!curLL)return 1;
+ var W=parseFloat(cB.style.width)||0,H=parseFloat(cB.style.height)||0,sz=map.getSize();
+ if(!W||!H)return 1;
+ var d=map.latLngToContainerPoint(curLL),mx=(W-sz.x)/2,my=(H-sz.y)/2,f=1;
+ if(mx>0)f=Math.min(f,(-d.x)/mx,(d.x+W-sz.x)/mx);
+ if(my>0)f=Math.min(f,(-d.y)/my,(d.y+H-sz.y)/my);
+ return f;
+}
+function mFrame(){
+ mq=0;
+ if(gesture||map._animatingZoom||!curLL||mMargin()>MG_MIN)return;
+ var n=Date.now();if(n-mLast<DG){mq=requestAnimationFrame(mFrame);return;}
+ mLast=n;lowRes=true;update(true);
+}
+map.on('move',function(){if(!mq)mq=requestAnimationFrame(mFrame);});
 
 function probe(la,lo){
  if(!T)return null;
