@@ -235,6 +235,22 @@ jobs:
           echo "Tasselli nel repository: $n_repo, dentro l'APK: $n_apk, dimensione APK: $(du -h "$APK" | cut -f1)"
           if [ "$n_repo" != "$n_apk" ]; then echo "ERRORE: i dati nell'APK non coincidono con quelli del repository"; exit 1; fi
 
+      - name: Verifica del pacchetto (firma, integrita', impronta)
+        run: |
+          APK=apk/android/app/build/outputs/apk/debug/app-debug.apk
+          echo "Dimensione esatta: $(stat -c %s "$APK") byte"
+          echo "SHA-256 del file: $(sha256sum "$APK" | cut -d' ' -f1)"
+          if unzip -tq "$APK" > /tmp/zip-test.txt 2>&1; then echo "Integrita' dell'archivio: OK ($(tail -1 /tmp/zip-test.txt))"; else echo "ATTENZIONE: archivio rovinato"; cat /tmp/zip-test.txt; exit 1; fi
+          BT="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)" || BT=""
+          if [ -n "$BT" ] && [ -x "$BT/apksigner" ]; then
+            "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -E "Verifies|Verified using|Signer #1 certificate (DN|SHA-256)" || true
+          else
+            echo "apksigner non trovato: salto la verifica della firma"
+          fi
+          echo "Chiave di firma nel repository (impronta SHA-256):"
+          keytool -list -keystore apk-debug.keystore -storepass android 2>/dev/null | grep -E "Certificate fingerprint|SHA-256|Entry|androiddebugkey" || true
+          echo "Numero di versione: $(grep -o 'versionCode [0-9]*' apk/android/app/build.gradle | head -1)"
+
       - name: Conserva l'APK tra gli Artifacts
         uses: actions/upload-artifact@v4
         with:
