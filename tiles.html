@@ -375,12 +375,23 @@ function qfetch(url){
   fpump();
  });
 }
+// Nell'APK Android lo strumento di impacchettamento toglie «.gz» dai nomi e decomprime i file: X.bin.gz diventa X.bin (dati già decompressi).
+// Si prova prima il .gz; solo se manca (404) si prova il .bin, e se funziona si ricorda la scelta per i tasselli successivi.
+var BINONLY=false;
+function qtile(url){
+ var alt=url.replace(/\.gz$/,'');
+ if(BINONLY)return qfetch(alt);
+ return qfetch(url).catch(function(e){
+  if(!(e&&e.message&&e.message.indexOf('HTTP 404')===0))throw e;
+  return qfetch(alt).then(function(b){BINONLY=true;return b;});
+ });
+}
 function ensure(L,ti,tj){
  var key=L+ti+'_'+tj;if(store[key])return;
  var rec=store[key]={L:L,ti:ti,tj:tj,g:geo(L,ti,tj),st:0},url='data/'+L+'/'+ti+'_'+tj+'.bin.gz',tries=0;
  function once(){
   tries++;
-  qfetch(url).catch(function(e){return qfetch(url.replace(/\.gz$/,''));}).then(function(b){rec.nb=b.byteLength;bytes+=b.byteLength;return ungzip(b);})
+  qtile(url).then(function(b){rec.nb=b.byteLength;bytes+=b.byteLength;return ungzip(b);})
   .then(function(b){
    var raw=new Int16Array(b);if(raw.length!==N*N)throw new Error('dimensione '+raw.length+' invece di '+N*N);
    var d=new Float32Array(raw.length);
