@@ -185,12 +185,28 @@ jobs:
           assert s.count("</manifest>") == 1, "manifest inatteso"
           s = s.replace("</manifest>", add + "</manifest>")
           open(p, "w", encoding="utf-8").write(s)
+          import time
           g = "apk/android/app/build.gradle"
           t = open(g, encoding="utf-8").read()
           n = os.environ["GITHUB_RUN_NUMBER"]
-          t2 = re.sub(r"versionCode\s+\d+", "versionCode " + n, t, count=1)
-          t2 = re.sub(r'versionName\s+"[^"]*"', 'versionName "0.9-apk' + n + '"', t2, count=1)
+          # numero di versione dal tempo: cresce sempre, anche se il contatore dei lanci riparte da capo
+          vc = str(int(time.time()))
+          t2 = re.sub(r"versionCode\s+\d+", "versionCode " + vc, t, count=1)
+          t2 = re.sub(r'versionName\s+"[^"]*"', 'versionName "0.9-' + time.strftime("%Y%m%d-%H%M") + '-r' + n + '"', t2, count=1)
           assert t2 != t, "versionCode/versionName non trovati in build.gradle"
+          # firma esplicita con la chiave del repository (non ci si affida alla cartella standard)
+          righe = ["    signingConfigs {",
+                   "        debug {",
+                   "            storeFile file(System.getenv(\"GITHUB_WORKSPACE\") + \"/apk-debug.keystore\")",
+                   "            storePassword \"android\"",
+                   "            keyAlias \"androiddebugkey\"",
+                   "            keyPassword \"android\"",
+                   "        }",
+                   "    }"]
+          blocco = "\n" + "\n".join(righe) + "\n"
+          mm = re.search(r"^android\s*\{[ \t]*$", t2, re.M)
+          assert mm, "blocco android{} non trovato in build.gradle"
+          t2 = t2[:mm.end()] + blocco + t2[mm.end():]
           open(g, "w", encoding="utf-8").write(t2)
           print(s)
           print([l for l in t2.splitlines() if "version" in l.lower()])
@@ -244,6 +260,11 @@ jobs:
           BT="$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/* 2>/dev/null | sort -V | tail -1)" || BT=""
           if [ -n "$BT" ] && [ -x "$BT/apksigner" ]; then
             "$BT/apksigner" verify --verbose --print-certs "$APK" | grep -E "Verifies|Verified using|Signer #1 certificate (DN|SHA-256)" || true
+            KS=$(keytool -list -keystore apk-debug.keystore -storepass android 2>/dev/null | grep -i "SHA-256" | head -1 | grep -oE '([0-9A-Fa-f]{2}:){31}[0-9A-Fa-f]{2}' | tr -d ':' | tr 'A-F' 'a-f' || true)
+            SG=$("$BT/apksigner" verify --print-certs "$APK" 2>/dev/null | grep "Signer #1 certificate SHA-256 digest" | grep -oE '[0-9A-Fa-f]{64}' | tr 'A-F' 'a-f' || true)
+            echo "Firma attesa (repository): $KS"
+            echo "Firma dell'APK:            $SG"
+            if [ -n "$KS" ] && [ -n "$SG" ] && [ "$KS" != "$SG" ]; then echo "ERRORE: l'APK non e' firmato con la chiave del repository: l'aggiornamento sopra la versione vecchia non sara' possibile"; exit 1; fi
           else
             echo "apksigner non trovato: salto la verifica della firma"
           fi
