@@ -219,7 +219,7 @@ var map=L.map('map',{attributionControl:false}).setView([40.2,12.6],7);
 // Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).
 // Da zoom SAT_Z il tassello si nasconde (si vede lo sfondo blu con i colori di profondità) quando in tutti i suoi punti campione è
 // mare con profondità oltre SAT_DEEP m oppure mare a più di SAT_NEAR m dalla costa. Terra, costa e basso fondale restano con la foto.
-var SAT_Z=14,SAT_DEEP=500,SAT_NEAR=3000,SAT_STEP=500,satT=0;
+var SAT_Z=14,SAT_DEEP=500,SAT_NEAR=5000,SAT_STEP=500,satT=0;
 function satTileBounds(c){
  var n=Math.pow(2,c.z);
  function lat(y){var r=Math.PI*(1-2*y/n);return 180/Math.PI*Math.atan(0.5*(Math.exp(r)-Math.exp(-r)));}
