@@ -12,11 +12,12 @@
 <style>
 *{box-sizing:border-box}
 :root{--fs:1}
+:root{--mare:#061720}
 html,body{height:100%;margin:0}
 body{font-size:calc(16px*var(--fs));font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#0e2230;display:flex;flex-direction:column}
 header{padding:10px 16px;background:#08414f;color:#fff;font-size:calc(17px*var(--fs));font-weight:600}
 main{flex:1;display:flex;min-height:0}
-#map{flex:1;min-width:0}
+#map{flex:1;min-width:0;background:var(--mare)}
 h2{font-size:calc(14px*var(--fs));margin:16px 0 6px}
 h2:first-child{margin-top:0}
 input[type=text],textarea{width:100%;padding:7px;border:1px solid #cfdde3;border-radius:6px;font:inherit}
@@ -271,15 +272,19 @@ function coastNear(la,lo,R){
 }
 function satDecide(c){
  if(!T||c.z<SAT_Z)return false;
- var b=satTileBounds(c);
+ var b=satTileBounds(c),cy=(b.n+b.s)/2,cx=(b.w+b.e)/2,hd=Math.sqrt(Math.pow((b.n-b.s)*111320,2)+Math.pow((b.e-b.w)*111320*Math.cos(cy*Math.PI/180),2))/2,P=[],shallow=false;
  for(var i=0;i<5;i++)for(var j=0;j<5;j++){
   var la=b.s+(b.n-b.s)*i/4,lo=b.w+(b.e-b.w)*j/4,d=depthQuick(la,lo);
   if(d===null)return false;
-  if(d>SAT_DEEP)continue;
-  if(coastNear(la,lo,SAT_NEAR)!==false)return false;
+  if(d<=SAT_DEEP){shallow=true;P.push(la,lo);}
  }
- var cy=(b.n+b.s)/2,cx=(b.w+b.e)/2,hd=Math.sqrt(Math.pow((b.n-b.s)*111320,2)+Math.pow((b.e-b.w)*111320*Math.cos(cy*Math.PI/180),2))/2;
- return coastNear(cy,cx,hd)===false;
+ if(shallow){
+  // costa entro SAT_NEAR da un punto qualsiasi del tassello? una sola ricerca dal centro (raggio + semidiagonale) basta a escluderlo
+  var any=coastNear(cy,cx,SAT_NEAR+hd+SAT_STEP/2);
+  if(any===null)return false;
+  if(any===true)for(var k=0;k<P.length;k+=2)if(coastNear(P[k],P[k+1],SAT_NEAR)!==false)return false;
+ }
+ return coastNear(cy,cx,hd+SAT_STEP/2)===false;
 }
 function satApply(el,c){el.style.visibility=satDecide(c)?'hidden':'';}
 var SatLayer=L.TileLayer.extend({createTile:function(c,done){var t=L.TileLayer.prototype.createTile.call(this,c,done);satApply(t,c);return t;}});
