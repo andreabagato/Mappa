@@ -1852,7 +1852,31 @@ function wpImport(list){
  });
  wpSave();return {add:add,skip:skip,cap:cap};
 }
+// Nell'APK Android il «scarica» con un link non funziona: il file si scrive nella cartella temporanea e si apre il menu Condividi (Drive, File, e-mail…).
+function natPlugin(name){
+ try{
+  var C=window.Capacitor;
+  if(!C||typeof C.isNativePlatform!=='function'||!C.isNativePlatform())return null;
+  if(typeof C.isPluginAvailable==='function'&&!C.isPluginAvailable(name))return null;
+  return (C.Plugins&&C.Plugins[name])||(typeof C.registerPlugin==='function'?C.registerPlugin(name):null)||null;
+ }catch(e){return null;}
+}
+function natSaveShare(n,text){
+ var fs=natPlugin('Filesystem'),sh=natPlugin('Share');
+ if(!fs||!sh||typeof fs.writeFile!=='function'||typeof sh.share!=='function')return false;
+ try{
+  fs.writeFile({path:n,data:text,directory:'CACHE',encoding:'utf8'}).then(function(r){
+   return sh.share({title:n,dialogTitle:'Salva o condividi «'+n+'»',files:[r.uri]});
+  }).then(null,function(e){
+   var m=String(e&&e.message?e.message:e);
+   if(/cancel/i.test(m))return;
+   wpToast('Non riesco ad aprire la condivisione: '+m);
+  });
+ }catch(e){return false;}
+ return true;
+}
 function saveBlobFile(n,text,toastMsg){
+ if(natSaveShare(n,text))return;
  var b=new Blob([text],{type:'application/gpx+xml'}),u=URL.createObjectURL(b),a=document.createElement('a');
  a.href=u;a.download=n;document.body.appendChild(a);a.click();
  setTimeout(function(){document.body.removeChild(a);URL.revokeObjectURL(u);},1500);
