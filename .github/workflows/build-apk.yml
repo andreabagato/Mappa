@@ -104,7 +104,7 @@ jobs:
         run: |
           cd apk
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8
+          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8 @capacitor/filesystem@8 @capacitor/share@8
           node -e '
           var fs=require("fs");
           var c={appId:process.env.APP_ID,appName:process.env.APP_NOME,webDir:"www",
@@ -115,7 +115,7 @@ jobs:
           cat capacitor.config.json
           npx cap add android
           npx cap sync android
-          npm ls @capacitor/core @capacitor/android @capgo/background-geolocation
+          npm ls @capacitor/core @capacitor/android @capgo/background-geolocation @capacitor/filesystem @capacitor/share
           echo "File nell'app: $(find android/app/src/main/assets/public -type f | wc -l)"
           du -sh android/app/src/main/assets/public
 
@@ -210,6 +210,20 @@ jobs:
           open(g, "w", encoding="utf-8").write(t2)
           print(s)
           print([l for l in t2.splitlines() if "version" in l.lower()])
+          # esportazione file (Condividi): serve il FileProvider e la cartella temporanea condivisibile
+          if "fileprovider" not in s.lower():
+              print("ATTENZIONE: nel manifest non c'e' il FileProvider: la condivisione dei file potrebbe non funzionare")
+          fp = "apk/android/app/src/main/res/xml/file_paths.xml"
+          if os.path.exists(fp):
+              x = open(fp, encoding="utf-8").read()
+              if "<cache-path" not in x:
+                  assert x.count("</paths>") == 1, "file_paths.xml inatteso"
+                  x = x.replace("</paths>", '    <cache-path name="mappa_cache" path="." />\n</paths>')
+                  open(fp, "w", encoding="utf-8").write(x)
+                  print("Aggiunta la cartella temporanea condivisibile a file_paths.xml")
+              print(open(fp, encoding="utf-8").read())
+          else:
+              print("ATTENZIONE: file_paths.xml non trovato")
           PY
 
       - name: Firma stabile (cosi' l'app si aggiorna senza disinstallare)
