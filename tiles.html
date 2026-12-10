@@ -288,14 +288,14 @@ function satDecide(c){
 }
 function satApply(el,c){el.style.visibility=satDecide(c)?'hidden':'';}
 var SatLayer=L.TileLayer.extend({createTile:function(c,done){var t=L.TileLayer.prototype.createTile.call(this,c,done);satApply(t,c);return t;}});
-var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Immagini © Esri'}).addTo(map);
+var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Immagini © Esri'}).addTo(map);
 function satRefresh(){
  if(!T||!map.hasLayer(sat))return;
  var z=map.getZoom();if(z<SAT_Z)return;
  for(var k in sat._tiles){var t=sat._tiles[k];if(t.coords.z===z)satApply(t.el,t.coords);}
 }
 function satSched(){if(satT)return;satT=setTimeout(function(){satT=0;satRefresh();},200);}
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'© OpenStreetMap'});
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'© OpenStreetMap'});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
