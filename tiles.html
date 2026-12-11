@@ -1875,6 +1875,16 @@ function natSaveShare(n,text){
  }catch(e){return false;}
  return true;
 }
+function natCanSave(){return !!natPlugin('Filesystem');}
+// «Salva sul telefono»: scrive il file nella cartella pubblica Documenti/Isobate (Android 11+: l'app può creare i propri file lì, senza permessi)
+function natSaveDevice(n,text){
+ var fs=natPlugin('Filesystem');
+ if(!fs||typeof fs.writeFile!=='function'){wpToast('Salvataggio nel telefono non disponibile in questa versione.');return false;}
+ function ok(){wpToast('Salvato nel telefono: Documenti/Isobate/'+escHtml(n));}
+ function ko(e){wpToast('Non riesco a salvare nel telefono: '+escHtml(String(e&&e.message?e.message:e)),null,9000);}
+ try{fs.writeFile({path:'Isobate/'+n,data:text,directory:'DOCUMENTS',encoding:'utf8',recursive:true}).then(ok,ko);}catch(e){ko(e);return false;}
+ return true;
+}
 function saveBlobFile(n,text,toastMsg){
  if(natSaveShare(n,text))return;
  var b=new Blob([text],{type:'application/gpx+xml'}),u=URL.createObjectURL(b),a=document.createElement('a');
@@ -1886,6 +1896,10 @@ function wpDownload(){
  if(!wp.length){wpToast('Nessun punto da esportare.');return;}
  var d=new Date(),n='isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx';
  saveBlobFile(n,wpGpx());lsSet('isobate_lastexp',String(Date.now()));
+}
+function wpSaveDev(){
+ if(!wp.length){wpToast('Nessun punto da esportare.');return;}
+ var d=new Date();natSaveDevice('isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpShare(){
  try{var f=new File([wpGpx()],'isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(){});}catch(e){wpDownload();}
@@ -1923,6 +1937,7 @@ function wpList(){
  });
  var acts=[wpH('button',{text:'Esporta GPX',on:{click:wpDownload}})];
  if(wpCanShare())acts.push(wpH('button',{text:'Condividi',style:'margin-left:6px',on:{click:wpShare}}));
+ if(natCanSave())acts.push(wpH('button',{text:'Salva sul telefono',style:'margin-left:6px',on:{click:wpSaveDev}}));
  acts.push(wpH('button',{text:'Importa',style:'margin-left:6px',on:{click:function(){inp.click();}}}));
  bd.appendChild(wpH('div',null,acts));bd.appendChild(inp);
  var last=+lsGet('isobate_lastexp')||0;
@@ -1972,7 +1987,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 var trkB=[];
 var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=3;
 var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},trkBtn=null,menuOpen=false,mnuB=null,mnuD=null;
-var trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
+var trkLastT=0,TRK_GAP_MS=10000,trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
 function trkUsage(){var n=0;['isobate_tracks','isobate_trk_cur','isobate_wp','isobate_trkshow'].forEach(function(k){var v=lsGet(k);if(v)n+=k.length+v.length;});return n;}
 function trkFmtSize(b){return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
 function trkAlert(msg){wpToast('⚠ '+escHtml(msg),null,15000);try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
@@ -1995,7 +2010,7 @@ function trkLoad(){
  try{var s=JSON.parse(lsGet('isobate_trkshow')||'[]');if(Array.isArray(s))trkShowIds=s;}catch(e){}
  try{
   var c=JSON.parse(lsGet(TRK_CUR)||'null');
-  if(c&&Array.isArray(c.pts)&&c.pts.length>1&&isFinite(c.t0)){c.name=(c.name||'Traccia')+' (recuperata)';c.t1=c.t0+c.pts[c.pts.length-1][2]*1000;trks.push(c);trkShowIds.push(c.id);trkSave();trkRecovered=true;}
+  if(c&&Array.isArray(c.pts)&&c.pts.length>1&&isFinite(c.t0)){c.name=c.name||'Traccia';c.t1=c.t0+c.pts[c.pts.length-1][2]*1000;trks.push(c);trkShowIds.push(c.id);trkSave();trkRecovered=true;}
   lsDel(TRK_CUR);
  }catch(e){}
  var before=trkShowIds.length;
@@ -2043,9 +2058,9 @@ function trkStart(silent){
  var ls0=trkStyleOf(null);
  trkLiveH=L.polyline([],{renderer:gpsR,interactive:false,color:trkHaloC(ls0.c),weight:ls0.w+2.4,opacity:.5}).addTo(map);
  trkLive=L.polyline([],{renderer:gpsR,interactive:false,color:ls0.c,weight:ls0.w,opacity:1}).addTo(map);
- trkB=[];trkUI();trkSaveCur();
+ trkB=[];trkLastT=0;trkUI();trkSaveCur();
  if(gps.c){trkPoint(gps.c);gpsRender();}
- if(!silent)wpToast('Registrazione avviata. Tieni l’app aperta e lo schermo acceso: a schermo spento il telefono non registra.');
+ if(!silent)wpToast(gpsNatPlug()?'Registrazione avviata.':'Registrazione avviata. Tieni l’app aperta e lo schermo acceso: a schermo spento il telefono non registra.');
  trkCheckMem();
 }
 function trkRoll(){
@@ -2060,6 +2075,7 @@ function trkPoint(c){
  if(!trkCur)return;
  var ac=c.accuracy||0;if(ac>50)return;
  if(typeof c.latitude!=='number'||typeof c.longitude!=='number'||!isFinite(c.latitude)||!isFinite(c.longitude))return;
+ var tn=Date.now();if(trkLastT&&tn-trkLastT>TRK_GAP_MS)trkB=[];trkLastT=tn;
  trkB.push([c.latitude,c.longitude]);if(trkB.length>5)trkB.shift();
  var p=trkCur.pts,n=p.length,f=trkFilt(),la=+f[0].toFixed(5),lo=+f[1].toFixed(5);
  if(n&&wpDist({lat:p[n-1][0],lng:p[n-1][1]},{lat:la,lng:lo})<3)return;
@@ -2126,6 +2142,11 @@ function trkImport(list){
 }
 function trkFileName(t){var d=new Date(t.t0);return 'isobate-traccia-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.gpx';}
 function trkDownload(t){saveBlobFile(trkFileName(t),trkGpx(t));}
+function trkSaveDev(t){natSaveDevice(trkFileName(t),trkGpx(t));}
+function trkSaveDevAll(){
+ if(!trks.length){wpToast('Nessuna traccia da esportare.');return;}
+ var d=new Date();natSaveDevice('isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
+}
 function trkDownloadAll(){
  if(!trks.length){wpToast('Nessuna traccia da esportare.');return;}
  var d=new Date();saveBlobFile('isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
@@ -2163,7 +2184,7 @@ function trkList(){
   r.onerror=function(){wpToast('Non riesco ad aprire il file.');};
   r.readAsText(f);inp.value='';
  });
- bd.appendChild(wpH('div',null,[wpH('button',{text:'Esporta tutte (GPX)',on:{click:trkDownloadAll}}),wpH('button',{text:'Importa GPX',style:'margin-left:6px',on:{click:function(){inp.click();}}})]));
+ bd.appendChild(wpH('div',null,[wpH('button',{text:'Esporta tutte (GPX)',on:{click:trkDownloadAll}})].concat(natCanSave()?[wpH('button',{text:'Salva tutte sul telefono',style:'margin-left:6px',on:{click:trkSaveDevAll}})]:[]).concat([wpH('button',{text:'Importa GPX',style:'margin-left:6px',on:{click:function(){inp.click();}}})])));
  bd.appendChild(inp);
  bd.appendChild(wpH('small',{style:'display:block;margin:8px 0;color:#456',text:'Le tracce stanno nei dati del browser di questo telefono: se cancelli i dati del sito vanno perse. Esporta il GPX per averne una copia. Registra solo con l’app aperta e lo schermo acceso.'}));
  var visNote=wpH('small',{style:'display:block;margin:6px 0'});
@@ -2194,6 +2215,7 @@ function trkList(){
     wpH('button',{text:'Rinomina',on:{click:function(){trkEdit(t.id);}}}),
     wpH('button',{text:'Esporta GPX',on:{click:function(){trkDownload(t);}}})
    ];
+   if(natCanSave())bt.push(wpH('button',{text:'Salva sul telefono',on:{click:function(){trkSaveDev(t);}}}));
    if(wpCanShare())bt.push(wpH('button',{text:'Condividi',on:{click:function(){trkShare(t);}}}));
    row.appendChild(wpH('div',{class:'bt'},bt));box.appendChild(row);
   });
@@ -2422,7 +2444,7 @@ map.addControl(new QuickCtl());
 map.addControl(new MenuCtl());
 map.on('click',mnuClose);
 trkLoad();trks.forEach(trkDraw);
-if(trkRecovered)wpToast('Ho recuperato una registrazione interrotta: la trovi nell’elenco tracce.');
+if(trkRecovered)wpToast('La registrazione in corso alla chiusura dell’app è stata fermata e salvata: la trovi nell’elenco tracce.');
 
 if(navigator.geolocation)gpsStart();
 if(lsGet('isobate_orient')==='course')setOrient('course',true);
@@ -2442,6 +2464,10 @@ fetch('data/tiles.json',{cache:'no-cache'})
  })
  .catch(function(){say('Dati dei tasselli non ancora preparati. Avvia il procedimento con "Prepara tasselli" (vedi istruzioni).');});
 })();
+// Se l'app passa in secondo piano o si chiude durante una registrazione, la traccia in corso viene salvata subito:
+// alla riapertura risulta fermata e salvata (vedi trkLoad), con tutti i punti fino a quel momento.
+function trkSafeSave(){try{if(trkCur&&trkCur.pts.length)trkSaveCur();}catch(e){}}
+try{document.addEventListener('visibilitychange',function(){if(document.hidden)trkSafeSave();});window.addEventListener('pagehide',trkSafeSave);}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
 </script>
 </body>
