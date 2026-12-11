@@ -182,6 +182,9 @@ jobs:
           for v in voci:
               if ('android:name="%s"' % v) not in s:
                   add += '    <uses-permission android:name="%s" />\n' % v
+          # «Salva sul telefono» su Android 9 e precedenti: serve il permesso di scrittura (dalla 10 in poi non conta)
+          if "WRITE_EXTERNAL_STORAGE" not in s:
+              add += '    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />\n'
           assert s.count("</manifest>") == 1, "manifest inatteso"
           s = s.replace("</manifest>", add + "</manifest>")
           open(p, "w", encoding="utf-8").write(s)
