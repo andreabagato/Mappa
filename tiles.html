@@ -521,7 +521,7 @@ function update(quiet){
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(avail[L][ti+'_'+tj])ensure(L,ti,tj);
  });
- if(z>=8){var st=240*4/960;
+ if(z>=10){var st=240*4/960;
   for(var ti=Math.floor((b.getSouth()-T.lat0)/st);ti<=Math.floor((b.getNorth()-T.lat0)/st);ti++)
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(coastAvail[ti+'_'+tj])ensureCoast(ti,tj);
@@ -760,7 +760,7 @@ document.getElementById('redraw').onclick=function(){for(var k in store)store[k]
 document.getElementById('bands').onchange=document.getElementById('lines').onchange=document.getElementById('dbg').onchange=render;
 
 var gpsR=L.svg({pane:(function(){var p=map.createPane('gps');p.style.zIndex=660;return 'gps';})()}).addTo(map);
-var gps={watch:null,follow:false,first:true,dot:null,acc:null,last:null,lock:null,rbtn:null,h:null,shaftH:null,c:null,arrow:null,shaft:null,goto:null,gline:null,arrived:false};
+var gps={watch:null,follow:false,first:true,dot:null,acc:null,last:null,lock:null,rbtn:null,h:null,shaftH:null,c:null,arrow:null,shaft:null,goto:null,gline:null,arrived:false,t:null,lockPend:false};
 map.createPane('gpsm').style.zIndex=670;
 var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().appendChild(gpsInfo);
 L.DomEvent.disableClickPropagation(gpsInfo);
@@ -782,7 +782,18 @@ L.DomEvent.on(gpsNav,'click',gpsXClick);
 })();
 function gpsUI(){if(gps.rbtn)gps.rbtn.className=(gps.watch!==null&&gps.follow)?'on':'';}
 function gpsMsg(h){gpsInfo.innerHTML=h;gpsInfo.style.display=h?'block':'none';wpNavRender();}
-function gpsLock(){if(navigator.wakeLock&&gps.watch!==null)navigator.wakeLock.request('screen').then(function(l){gps.lock=l;l.addEventListener('release',function(){gps.lock=null;});}).catch(function(){});}
+function gpsLock(){
+ // una sola richiesta alla volta e un solo blocco
+ if(!navigator.wakeLock||gps.watch===null||gps.lock||gps.lockPend)return;
+ gps.lockPend=true;
+ function ko(){gps.lockPend=false;}
+ try{navigator.wakeLock.request('screen').then(function(l){
+  gps.lockPend=false;
+  if(l.released)return;
+  if(gps.watch===null){l.release().catch(function(){});return;} // GPS spento mentre si aspettava
+  gps.lock=l;l.addEventListener('release',function(){if(gps.lock===l)gps.lock=null;});
+ },ko);}catch(e){ko();}
+}
 document.addEventListener('pointerdown',function(){if(gps.watch!==null&&!gps.lock)gpsLock();},{passive:true});
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&gps.watch!==null&&!gps.lock)gpsLock();});
 var GPS_DIR=['N','NE','E','SE','S','SO','O','NO'];
@@ -864,9 +875,9 @@ function gpsLayers(){
 }
 function gpsAfterZoom(){gps.zooming=false;gps.pend=false;if(gps.last&&gps.c)gpsLayers();}
 function gpsOk(p){
- var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;gpsFeed(c);
+ var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;gps.t=p.timestamp;gpsFeed(c);
  if(gps.zooming)gps.pend=true;else gpsLayers();
- trkPoint(c);
+ trkPoint(c,p.timestamp);
  if(gps.first){gps.first=false;map.setView(ll,Math.max(map.getZoom(),14));}
  else if(gps.follow&&!gps.zooming)map.panTo(ll);
  gpsRender();
@@ -937,7 +948,7 @@ function gpsStop(){
  if(gps.watch!==null){if(gps.watch===GPS_NAT)gpsNatStop();else navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
  ['dot','acc','arrow','shaft','shaftH','gline'].forEach(function(k){if(gps[k]){map.removeLayer(gps[k]);gps[k]=null;}});
  gps.h=null;gps.lastH=null;bowClear();
- gps.c=null;gps.last=null;gps.follow=false;gpsFReset();
+ gps.c=null;gps.t=null;gps.last=null;gps.follow=false;gpsFReset();
  if(gps.lock){gps.lock.release().catch(function(){});gps.lock=null;}
  gpsMsg('');gpsUI();
 }
@@ -2056,7 +2067,7 @@ function trkStart(silent){
  trkLiveH=L.polyline([],{renderer:gpsR,interactive:false,color:trkHaloC(ls0.c),weight:ls0.w+2.4,opacity:.5}).addTo(map);
  trkLive=L.polyline([],{renderer:gpsR,interactive:false,color:ls0.c,weight:ls0.w,opacity:1}).addTo(map);
  trkB=[];trkLastT=0;trkUI();trkSaveCur();
- if(gps.c){trkPoint(gps.c);gpsRender();}
+ if(gps.c){trkPoint(gps.c,gps.t);gpsRender();}
  if(!silent)wpToast(gpsNatPlug()?'Registrazione avviata.':'Registrazione avviata. Tieni l’app aperta e lo schermo acceso: a schermo spento il telefono non registra.');
  trkCheckMem();
 }
@@ -2068,17 +2079,18 @@ function trkRoll(){
  trkAlert('Limite di '+TRK_MAX+' punti raggiunto: traccia salvata e ne è partita un’altra ('+trkCur.name+').');
 }
 function trkFilt(){return [wpMedian(trkB.map(function(q){return q[0];})),wpMedian(trkB.map(function(q){return q[1];}))];}
-function trkPoint(c){
+function trkPoint(c,ts){
  if(!trkCur)return;
  var ac=c.accuracy||0;if(ac>50)return;
  if(typeof c.latitude!=='number'||typeof c.longitude!=='number'||!isFinite(c.latitude)||!isFinite(c.longitude))return;
- var tn=Date.now();if(trkLastT&&tn-trkLastT>TRK_GAP_MS)trkB=[];trkLastT=tn;
+ // ora del rilevamento GPS; l'ora di arrivo si usa solo se manca
+ var tn=(typeof ts==='number'&&isFinite(ts)&&ts>0)?ts:Date.now();if(trkLastT&&tn-trkLastT>TRK_GAP_MS)trkB=[];trkLastT=tn;
  trkB.push([c.latitude,c.longitude]);if(trkB.length>5)trkB.shift();
  var p=trkCur.pts,n=p.length,f=trkFilt(),la=+f[0].toFixed(5),lo=+f[1].toFixed(5);
  if(n&&wpDist({lat:p[n-1][0],lng:p[n-1][1]},{lat:la,lng:lo})<3)return;
  if(n>=TRK_MAX){trkRoll();return;}
  var sp=(typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?+c.speed.toFixed(1):null;
- p.push([la,lo,Math.round((Date.now()-trkCur.t0)/1000),sp]);
+ p.push([la,lo,Math.max(n?p[n-1][2]:0,Math.round((tn-trkCur.t0)/1000)),sp]);
  if(trkLive){var ll1=L.latLng(la,lo);if(trkLiveH)trkLiveH.addLatLng(ll1);trkLive.addLatLng(ll1);}
  if(!trkWarnP&&p.length>=TRK_MAX*0.8){trkWarnP=true;trkAlert('La traccia è all’80% del limite ('+p.length+' di '+TRK_MAX+' punti). Al limite si chiude e ne parte un’altra in automatico.');}
  if(p.length%15===0){trkSaveCur();trkCheckMem();}
@@ -2088,7 +2100,7 @@ function trkStop(){
  var t=trkCur;trkCur=null;
  if(trkB.length&&t.pts.length&&t.pts.length<TRK_MAX){
   var r=trkB[trkB.length-1],la=+r[0].toFixed(5),lo=+r[1].toFixed(5),q=t.pts[t.pts.length-1],c=gps.c;
-  if(wpDist({lat:q[0],lng:q[1]},{lat:la,lng:lo})>=3)t.pts.push([la,lo,Math.round((Date.now()-t.t0)/1000),(c&&typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?+c.speed.toFixed(1):null]);
+  if(wpDist({lat:q[0],lng:q[1]},{lat:la,lng:lo})>=3)t.pts.push([la,lo,Math.max(q[2],Math.round((trkLastT-t.t0)/1000)),(c&&typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?+c.speed.toFixed(1):null]);
  }
  trkB=[];
  if(trkLive){map.removeLayer(trkLive);trkLive=null;}
@@ -2183,7 +2195,7 @@ function trkList(){
  });
  bd.appendChild(wpH('div',null,[wpH('button',{text:'Esporta tutte (GPX)',on:{click:trkDownloadAll}})].concat(natCanSave()?[wpH('button',{text:'Salva tutte sul telefono',style:'margin-left:6px',on:{click:trkSaveDevAll}})]:[]).concat([wpH('button',{text:'Importa GPX',style:'margin-left:6px',on:{click:function(){inp.click();}}})])));
  bd.appendChild(inp);
- bd.appendChild(wpH('small',{style:'display:block;margin:8px 0;color:#456',text:'Le tracce stanno nei dati del browser di questo telefono: se cancelli i dati del sito vanno perse. Esporta il GPX per averne una copia. Registra solo con l’app aperta e lo schermo acceso.'}));
+ bd.appendChild(wpH('small',{style:'display:block;margin:8px 0;color:#456',text:'Le tracce stanno nei dati del browser di questo telefono: se cancelli i dati del sito vanno perse. Esporta il GPX per averne una copia. '+(gpsNatPlug()?'La registrazione continua anche a schermo spento.':'Registra solo con l’app aperta e lo schermo acceso.')}));
  var visNote=wpH('small',{style:'display:block;margin:6px 0'});
  function visUpdate(warn){
   var n=trkVisCount();
@@ -2453,7 +2465,7 @@ var _renderSat=render;render=function(){var r=_renderSat.apply(this,arguments);s
 
 // Terra color sabbia: un disegno SOTTO le immagini (satellite/OSM), quindi si vede solo dove le immagini mancano (senza rete).
 // Non cambia le funzioni di disegno: le avvolge e riusa le stesse righe di terra già calcolate per la maschera.
-var TERRA='#948d7c',TERRA_Z=8,terraRec=null,cT=document.createElement('canvas');
+var TERRA='#948d7c',TERRA_Z=5,terraRec=null,cT=document.createElement('canvas');
 cT.style.cssText='position:absolute;left:0;top:0;pointer-events:none';cT.className='leaflet-zoom-animated';
 map.createPane('terra').style.zIndex=150;map.getPane('terra').appendChild(cT);
 var _landTerra=landSpans;landSpans=function(ways,W,H,ox,oy,zp,st){
