@@ -2453,7 +2453,7 @@ var _renderSat=render;render=function(){var r=_renderSat.apply(this,arguments);s
 
 // Terra color sabbia: un disegno SOTTO le immagini (satellite/OSM), quindi si vede solo dove le immagini mancano (senza rete).
 // Non cambia le funzioni di disegno: le avvolge e riusa le stesse righe di terra già calcolate per la maschera.
-var TERRA='#948d7c',TERRA_Z=10,terraRec=null,cT=document.createElement('canvas');
+var TERRA='#948d7c',TERRA_Z=5,terraRec=null,cT=document.createElement('canvas');
 cT.style.cssText='position:absolute;left:0;top:0;pointer-events:none';cT.className='leaflet-zoom-animated';
 map.createPane('terra').style.zIndex=150;map.getPane('terra').appendChild(cT);
 var _landTerra=landSpans;landSpans=function(ways,W,H,ox,oy,zp,st){
