@@ -66,6 +66,7 @@ div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-heigh
 .npl{display:flex;justify-content:space-between;padding:3px 0}
 .npl b{margin-left:12px;text-align:right}
 #gpsi small{display:block;font-weight:400;font-size:calc(11px*var(--fs));opacity:.85}
+#gpsi,#gpsn{bottom:64px}
 #gpsv{font-size:calc(44px*var(--fs));font-weight:700;line-height:1.2;margin-bottom:2px}
 #gpsv small{display:inline;font-size:calc(24px*var(--fs));font-weight:400}
 .gpsa,.wpic{background:none;border:0}
@@ -279,8 +280,9 @@ function natStore(fs,warn){
 function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad2(n){return (n<10?'0':'')+n;}
 
-var map=L.map('map',{attributionControl:false}).setView([40.2,12.6],7);
-// Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).
+var map=L.map('map').setView([40.2,12.6],7);
+var OSM_CRED='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
+map.attributionControl.setPrefix(false);map.attributionControl.addAttribution(OSM_CRED);// Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).
 // Da zoom SAT_Z il tassello si nasconde (si vede lo sfondo blu con i colori di profondità) quando in tutti i suoi punti campione è
 // mare con profondità oltre SAT_DEEP m oppure mare a più di SAT_NEAR m dalla costa. Terra, costa e basso fondale restano con la foto.
 var SAT_Z=14,SAT_DEEP=500,SAT_NEAR=5000,SAT_STEP=500,satT=0;
@@ -351,14 +353,14 @@ function satDecide(c){
 }
 function satApply(el,c){el.style.visibility=satDecide(c)?'hidden':'';}
 var SatLayer=L.TileLayer.extend({createTile:function(c,done){var t=L.TileLayer.prototype.createTile.call(this,c,done);satApply(t,c);return t;}});
-var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Immagini © Esri'}).addTo(map);
+var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community'}).addTo(map);
 function satRefresh(){
  if(!T||!map.hasLayer(sat))return;
  var z=map.getZoom();if(z<SAT_Z)return;
  for(var k in sat._tiles){var t=sat._tiles[k];if(t.coords.z===z)satApply(t.el,t.coords);}
 }
 function satSched(){if(satT)return;satT=setTimeout(function(){satT=0;satRefresh();},200);}
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'© OpenStreetMap'});
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
