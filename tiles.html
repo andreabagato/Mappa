@@ -584,7 +584,7 @@ function update(quiet){
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(avail[L][ti+'_'+tj])ensure(L,ti,tj);
  });
- if(z>=10){var st=240*4/960;
+ if(z>=8){var st=240*4/960;
   for(var ti=Math.floor((b.getSouth()-T.lat0)/st);ti<=Math.floor((b.getNorth()-T.lat0)/st);ti++)
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(coastAvail[ti+'_'+tj])ensureCoast(ti,tj);
