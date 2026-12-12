@@ -104,7 +104,7 @@ jobs:
         run: |
           cd apk
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8 @capacitor/filesystem@8 @capacitor/share@8
+          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8.6.5 @capacitor/filesystem@8 @capacitor/share@8
           node -e '
           var fs=require("fs");
           var c={appId:process.env.APP_ID,appName:process.env.APP_NOME,webDir:"www",
@@ -118,6 +118,38 @@ jobs:
           npm ls @capacitor/core @capacitor/android @capgo/background-geolocation @capacitor/filesystem @capacitor/share
           echo "File nell'app: $(find android/app/src/main/assets/public -type f | wc -l)"
           du -sh android/app/src/main/assets/public
+
+      - name: Ferma il GPS quando l'app viene tolta dalle recenti
+        run: |
+          python3 - <<'PY'
+          p = "apk/node_modules/@capgo/background-geolocation/android/src/main/java/com/capgo/capacitor_background_geolocation/BackgroundGeolocationService.java"
+          s = open(p, encoding="utf-8").read()
+          vecchio = "\n".join([
+              "    public void onTaskRemoved(Intent rootIntent) {",
+              "        if (LocationStore.isEnabled(getApplicationContext())) {",
+              "            return;",
+              "        }",
+              "        super.onTaskRemoved(rootIntent);",
+              "    }"])
+          nuovo = "\n".join([
+              "    public void onTaskRemoved(Intent rootIntent) {",
+              "        // Mappa isobate: app tolta dalle recenti, si fermano GPS e notifica",
+              "        stopWatchdog();",
+              "        if (client != null && locationCallback != null) {",
+              "            client.removeUpdates(locationCallback);",
+              "            locationCallback = null;",
+              "        }",
+              "        releaseMediaPlayer();",
+              "        releaseWakeLock();",
+              "        LocationStore.clear(getApplicationContext());",
+              "        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);",
+              "        stopSelf();",
+              "        super.onTaskRemoved(rootIntent);",
+              "    }"])
+          assert s.count(vecchio) == 1, "plugin diverso dal previsto: modifica NON applicata"
+          open(p, "w", encoding="utf-8").write(s.replace(vecchio, nuovo))
+          print("Modifica applicata: il GPS si ferma togliendo l'app dalle recenti")
+          PY
 
       - name: Metti la tua icona
         run: |
