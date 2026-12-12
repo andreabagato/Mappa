@@ -2454,6 +2454,43 @@ if(gps.bowOn)bowStart();
 map.on('moveend zoomend',satSched);
 var _renderSat=render;render=function(){var r=_renderSat.apply(this,arguments);satSched();return r;};
 
+// Terra color sabbia: un disegno SOTTO le immagini (satellite/OSM), quindi si vede solo dove le immagini mancano (senza rete).
+// Non cambia le funzioni di disegno: le avvolge e riusa le stesse righe di terra già calcolate per la maschera.
+var TERRA='#948d7c',TERRA_Z=10,terraRec=null,cT=document.createElement('canvas');
+cT.style.cssText='position:absolute;left:0;top:0;pointer-events:none';cT.className='leaflet-zoom-animated';
+map.createPane('terra').style.zIndex=150;map.getPane('terra').appendChild(cT);
+var _landTerra=landSpans;landSpans=function(ways,W,H,ox,oy,zp,st){
+ var sp=_landTerra.apply(this,arguments);
+ if(terraRec&&sp.length)terraRec.push({ways:ways,sp:sp,ox:ox,oy:oy,zp:zp,st:st||1});
+ return sp;
+};
+function terraDraw(rec){
+ var w=parseFloat(cB.style.width)||0,h=parseFloat(cB.style.height)||0,on=w>0&&h>0&&map.getZoom()>=TERRA_Z;
+ cT.width=on?cB.width:0;cT.height=on?cB.height:0;cT.style.width=(on?w:0)+'px';cT.style.height=(on?h:0)+'px';
+ if(!on)return;
+ L.DomUtil.setPosition(cT,L.DomUtil.getPosition(cB));
+ var x=cT.getContext('2d');x.setTransform(cB.width/w,0,0,cB.height/h,0,0);x.fillStyle=TERRA;
+ rec.forEach(function(r){
+  for(var k in coastTiles){
+   var ct=coastTiles[k];if(ct.ways!==r.ways)continue;
+   var x0=Math.floor(mercX(ct.w)*r.zp-r.ox),x1=Math.ceil(mercX(ct.w+1)*r.zp-r.ox),y0=Math.floor(mercY(ct.s+1)*r.zp-r.oy),y1=Math.ceil(mercY(ct.s)*r.zp-r.oy);
+   x.beginPath();
+   for(var i=0;i<r.sp.length;i+=3){
+    var a=Math.max(0,x0,r.sp[i+1]),b=Math.min(w,x1,r.sp[i+2]),t=Math.max(y0,r.sp[i]*r.st),u=Math.min(y1,r.sp[i]*r.st+r.st);
+    if(b>a&&u>t)x.rect(a,t,b-a,u-t);
+   }
+   x.fill();
+  }
+ });
+}
+var _renderTerra=render;render=function(){
+ var rec=terraRec=[],r;
+ try{r=_renderTerra.apply(this,arguments);}finally{terraRec=null;}
+ if(!map._animatingZoom){try{terraDraw(rec);}catch(e){}}
+ return r;
+};
+var _xformTerra=xform;xform=function(pt,scale){_xformTerra(pt,scale);L.DomUtil.setTransform(cT,pt,scale);};
+
 fetch('data/tiles.json',{cache:'no-cache'})
  .then(function(r){if(!r.ok)throw 0;return r.json();})
  .then(function(t){
