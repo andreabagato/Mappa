@@ -213,6 +213,69 @@ var DEG=Math.PI/180;
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}
 function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
+// APK: waypoint, tracce, registrazione in corso e checklist in file privati (Directory.Data). Nel sito non cambia nulla.
+// Ogni archivio ha due copie (a, b) scritte a turno: se una scrittura si interrompe resta valida l'altra.
+var NAT_KEYS={isobate_wp:'waypoint',isobate_tracks:'tracce',isobate_trk_cur:'registrazione',isobate_checklists:'checklist'},natFiles=false,natReady=function(f){f();};
+function natStore(fs,warn){
+ var mem={},seq={},slot={},ver={},lock={},wait={},dirty={},ok=false,q=Promise.resolve();
+ function at(k,x){return {path:NAT_KEYS[k]+'.'+x+'.json',directory:'DATA',encoding:'utf8'};}
+ function sum(v){var h=0,i;for(i=0;i<v.length;i++)h=(h*31+v.charCodeAt(i))|0;return h;}
+ function unpack(t){try{var o=JSON.parse(t);if(typeof o.seq==='number'&&(o.d===null||(typeof o.d==='string'&&o.d.length===o.n&&sum(o.d)===o.h)))return o;}catch(e){}return null;}
+ function read(k,x,n){return fs.readFile(at(k,x)).then(function(r){return {x:x,o:unpack(r.data)};},function(){return n<3?read(k,x,n+1):{x:x,err:true};});}
+ function loadKey(k,names){
+  return Promise.all(['a','b'].filter(function(x){return names.indexOf(NAT_KEYS[k]+'.'+x+'.json')>=0;}).map(function(x){return read(k,x,1);})).then(function(l){
+   var best=null,broken=false;
+   l.forEach(function(r){if(r.err)lock[k]=true;else if(!r.o)broken=true;else if(!best||r.o.seq>best.o.seq)best=r;});
+   if(best){mem[k]=best.o.d;seq[k]=best.o.seq;slot[k]=best.x;}
+   if(lock[k])warn('Archivio '+NAT_KEYS[k]+' non leggibile: chiudi e riapri l’app. Per sicurezza non lo sovrascrivo.');
+   else if(broken)warn(best?'Archivio '+NAT_KEYS[k]+' danneggiato: ripristinata la versione precedente.':'Archivio '+NAT_KEYS[k]+' danneggiato e non recuperabile.');
+  });
+ }
+ function write(k){
+  var v=mem[k],x=slot[k]==='a'?'b':'a',n=(seq[k]||0)+1,o=at(k,x);
+  o.data=JSON.stringify({seq:n,n:v===null?0:v.length,h:v===null?0:sum(v),d:v});
+  return fs.writeFile(o).then(function(){slot[k]=x;seq[k]=n;dirty[k]=false;},function(){dirty[k]=true;warn('Non riesco a salvare '+NAT_KEYS[k]+' (memoria piena?). Esporta subito il file GPX.');});
+ }
+ function then(f){q=q.then(f).catch(function(){});}
+ return {
+  load:function(){
+   return fs.readdir({path:'',directory:'DATA'}).then(function(r){
+    var names=r.files.map(function(f){return typeof f==='string'?f:f.name;});
+    return Promise.all(Object.keys(NAT_KEYS).map(function(k){return loadKey(k,names);}));
+   }).then(function(){
+    // registrazione già presente tra le tracce (chiusura tra le due scritture): non va duplicata
+    try{var c=JSON.parse(mem.isobate_trk_cur);if(JSON.parse(mem.isobate_tracks).some(function(t){return t.id===c.id;}))mem.isobate_trk_cur=null;}catch(e){}
+    ok=true;
+   },function(){warn('Archivio dell’app non leggibile: chiudi e riapri. In questa sessione non salvo.');});
+  },
+  get:function(k){return typeof mem[k]==='string'?mem[k]:null;},
+  set:function(k,v){
+   if(!ok||lock[k])return false;
+   mem[k]=String(v);ver[k]=(ver[k]||0)+1;
+   if(!wait[k]){wait[k]=true;then(function(){wait[k]=false;return write(k);});} // una scrittura alla volta, sempre col dato più recente
+   return true;
+  },
+  del:function(k){
+   if(!ok||lock[k])return;
+   var v=ver[k];
+   // si accoda dopo il salvataggio delle tracce che segue; se quello fallisce, la registrazione resta
+   Promise.resolve().then(function(){then(function(){
+    if(ver[k]!==v||(k==='isobate_trk_cur'&&dirty.isobate_tracks))return;
+    mem[k]=null;return write(k);
+   });});
+  },
+  idle:function(){return q;}
+ };
+}
+(function(){
+ var fs=natPlugin('Filesystem');if(!fs||!window.Promise)return;
+ var st=natStore(fs,function(m){wpToast('⚠ '+m,null,15000);}),g=lsGet,w=lsSet,d=lsDel,ready=st.load();
+ natFiles=true;
+ lsGet=function(k){return NAT_KEYS[k]?st.get(k):g(k);};
+ lsSet=function(k,v){return NAT_KEYS[k]?st.set(k,v):w(k,v);};
+ lsDel=function(k){if(NAT_KEYS[k])st.del(k);else d(k);};
+ natReady=function(f){ready=ready.then(f).catch(function(e){if(typeof console!=='undefined')console.warn(e);});};
+})();
 function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad2(n){return (n<10?'0':'')+n;}
 
@@ -521,7 +584,7 @@ function update(quiet){
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(avail[L][ti+'_'+tj])ensure(L,ti,tj);
  });
- if(z>=8){var st=240*4/960;
+ if(z>=10){var st=240*4/960;
   for(var ti=Math.floor((b.getSouth()-T.lat0)/st);ti<=Math.floor((b.getNorth()-T.lat0)/st);ti++)
    for(var tj=Math.floor((b.getWest()-T.lon0)/st);tj<=Math.floor((b.getEast()-T.lon0)/st);tj++)
     if(coastAvail[ti+'_'+tj])ensureCoast(ti,tj);
@@ -1989,7 +2052,7 @@ function wpEdit(id){
 }
 
 map.on('contextmenu',function(e){if(!gps.cu)wpAdd(e.latlng.lat,e.latlng.lng,'map');});
-wpLoad();wp.forEach(wpDraw);
+natReady(function(){wpLoad();wp.forEach(wpDraw);});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 
 var trkB=[];
@@ -2000,6 +2063,7 @@ function trkUsage(){var n=0;['isobate_tracks','isobate_trk_cur','isobate_wp','is
 function trkFmtSize(b){return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
 function trkAlert(msg){wpToast('⚠ '+escHtml(msg),null,15000);try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
 function trkCheckMem(){
+ if(natFiles)return; // nell’APK non c’è il limite di 5 MB
  var u=trkUsage();
  if(u>=TRK_LIM*0.95&&!trkWarnM2){trkWarnM2=trkWarnM=true;trkAlert('Spazio quasi finito ('+trkFmtSize(u)+' di circa '+trkFmtSize(TRK_LIM)+'). Esporta e cancella subito le tracce vecchie.');}
  else if(u>=TRK_LIM*0.8&&!trkWarnM){trkWarnM=true;trkAlert('Spazio per le tracce all’80% ('+trkFmtSize(u)+' di circa '+trkFmtSize(TRK_LIM)+'). Esporta e cancella le tracce vecchie.');}
@@ -2180,9 +2244,9 @@ function trkStylePanel(id){
  ]));
 }
 function trkList(){
- var bd=wpFrame('Tracce ('+trks.length+')'),u=trkUsage(),pc=Math.min(100,Math.round(u/TRK_LIM*100));
+ var bd=wpFrame('Tracce ('+trks.length+')'),u=trkUsage(),pc=natFiles?0:Math.min(100,Math.round(u/TRK_LIM*100));
  bd.appendChild(wpH('div',{class:'trkbar'},[wpH('div',{class:'trkfill'+(pc>=95?' r':(pc>=80?' o':'')),style:'width:'+pc+'%'})]));
- bd.appendChild(wpH('small',{style:'display:block;margin:4px 0 8px;color:'+(pc>=80?'#b45309':'#456'),text:'Spazio usato: '+trkFmtSize(u)+' di circa '+trkFmtSize(TRK_LIM)+' ('+pc+'%)'+(pc>=80?' – esporta e cancella le tracce vecchie':'')}));
+ bd.appendChild(wpH('small',{style:'display:block;margin:4px 0 8px;color:'+(pc>=80?'#b45309':'#456'),text:natFiles?'Spazio usato: '+trkFmtSize(u):'Spazio usato: '+trkFmtSize(u)+' di circa '+trkFmtSize(TRK_LIM)+' ('+pc+'%)'+(pc>=80?' – esporta e cancella le tracce vecchie':'')}));
  if(trkCur){bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:'● In registrazione'}),wpH('small',{text:trkSummary(trkCur)+' · '+trkCur.pts.length+' punti'}),wpH('div',{class:'bt'},[wpH('button',{text:'Ferma e salva',on:{click:function(){trkStop();trkList();}}})])]));}
  var inp=wpH('input',{type:'file',style:'display:none'});
  inp.addEventListener('change',function(){
@@ -2383,7 +2447,7 @@ function clOpen(id,edit,editId,focusAdd){
  bd.scrollTop=sc;
  if(focusAdd&&addI&&addI.input.focus)addI.input.focus();
 }
-clLoad();
+natReady(clLoad);
 
 var MNU_SVG={
  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>',
@@ -2452,8 +2516,10 @@ map.addControl(new WpBtnCtl());
 map.addControl(new QuickCtl());
 map.addControl(new MenuCtl());
 map.on('click',mnuClose);
+natReady(function(){
 trkLoad();trks.forEach(trkDraw);
 if(trkRecovered)wpToast('La registrazione in corso alla chiusura dell’app è stata fermata e salvata: la trovi nell’elenco tracce.');
+});
 
 if(navigator.geolocation)gpsStart();
 if(lsGet('isobate_orient')==='course')setOrient('course',true);
