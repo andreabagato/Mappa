@@ -478,14 +478,14 @@ function ensure(L,ti,tj){
   }).catch(function(e){
    var m=e&&e.message?e.message:String(e);
    if(tries<3&&m.indexOf('HTTP 404')<0){setTimeout(once,400*tries);return;}
-   rec.st=-1;errN++;errLast=L+' '+ti+'_'+tj+': '+m+(rec.nb?' ('+rec.nb+' byte ricevuti)':'');report();
+   rec.st=-1;rec.net=m.indexOf('HTTP 404')<0;errN++;errLast=L+' '+ti+'_'+tj+': '+m+(rec.nb?' ('+rec.nb+' byte ricevuti)':'');report();
   });
  }
  once();
 }
 function ensureCoast(ti,tj){
  var key=ti+'_'+tj;if(coastLoaded[key])return;coastLoaded[key]=1;
- fetch('data/coast/'+key+'.json').then(function(r){if(!r.ok)throw 0;bytes+=+r.headers.get('content-length')||0;return r.json();})
+ fetch('data/coast/'+key+'.json').then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);bytes+=+r.headers.get('content-length')||0;return r.json();})
  .then(function(c){
   var ct=coastTiles[key]={s:T.lat0+ti,w:T.lon0+tj,ways:[]};
   (c.ways||[]).forEach(function(a){
@@ -497,10 +497,15 @@ function ensureCoast(ti,tj){
   (c.points||[]).forEach(function(p){
    var nm=(KIND[p.kind]||'Segnalazione')+(p.name?' – '+p.name:'');
    L.circleMarker([p.lat,p.lon],{renderer:lineR,radius:5,color:'#fff',weight:1.5,fillColor:'#e8403a',fillOpacity:1})
-    .bindTooltip(nm+'<br>fonte: OpenStreetMap',{className:'d'}).addTo(osmG);
+    .bindTooltip(escHtml(nm)+'<br>fonte: OpenStreetMap',{className:'d'}).addTo(osmG);
   });
   render();
- }).catch(function(){});
+ }).catch(function(e){
+  var m=e&&e.message?e.message:String(e);
+  // -1 = da riprovare quando torna la rete (non se il file non esiste o la costa è già stata letta)
+  if(!coastTiles[key]&&m.indexOf('HTTP 404')<0)coastLoaded[key]=-1;
+  errN++;errLast='costa '+key+': '+m;report();
+ });
 }
 function report(){
  schedXh();
@@ -619,7 +624,7 @@ function render(){
  var tiles=[];
  for(var k in store){
   var r=store[k];if(r.st!==1)continue;
-  if(!r.geom){try{buildGeom(r);}catch(e){r.st=-1;continue;}}
+  if(!r.geom){try{buildGeom(r);}catch(e){r.st=-1;errN++;errLast=r.L+' '+r.ti+'_'+r.tj+': disegno non riuscito ('+(e&&e.message?e.message:e)+')';report();continue;}}
   r.px=[mercX(r.g.lon0)*zp-ox,mercY(r.g.lat0)*zp-oy,mercX(r.g.lon0+240*r.g.d)*zp-ox,mercY(r.g.lat0-240*r.g.d)*zp-oy];
   if(r.px[2]>=0&&r.px[0]<=W&&r.px[3]>=0&&r.px[1]<=H)tiles.push(r);
  }
@@ -645,7 +650,7 @@ function render(){
   if(showL){
    var y=cx[1];clip(y,r);y.lineJoin='round';
    r.geom.lines.forEach(function(ln){y.strokeStyle=ln.color;y.lineWidth=ln.w;y.beginPath();ln.runs.forEach(function(g){if(out(g.b))return;trace(y,g.p,zp,ox,oy,m2);});y.stroke();});
-   if(r.geom.gaps.length){y.globalCompositeOperation='destination-out';y.fillStyle='#000';y.beginPath();r.geom.gaps.forEach(function(g){if(out(g.b))return;trace(y,g.p,zp,ox,oy,m2);x.closePath();});y.fill('evenodd');y.globalCompositeOperation='source-over';}
+   if(r.geom.gaps.length){y.globalCompositeOperation='destination-out';y.fillStyle='#000';y.beginPath();r.geom.gaps.forEach(function(g){if(out(g.b))return;trace(y,g.p,zp,ox,oy,m2);y.closePath();});y.fill('evenodd');y.globalCompositeOperation='source-over';}
    y.restore();
   }
   if(showZ){
@@ -734,13 +739,6 @@ xhEl.innerHTML='<svg width="108" height="108" viewBox="0 0 108 108"><path d="M54
 map.getContainer().appendChild(xhEl);
 var xht=document.getElementById('xht'),xhTimer=0;
 var xhc=document.createElement('div');xhc.id='xhc';xhEl.appendChild(xhc);
-function xhText(p){
- if(!p||p.none)return 'Nessun dato<small>in questo punto</small>';
- if(p.land===true)return 'Terraferma';
- if(p.d>0)return depthFmt(p.d);
- if(p.f>0)return estFmt(p.f)+'<small>ipotizzata, poco affidabile</small>';
- return 'Terraferma o dato assente';
-}
 function xhShort(p){
  if(!p||p.none||p.land===true)return 'N/A';
  if(p.d>0)return depthFmt(p.d);
@@ -1631,7 +1629,6 @@ function wpFmtDist(m){
  return m<161?Math.round(m*3.28084)+' ft':f(m/1609.344)+' mi';
 }
 function wpFmtHm(s){if(!isFinite(s)||s<0)return '—';var m=Math.round(s/60),h=Math.floor(m/60);return h>0?h+'h '+pad2(m%60)+'m':m+'m';}
-function wpFmtEta(s){if(!isFinite(s)||s>86400)return '';if(s<60)return '<1 min';var m=Math.round(s/60);return m<90?m+' min':Math.floor(m/60)+' h '+pad2(m%60)+' min';}
 function wpFmtDate(t){var d=new Date(t);return d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});}
 function wpDir(b){return Math.round(b)+'° '+GPS_DIR[Math.round(b/45)%8];}
 function wpDepthAt(la,lo){var p=probe(la,lo);if(!p||p.none||p.land===true)return null;if(p.d>0)return {d:p.d,est:false};if(p.f>0)return {d:p.f,est:true};return null;}
@@ -1902,7 +1899,7 @@ function wpSaveDev(){
  var d=new Date();natSaveDevice('isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpShare(){
- try{var f=new File([wpGpx()],'isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(){});}catch(e){wpDownload();}
+ try{var f=new File([wpGpx()],'isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(e){if(!e||e.name!=='AbortError')wpDownload();});}catch(e){wpDownload();}
 }
 function wpCanShare(){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'x.gpx',{type:'application/gpx+xml'})]}));}catch(e){return false;}}
 
@@ -2152,7 +2149,7 @@ function trkDownloadAll(){
  var d=new Date();saveBlobFile('isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
 }
 function trkShare(t){
- try{var f=new File([trkGpx(t)],trkFileName(t),{type:'application/gpx+xml'});navigator.share({files:[f],title:t.name}).catch(function(){});}catch(e){trkDownload(t);}
+ try{var f=new File([trkGpx(t)],trkFileName(t),{type:'application/gpx+xml'});navigator.share({files:[f],title:t.name}).catch(function(e){if(!e||e.name!=='AbortError')trkDownload(t);});}catch(e){trkDownload(t);}
 }
 function trkSwatch(hex){return '<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="'+hex+'" stroke="#ffffff" stroke-width="2"/><circle cx="15" cy="15" r="13.6" fill="none" stroke="#7a8a93" stroke-width="1"/></svg>';}
 function trkWCell(n){return '<svg width="46" height="22" viewBox="0 0 46 22"><line x1="5" y1="11" x2="41" y2="11" stroke="#12263a" stroke-width="'+n+'" stroke-linecap="round"/></svg>';}
@@ -2486,20 +2483,41 @@ function terraDraw(rec){
 var _renderTerra=render;render=function(){
  var rec=terraRec=[],r;
  try{r=_renderTerra.apply(this,arguments);}finally{terraRec=null;}
- if(!map._animatingZoom){try{terraDraw(rec);}catch(e){}}
+ if(!map._animatingZoom){try{terraDraw(rec);}catch(e){if(typeof console!=='undefined')console.warn('terra: '+e.message);}}
  return r;
 };
 var _xformTerra=xform;xform=function(pt,scale){_xformTerra(pt,scale);L.DomUtil.setTransform(cT,pt,scale);};
 
-fetch('data/tiles.json',{cache:'no-cache'})
+var idxBusy=false;
+function loadIndex(){
+ if(idxBusy)return;idxBusy=true;
+ fetch('data/tiles.json',{cache:'no-cache'})
  .then(function(r){if(!r.ok)throw 0;return r.json();})
  .then(function(t){
-  T=t;
+  idxBusy=false;T=t;
   ['C','M','F'].forEach(function(L){avail[L]={};(t.levels[L]||[]).forEach(function(k){avail[L][k]=1;});});
   (t.coast||[]).forEach(function(k){coastAvail[k]=1;});
   update();
  })
- .catch(function(){say('Dati dei tasselli non ancora preparati. Avvia il procedimento con "Prepara tasselli" (vedi istruzioni).');});
+ .catch(function(){idxBusy=false;say('Dati dei tasselli non ancora preparati. Avvia il procedimento con "Prepara tasselli" (vedi istruzioni).\nSe manca la rete, riprovo quando torna.');});
+}
+// Al ritorno della rete (o tornando nell'app) si riprova solo ciò che non era stato letto.
+var satKo=false,osmKo=false;
+sat.on('tileerror',function(){satKo=true;});
+osm.on('tileerror',function(){osmKo=true;});
+function retryNet(){
+ if(navigator.onLine===false)return;
+ if(satKo){satKo=false;if(map.hasLayer(sat))sat.redraw();}
+ if(osmKo){osmKo=false;if(map.hasLayer(osm))osm.redraw();}
+ if(!T){loadIndex();return;}
+ var k,again=false;
+ for(k in store)if(store[k].st===-1&&store[k].net){delete store[k];errN--;again=true;}
+ for(k in coastLoaded)if(coastLoaded[k]===-1){delete coastLoaded[k];errN--;again=true;}
+ if(again)update();
+}
+window.addEventListener('online',function(){setTimeout(retryNet,1000);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)retryNet();});
+loadIndex();
 })();
 // Se l'app passa in secondo piano o si chiude durante una registrazione, la traccia in corso viene salvata subito:
 // alla riapertura risulta fermata e salvata (vedi trkLoad), con tutti i punti fino a quel momento.
