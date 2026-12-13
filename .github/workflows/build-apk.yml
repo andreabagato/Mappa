@@ -283,6 +283,23 @@ jobs:
       - name: Accetta le licenze Android
         run: yes | sdkmanager --licenses > /dev/null || true
 
+      # Maven Central limita i server di GitHub (errore 429): si chiede prima alla copia di Google, Maven Central resta di riserva
+      - name: Usa la copia di Maven Central di Google
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'GRADLE'
+          allprojects {
+              buildscript.repositories {
+                  google()
+                  maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+              repositories {
+                  google()
+                  maven { url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
+              }
+          }
+          GRADLE
+
       - name: Compila l'APK
         run: |
           cd apk/android
@@ -290,9 +307,8 @@ jobs:
           # i server da cui Gradle scarica i componenti a volte non rispondono: fino a 3 tentativi, con pausa crescente
           ok=0
           for i in 1 2 3; do
-            extra=""
-            if [ "$i" -gt 1 ]; then extra="--refresh-dependencies"; fi
-            if ./gradlew assembleDebug --no-daemon --stacktrace $extra -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000; then ok=1; break; fi
+            # niente --refresh-dependencies: riscaricare tutto peggiora il limite di richieste
+            if ./gradlew assembleDebug --no-daemon --stacktrace -Dorg.gradle.internal.http.connectionTimeout=120000 -Dorg.gradle.internal.http.socketTimeout=120000; then ok=1; break; fi
             echo "Tentativo $i non riuscito (probabile problema di rete): riprovo tra $((i*${RETRY_PAUSE:-20})) secondi"
             sleep $((i*${RETRY_PAUSE:-20}))
           done
