@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Isobate – test a livelli di dettaglio</title>
+<title>Mappa isobate</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#08414f">
 <link rel="icon" href="icon-192.png">
@@ -11,58 +11,84 @@
 <link rel="stylesheet" href="lib/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'">
 <style>
 *{box-sizing:border-box}
-:root{--fs:1}
-:root{--mare:#061720}
+:root{
+ --fs:1;
+ --mare:#061720;
+ --ombra-testo:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000;
+ --bianco:#fff;
+ --blu-scuro:#08414f;
+ --petrolio:#0b5d73;
+ --testo:#12303a;
+ --azzurro:#e3eefc;
+ --blu:#1a73e8;
+ --bordo:#cfdde3;
+ --bordo-forte:#b9ccd3;
+ --rosso:#dc2626;
+ --arancio:#ffb27a;
+ --testo-2:#456;
+ --testo-3:#789;
+ --velo:rgba(8,40,60,.88);
+ --bordo-mappa:rgba(0,0,0,.2);
+ --r-s:4px;
+ --r-m:6px;
+ --r-l:8px;
+ --t12:calc(12px*var(--fs));
+ --t13:calc(13px*var(--fs));
+ --t14:calc(14px*var(--fs));
+ --t15:calc(15px*var(--fs));
+ --t17:calc(17px*var(--fs));
+ --t22:calc(22px*var(--fs));
+}
 html,body{height:100%;margin:0}
 body{font-size:calc(16px*var(--fs));font-family:"Segoe UI",Helvetica,Arial,sans-serif;color:#0e2230;display:flex;flex-direction:column}
-header{padding:10px 16px;background:#08414f;color:#fff;font-size:calc(17px*var(--fs));font-weight:600}
+header{padding:10px 16px;background:var(--blu-scuro);color:var(--bianco);font-size:var(--t17);font-weight:600}
 main{flex:1;display:flex;min-height:0}
 #map{flex:1;min-width:0;background:var(--mare)}
-h2{font-size:calc(14px*var(--fs));margin:16px 0 6px}
+h2{font-size:var(--t14);margin:16px 0 6px}
 h2:first-child{margin-top:0}
-input[type=text],textarea{width:100%;padding:7px;border:1px solid #cfdde3;border-radius:6px;font:inherit}
-button{margin-top:8px;padding:8px 14px;border:0;border-radius:6px;background:#0b5d73;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+input[type=text],textarea{width:100%;padding:7px;border:1px solid var(--bordo);border-radius:var(--r-m);font:inherit}
+button{margin-top:8px;padding:8px 14px;border:0;border-radius:var(--r-m);background:var(--petrolio);color:var(--bianco);font:inherit;font-weight:600;cursor:pointer}
 label{display:flex;gap:8px;align-items:center;margin:6px 0}
-#status{margin-top:12px;padding:8px 10px;border-radius:6px;background:#f3f7f8;border:1px solid #cfdde3;font-size:calc(13px*var(--fs));white-space:pre-line}
-.warn{margin-top:14px;padding:8px 10px;border-radius:6px;background:#fff4d6;color:#6b4b00;font-size:calc(12.5px*var(--fs))}
-.leaflet-tooltip.d{font-weight:700;background:#08414f;color:#fff;border:0}
+#status{margin-top:12px;padding:8px 10px;border-radius:var(--r-m);background:#f3f7f8;border:1px solid var(--bordo);font-size:var(--t13);white-space:pre-line}
+.warn{margin-top:14px;padding:8px 10px;border-radius:var(--r-m);background:#fff4d6;color:#6b4b00;font-size:calc(12.5px*var(--fs))}
+.leaflet-tooltip.d{font-weight:700;background:var(--blu-scuro);color:var(--bianco);border:0}
 #xh{position:absolute;left:50%;top:50%;width:0;height:0;z-index:700;pointer-events:none}
 #xh svg{position:absolute;left:-54px;top:-54px}
 #xh{transition:opacity .4s}
-#xht{position:absolute;left:16px;top:7px;white-space:nowrap;font-size:calc(22px*var(--fs));font-weight:700;line-height:1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000;pointer-events:none}
-#xhc{position:absolute;right:16px;top:7px;text-align:right;white-space:nowrap;pointer-events:none;font-size:calc(22px*var(--fs));font-weight:700;line-height:1.1;color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 0 3px #000,0 0 3px #000}
-#gpsh{margin-top:2px;font-size:calc(22px*var(--fs));line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
+#xht{position:absolute;left:16px;top:7px;white-space:nowrap;font-size:var(--t22);font-weight:700;line-height:1;color:var(--bianco);text-shadow:var(--ombra-testo);pointer-events:none}
+#xhc{position:absolute;right:16px;top:7px;text-align:right;white-space:nowrap;pointer-events:none;font-size:var(--t22);font-weight:700;line-height:1.1;color:var(--bianco);text-shadow:var(--ombra-testo)}
+#gpsh{margin-top:2px;font-size:var(--t22);line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
 #gpsh.old{opacity:.55}
-#gpsc{margin-top:2px;font-size:calc(22px*var(--fs));line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
+#gpsc{margin-top:2px;font-size:var(--t22);line-height:1.15;font-weight:600;opacity:.9;white-space:nowrap}
 #rot{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 50%;transition:transform .35s linear}
-#cmp{position:absolute;right:10px;top:11px;z-index:800;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#cmp{position:absolute;right:10px;top:11px;z-index:800;width:40px;height:40px;border-radius:50%;background:var(--bianco);border:2px solid var(--bordo-mappa);display:flex;align-items:center;justify-content:center;cursor:pointer}
 #cmp svg{width:30px;height:30px;transition:transform .35s linear}
 #wpnew,#qkb{display:flex;align-items:center;justify-content:center;width:36px;height:36px}
 #wpnew{color:#e8590c}
-#qkb{color:#0b5d73}
-#qkb.on{background:#e3eefc;color:#1a73e8}
-#gpsrc{position:absolute;right:10px;top:62px;z-index:800;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.2);color:#0b5d73;text-decoration:none;cursor:pointer}
-#gpsrc.on{background:#e3eefc;color:#1a73e8}
+#qkb{color:var(--petrolio)}
+#qkb.on{background:var(--azzurro);color:var(--blu)}
+#gpsrc{position:absolute;right:10px;top:62px;z-index:800;display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;background:var(--bianco);border:2px solid var(--bordo-mappa);color:var(--petrolio);text-decoration:none;cursor:pointer}
+#gpsrc.on{background:var(--azzurro);color:var(--blu)}
 #wpnew svg,#mnub svg,#qkb svg,#gpsrc svg{width:24px;height:24px}
 div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-height:36px!important;font-size:24px!important}
 .leaflet-top .leaflet-control{margin-top:11px}
 .mnuw{position:relative}
-#mnub{display:flex;align-items:center;justify-content:center;width:40px;height:40px;color:#0b5d73;background:#fff;border:2px solid rgba(0,0,0,.2);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
-#mnub.open{background:#e3eefc;color:#1a73e8}
-#mnub.rec::after,#mnub.rec.open::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:#dc2626;border:2px solid #fff}
-#mnud{display:none;margin-top:6px;background:#fff;border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
-.mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:#12303a;font-size:calc(15px*var(--fs));font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
+#mnub{display:flex;align-items:center;justify-content:center;width:40px;height:40px;color:var(--petrolio);background:var(--bianco);border:2px solid var(--bordo-mappa);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
+#mnub.open{background:var(--azzurro);color:var(--blu)}
+#mnub.rec::after,#mnub.rec.open::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid var(--bianco)}
+#mnud{display:none;margin-top:6px;background:var(--bianco);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
+.mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--testo);font-size:var(--t15);font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
 .mnui:last-child{border-bottom:0}
 .mnui svg{flex:none;width:22px;height:22px}
-.mnui.rec{color:#dc2626}
-#gpsi{position:absolute;left:10px;bottom:30px;z-index:800;max-width:70%;display:none;pointer-events:auto;background:rgba(8,40,60,.88);color:#fff;border-radius:6px;padding:5px 10px;font-size:calc(13px*var(--fs));line-height:1.3}
+.mnui.rec{color:var(--rosso)}
+#gpsi{position:absolute;left:10px;bottom:30px;z-index:800;max-width:70%;display:none;pointer-events:auto;background:var(--velo);color:var(--bianco);border-radius:var(--r-m);padding:5px 10px;font-size:var(--t13);line-height:1.3}
 #gpsi.nv{max-width:50%}
-#gpsn{position:absolute;right:10px;bottom:30px;z-index:800;max-width:46%;display:none;pointer-events:auto;background:rgba(8,40,60,.88);color:#fff;border-radius:6px;padding:5px 10px;font-size:calc(13px*var(--fs));line-height:1.3;text-align:right}
-#gpsn .gpsnn{font-size:calc(15px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gpsn{position:absolute;right:10px;bottom:30px;z-index:800;max-width:46%;display:none;pointer-events:auto;background:var(--velo);color:var(--bianco);border-radius:var(--r-m);padding:5px 10px;font-size:var(--t13);line-height:1.3;text-align:right}
+#gpsn .gpsnn{font-size:var(--t15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gpsn .gpsnn b{font-weight:700}
 #gpsn .gpsnd{font-size:calc(26px*var(--fs));font-weight:700;line-height:1.15}
-#gpsn .gpsnb{font-size:calc(22px*var(--fs));font-weight:600;line-height:1.15}
-#gpsn .gpsl{font-size:calc(17px*var(--fs))}
+#gpsn .gpsnb{font-size:var(--t22);font-weight:600;line-height:1.15}
+#gpsn .gpsl{font-size:var(--t17)}
 .npl{display:flex;justify-content:space-between;padding:3px 0}
 .npl b{margin-left:12px;text-align:right}
 #gpsi small{display:block;font-weight:400;font-size:calc(11px*var(--fs));opacity:.85}
@@ -73,66 +99,71 @@ div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-heigh
 .gpsai{width:34px;height:34px;transform-origin:50% 50%;scale:var(--cs,1)}
 .gpsai svg,.wpi svg{display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.7))}
 .wpi{position:relative;width:36px;height:36px;rotate:var(--cr,0deg);scale:var(--cs,1);transform-origin:18px 18px}
-.wpn{position:absolute;top:39px;left:50%;transform:translateX(-50%);display:block;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.92);color:#0b2a3a;border-radius:8px;padding:1px 7px;font-size:calc(12px*var(--fs));font-weight:700;line-height:1.35;box-shadow:0 1px 3px rgba(0,0,0,.45)}
-select{font:inherit;min-height:44px;padding:8px;border:1px solid #b9ccd3;border-radius:8px;background:#fff;color:#12303a}
+.wpn{position:absolute;top:39px;left:50%;transform:translateX(-50%);display:block;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:rgba(255,255,255,.92);color:#0b2a3a;border-radius:var(--r-l);padding:1px 7px;font-size:var(--t12);font-weight:700;line-height:1.35;box-shadow:0 1px 3px rgba(0,0,0,.45)}
+select{font:inherit;min-height:44px;padding:8px;border:1px solid var(--bordo-forte);border-radius:var(--r-l);background:var(--bianco);color:var(--testo)}
 .usec{padding:14px 0;border-bottom:1px solid #dbe5ea}
 .usec:last-of-type{border-bottom:0}
-.ut{font-size:calc(12px*var(--fs));font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#0b5d73;margin:0 0 10px}
+.ut{font-size:var(--t12);font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:var(--petrolio);margin:0 0 10px}
 .chips{display:flex;gap:8px}
-.chips button{flex:1;margin:0;min-height:46px;padding:8px 6px;border:2px solid #b9ccd3;border-radius:999px;background:#fff;color:#12303a;font-size:calc(17px*var(--fs));font-weight:600}
-.chips button.sel{background:#0b5d73;border-color:#0b5d73;color:#fff}
+.chips button{flex:1;margin:0;min-height:46px;padding:8px 6px;border:2px solid var(--bordo-forte);border-radius:999px;background:var(--bianco);color:var(--testo);font-size:var(--t17);font-weight:600}
+.chips button.sel{background:var(--petrolio);border-color:var(--petrolio);color:var(--bianco)}
 .chips:not(.big) button.sel::before{content:'\2713\00a0'}
 .chips.big button{border-radius:16px}
 
-.chips button small{display:block;font-size:calc(12px*var(--fs));font-weight:600;margin-top:2px}
-.uex{margin-top:9px;font-size:calc(13px*var(--fs));color:#5b6b75}
+.chips button small{display:block;font-size:var(--t12);font-weight:600;margin-top:2px}
+.uex{margin-top:9px;font-size:var(--t13);color:#5b6b75}
 .wpig{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
 .wpig.st1{grid-template-columns:1fr}.wpig.st2{grid-template-columns:repeat(2,1fr)}.wpig.st3{grid-template-columns:repeat(3,1fr)}.wpig.st4{grid-template-columns:repeat(4,1fr)}.wpig.st5{grid-template-columns:repeat(5,1fr)}
-.wpib{margin:0!important;padding:5px 2px!important;background:#fff!important;color:#123!important;border:2px solid #cfdde3!important;border-radius:8px!important;font-size:calc(10px*var(--fs))!important;line-height:1.15!important;font-weight:600!important}
-.wpib.sel{border-color:#1a73e8!important;background:#e3eefc!important}
+.wpib{margin:0!important;padding:5px 2px!important;background:var(--bianco)!important;color:#123!important;border:2px solid var(--bordo)!important;border-radius:var(--r-l)!important;font-size:calc(10px*var(--fs))!important;line-height:1.15!important;font-weight:600!important}
+.wpib.sel{border-color:var(--blu)!important;background:var(--azzurro)!important}
 .wpib svg{display:block;margin:0 auto 3px}
 .wpib span{display:block}
-.wppop button{margin-top:8px;padding:6px 12px;font-size:calc(13px*var(--fs))}
-#wpt{position:absolute;top:11px;left:56px;right:62px;z-index:900;display:none;background:rgba(8,40,60,.95);color:#fff;border-radius:8px;padding:8px 12px;font-size:calc(13px*var(--fs));line-height:1.35}
-#wpt button{margin:4px 8px 0 0;padding:4px 10px;font-size:calc(12px*var(--fs));background:#fff;color:#08414f}
+.wppop button{margin-top:8px;padding:6px 12px;font-size:var(--t13)}
+#wpt{position:absolute;top:11px;left:56px;right:62px;z-index:900;display:none;background:rgba(8,40,60,.95);color:var(--bianco);border-radius:var(--r-l);padding:8px 12px;font-size:var(--t13);line-height:1.35}
+#wpt button{margin:4px 8px 0 0;padding:4px 10px;font-size:var(--t12);background:var(--bianco);color:var(--blu-scuro)}
 #wpp{position:fixed;top:0;right:0;bottom:0;left:0;z-index:3000;background:#f7fafb;display:none;flex-direction:column}
-#wpp .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#08414f;color:#fff;font-weight:600}
-#wpp .bar button{margin:0;background:#fff;color:#08414f}
+#wpp .bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--blu-scuro);color:var(--bianco);font-weight:600}
+#wpp .bar button{margin:0;background:var(--bianco);color:var(--blu-scuro)}
 #wpp .bd{flex:1;overflow-y:auto;padding:12px 14px}
-.wprow{border:1px solid #cfdde3;border-radius:8px;background:#fff;padding:8px 10px;margin:8px 0}
-.wprow small{display:block;color:#456}
-.wprow .bt button{margin:6px 6px 0 0;padding:6px 12px;font-size:calc(13px*var(--fs))}
+.wprow{border:1px solid var(--bordo);border-radius:var(--r-l);background:var(--bianco);padding:8px 10px;margin:8px 0}
+.wprow small{display:block;color:var(--testo-2)}
+.wprow .bt button{margin:6px 6px 0 0;padding:6px 12px;font-size:var(--t13)}
 .wpd{background:#c0392b}
-.gpsg{font-size:calc(15px*var(--fs));font-weight:600;margin:2px 0 4px;color:#ffb27a}
-.gpsl{font-size:calc(15px*var(--fs));font-weight:600;color:#ffb27a}
-.gpsl small{font-size:calc(13px*var(--fs));font-weight:400}
-.gpsl.gpsn{font-weight:400;opacity:.8;font-size:calc(13px*var(--fs))}
-.gpsx{display:inline-block;padding:2px 9px;margin-left:6px;background:rgba(255,255,255,.2);border-radius:4px;cursor:pointer}
-.trkbar{height:8px;background:#dbe6ea;border-radius:4px;overflow:hidden}
-.trkfill{height:100%;background:#7c3aed}.trkfill.o{background:#e8890c}.trkfill.r{background:#dc2626}
-.gpsr{font-size:calc(14px*var(--fs));font-weight:700;color:#ff8a8a;margin:2px 0 4px}
+.wprow button:disabled{opacity:.4}
+.gpsg{font-size:var(--t15);font-weight:600;margin:2px 0 4px;color:var(--arancio)}
+.gpsl{font-size:var(--t15);font-weight:600;color:var(--arancio)}
+.gpsl small{font-size:var(--t13);font-weight:400}
+.gpsl.gpsn{font-weight:400;opacity:.8;font-size:var(--t13)}
+.gpsx{display:inline-block;padding:2px 9px;margin-left:6px;background:rgba(255,255,255,.2);border-radius:var(--r-s);cursor:pointer}
+.trkbar{height:8px;background:#dbe6ea;border-radius:var(--r-s);overflow:hidden}
+.trkfill{height:100%;background:#7c3aed}.trkfill.o{background:#e8890c}.trkfill.r{background:var(--rosso)}
+.gpsr{font-size:var(--t14);font-weight:700;color:#ff8a8a;margin:2px 0 4px}
 .clhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-.clpen{margin:0 0 0 8px;display:inline-flex;align-items:center;background:#e3eefc;color:#0b5d73;padding:7px 12px;font-size:calc(14px*var(--fs));flex:none}
+.clpen{margin:0 0 0 8px;display:inline-flex;align-items:center;background:var(--azzurro);color:var(--petrolio);padding:7px 12px;font-size:var(--t14);flex:none}
 .clpen svg{width:18px;height:18px;margin-right:6px}
-.clopen{display:block;width:100%;text-align:left;background:#fff;color:#12303a;border:1px solid #cfdde3;border-radius:8px;margin:8px 0;padding:12px 14px;font-weight:400}
-.clopen b{display:block;font-size:calc(17px*var(--fs));color:#08414f}
-.clopen small{display:block;color:#456;margin-top:2px}
-.clr{display:flex;align-items:center;border:1px solid #cfdde3;border-radius:8px;background:#fff;padding:2px 12px;margin:6px 0}
-.clr label{flex:1;margin:0;padding:10px 0;min-width:0;word-break:break-word;font-size:calc(17px*var(--fs))}
+.clopen{display:block;width:100%;text-align:left;background:var(--bianco);color:var(--testo);border:1px solid var(--bordo);border-radius:var(--r-l);margin:8px 0;padding:12px 14px;font-weight:400}
+.clopen b{display:block;font-size:var(--t17);color:var(--blu-scuro)}
+.clopen small{display:block;color:var(--testo-2);margin-top:2px}
+.clr{display:flex;align-items:center;border:1px solid var(--bordo);border-radius:var(--r-l);background:var(--bianco);padding:2px 12px;margin:6px 0}
+.clr label{flex:1;margin:0;padding:10px 0;min-width:0;word-break:break-word;font-size:var(--t17)}
 .clr input[type=checkbox]{width:26px;height:26px;flex:none;margin:0 12px 0 0}
-.clr.d span{text-decoration:line-through;color:#789}
-.clr .clt{flex:1;padding:10px 0;min-width:0;word-break:break-word;font-size:calc(17px*var(--fs))}
-.clb button{margin:6px 6px 0 0;padding:6px 12px;font-size:calc(13px*var(--fs))}
+.clr.d span{text-decoration:line-through;color:var(--testo-3)}
+.clr .clt{flex:1;padding:10px 0;min-width:0;word-break:break-word;font-size:var(--t17)}
+.clb button{margin:6px 6px 0 0;padding:6px 12px;font-size:var(--t13)}
 .clq{display:flex;align-items:center;margin:6px 0 0}
 .clq input[type=text]{flex:1;margin-right:8px;min-width:0}
 .clq button{margin:0;flex:none}
 .cli{font-size:max(16px,calc(16px*var(--fs)))}
-.clcnt{display:block;text-align:right;color:#789;margin:2px 0 6px}
-@media(max-width:760px){header{padding:6px 12px;font-size:calc(14px*var(--fs));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.clcnt{display:block;text-align:right;color:var(--testo-3);margin:2px 0 6px}
+#avv{position:fixed;top:0;right:0;bottom:0;left:0;z-index:5000;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--velo)}
+.avvb{background:var(--bianco);border-radius:10px;padding:16px 18px;max-width:420px;max-height:100%;overflow-y:auto;font-size:var(--t15);line-height:1.35}
+.avvb h2{font-size:var(--t17);margin:0 0 8px;color:var(--blu-scuro)}
+.avvb button{width:100%;min-height:44px}
+@media(max-width:760px){header{padding:6px 12px;font-size:var(--t14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 </style>
 </head>
 <body>
-<header>Isobate – test a livelli di dettaglio (Italia, lotti in corso)</header>
+<header>Mappa isobate</header>
 <main>
 <div id="stash" style="display:none">
  <div id="g_lines">
@@ -216,7 +247,7 @@ function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return f
 function lsDel(k){try{localStorage.removeItem(k);}catch(e){}}
 // APK: waypoint, tracce, registrazione in corso e checklist in file privati (Directory.Data). Nel sito non cambia nulla.
 // Ogni archivio ha due copie (a, b) scritte a turno: se una scrittura si interrompe resta valida l'altra.
-var NAT_KEYS={isobate_wp:'waypoint',isobate_tracks:'tracce',isobate_trk_cur:'registrazione',isobate_checklists:'checklist'},natFiles=false,natReady=function(f){f();};
+var NAT_KEYS={isobate_wp:'waypoint',isobate_tracks:'tracce',isobate_trk_cur:'registrazione',isobate_checklists:'checklist',isobate_itin:'itinerari'},natFiles=false,natReady=function(f){f();};
 function natStore(fs,warn){
  var mem={},seq={},slot={},ver={},lock={},wait={},dirty={},ok=false,q=Promise.resolve();
  function at(k,x){return {path:NAT_KEYS[k]+'.'+x+'.json',directory:'DATA',encoding:'utf8'};}
@@ -1602,8 +1633,22 @@ function devPanel(){
  cbT.addEventListener('change',function(){tideDemo=cbT.checked;lsSet('isobate_tide_demo',tideDemo?'1':'0');});
  bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
 }
+// Avviso di sicurezza: al primo avvio e poi richiamabile da «Fonti». La chiave isobate_avviso ricorda solo che è stato letto.
+function avvShow(){
+ if(document.getElementById('avv'))return;
+ var d=wpH('div',{id:'avv',role:'dialog','aria-modal':'true','aria-label':'Avviso di sicurezza'});
+ d.appendChild(wpH('div',{class:'avvb'},[
+  wpH('h2',{text:'Mappa isobate – avviso di sicurezza'}),
+  wpH('p',{text:'Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.'}),
+  wpH('p',{text:'Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.'}),
+  wpH('p',{text:'Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'}),
+  wpH('button',{text:'Ho capito',type:'button',on:{click:function(){lsSet('isobate_avviso','1');document.body.removeChild(d);}}})
+ ]));
+ document.body.appendChild(d);
+}
 function srcPanel(){
  var bd=wpFrame('Fonti');
+ bd.appendChild(wpH('button',{text:'Avviso di sicurezza',type:'button',style:'margin:0 0 14px',on:{click:avvShow}}));
  stashPut(bd,'g_src');
  bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));
 }
@@ -1849,6 +1894,7 @@ function wpEta(w,a,b,d){
  return o;
 }
 function wpNavRender(){
+ if(itRun)itStep();
  var w=gps.goto?wpGet(gps.goto):null,me=gps.last;
  if(!w||!me||!gps.c||gps.watch===null){wpEtaReset();gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
  var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x=' <span data-x="1" class="gpsx">✕</span>',h;
@@ -1859,35 +1905,176 @@ function wpNavRender(){
   h='<div class="gpsnn">→ <b>'+escHtml(w.name)+'</b>'+x+'</div><div class="gpsnd">'+wpFmtDist(d)+'</div><div class="gpsnb">'+wpDir(wpBrg(a,b))+'</div>'
    +(r.away?'<div class="gpsl">In allontanamento</div>':'<div class="gpsl">ETA '+(r.s!==null?wpFmtHm(r.s):'--')+'</div><div class="gpsl">Arrivo '+(r.s!==null?wpArrTxt(r.s):'--')+'</div>');
  }
+ if(itRun)h+=itBadge();
  gpsNav.innerHTML=h;gpsNav.style.display='block';gpsInfo.className='nv';
 }
 // Finestra informativa prima di avviare la navigazione (la navigazione parte solo da «Inizia navigazione»: wpGo non cambia)
 function wpGoAsk(id,back){
  var w=wpGet(id);if(!w)return;
- if(!gps.last){wpGo(id);return;}
- var d=wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon}),us=unitSpeed(),miss=false;
+ if(!gps.last){itRun=null;wpGo(id);return;}
+ var d=wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon}),miss;
  function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
  var bd=wpFrame('Pianificazione viaggio');
  bd.appendChild(wpH('div',{class:'usec'},[row('Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
- ['slow','fast'].forEach(function(id2){
-  var pf=CRUISE_PROFILES.filter(function(q){return q.id===id2;})[0],c=cruise[pf.id],pl=cruisePlan(d,pf.id);
-  if(c.kn===null||c.lh===null)miss=true;
-  bd.appendChild(wpH('div',{class:'usec'},[wpH('div',{class:'ut',text:pf.name}),
-   row('Velocità',c.kn===null?'Non impostata':Math.round(c.kn*KN_MS*us[2])+' '+us[3]),
-   row('Tempo previsto',c.kn===null?'—':wpFmtHm(d/(c.kn*KN_MS))),
-   row('Consumo previsto',pl?'≈ '+fuelAmt(pl.liters):'—')]));
- });
+ miss=itProfiles(bd,d);
  bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Stima teorica basata sui consumi e sulle velocità inseriti dall’utente.'}));
  if(miss)bd.appendChild(wpH('p',{class:'uex',style:'margin-top:2px',text:'Per completare le stime imposta velocità e consumi in Unità di misura.'}));
  bd.appendChild(wpH('div',{style:'margin-top:14px'},[
   wpH('button',{text:'Annulla',type:'button',style:'background:#6b7c85;margin-right:8px',on:{click:function(){if(back)back();else wpCloseP();}}}),
-  wpH('button',{text:'Inizia navigazione',type:'button',on:{click:function(){wpGo(id);}}})
+  wpH('button',{text:'Inizia navigazione',type:'button',on:{click:function(){itRun=null;wpGo(id);}}})
  ]));
+ bd.appendChild(wpH('div',{},[clBtn('Aggiungi tappe o cambia partenza',function(){itNew([id]);},'')]));
 }
+
+// --- ITINERARI: partenza a scelta, più tappe, stime con riserva. La navigazione resta quella di sempre, una tappa alla volta. ---
+// Salvati in 'isobate_itin' come [{id,name,start:{t:'gps'|'c'|'w',id,lat,lon},stops:[id waypoint]}]. Le tappe puntano ai waypoint: non li copiano.
+var IT_KEY='isobate_itin',IT_RIS=0.30,IT_MAX=30,itDraft=null,itRun=null;
+function itProfiles(bd,m){
+ var us=unitSpeed(),miss=false;
+ function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
+ ['slow','fast'].forEach(function(id){
+  var pf=CRUISE_PROFILES.filter(function(q){return q.id===id;})[0],c=cruise[id],pl=m===null?null:cruisePlan(m,id);
+  if(c.kn===null||c.lh===null)miss=true;
+  bd.appendChild(wpH('div',{class:'usec'},[wpH('div',{class:'ut',text:pf.name}),
+   row('Velocità',c.kn===null?'Non impostata':Math.round(c.kn*KN_MS*us[2])+' '+us[3]),
+   row('Tempo previsto',c.kn===null||m===null?'—':wpFmtHm(m/(c.kn*KN_MS))),
+   row('Consumo previsto',pl?'≈ '+fuelAmt(pl.liters):'—'),
+   row('Con riserva +'+Math.round(IT_RIS*100)+'%',pl?'≈ '+fuelAmt(pl.liters*(1+IT_RIS)):'—')]));
+ });
+ return miss;
+}
+// null = archivio presente ma illeggibile: in quel caso non si sovrascrive
+function itAll(){
+ var t=lsGet(IT_KEY);if(!t)return [];
+ try{var a=JSON.parse(t);return Array.isArray(a)?a.filter(function(i){return i&&i.id&&i.start&&Array.isArray(i.stops);}):null;}catch(e){return null;}
+}
+function itWrite(a){
+ if(lsSet(IT_KEY,JSON.stringify(a)))return true;
+ wpToast('Non riesco a salvare l’itinerario (spazio pieno o salvataggio bloccato).');return false;
+}
+function itPoint(st){
+ if(st.t==='gps')return gps.last?{lat:gps.last.lat,lng:gps.last.lng}:null;
+ if(st.t==='c')return {lat:st.lat,lng:st.lon};
+ var w=wpGet(st.id);return w?{lat:w.lat,lng:w.lon}:null;
+}
+// distanze in linea retta: una per tratta, null se manca il punto di partenza
+function itLegs(it){
+ var prev=itPoint(it.start),legs=[],tot=prev?0:null;
+ it.stops.forEach(function(id){
+  var w=wpGet(id);if(!w)return;
+  var p={lat:w.lat,lng:w.lon},d=prev?wpDist(prev,p):null;
+  legs.push(d);if(tot!==null)tot+=d;prev=p;
+ });
+ return {legs:legs,tot:tot};
+}
+// copia di lavoro: le modifiche restano qui finché non si tocca «Salva»
+function itOpen(it){
+ var stops=it.stops.filter(function(id){return !!wpGet(id);}),gone=it.stops.length-stops.length,start={t:'gps'};
+ if(it.start.t==='c')start={t:'c',lat:it.start.lat,lon:it.start.lon};
+ else if(it.start.t==='w'){if(wpGet(it.start.id))start={t:'w',id:it.start.id};else gone++;}
+ itDraft={id:it.id||null,name:it.name||'',start:start,stops:stops,gone:gone};
+ itPlan();
+}
+function itNew(stops){itOpen({name:'',start:{t:'gps'},stops:stops||[]});}
+function itSave(){
+ var a=itAll(),d=itDraft;
+ if(!a){wpToast('Archivio itinerari non leggibile: non lo sovrascrivo.');return;}
+ if(!d.stops.length){wpToast('Aggiungi almeno una tappa.');return;}
+ if(!d.id)d.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+ var name=d.name.trim()||('Itinerario '+(a.length+1)),it={id:d.id,name:name,start:d.start,stops:d.stops.slice()},i,found=false;
+ for(i=0;i<a.length;i++)if(a[i].id===d.id){a[i]=it;found=true;}
+ if(!found)a.push(it);
+ if(!itWrite(a))return;
+ d.name=name;d.gone=0;wpToast('Itinerario salvato: '+escHtml(name));itPlan();
+}
+function itPlan(){
+ var sc=itDraft.shown?clScroll():0,d=itDraft,bd=wpFrame('Pianificazione viaggio'),r=itLegs(d),names=wp.map(function(w){return ['w:'+w.id,w.name];});
+ d.shown=true;
+ function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
+ function note(t){bd.appendChild(wpH('p',{class:'uex',text:t}));}
+ if(d.gone)note('⚠️ '+d.gone+' punto/i di questo itinerario non esistono più (waypoint eliminati) e sono stati tolti.');
+ var nm=wpH('input',{type:'text',maxlength:'40',value:d.name,placeholder:'Nome dell’itinerario'});
+ nm.addEventListener('input',function(){d.name=nm.value;});
+ bd.appendChild(nm);
+ bd.appendChild(wpH('h2',{text:'Partenza'}));
+ bd.appendChild(selectRow([['gps','La mia posizione (GPS)'],['c','Centro mappa (mirino)']].concat(names),d.start.t==='w'?'w:'+d.start.id:d.start.t,function(v){
+  if(v==='c'){var c=map.getCenter();d.start={t:'c',lat:c.lat,lon:c.lng};}
+  else if(v.indexOf('w:')===0)d.start={t:'w',id:v.slice(2)};
+  else d.start={t:'gps'};
+  itPlan();
+ },'Partenza'));
+ bd.appendChild(wpH('h2',{text:'Tappe'}));
+ d.stops.forEach(function(id,i){
+  function move(dir){var j=i+dir,t=d.stops[i];d.stops[i]=d.stops[j];d.stops[j]=t;itPlan();}
+  bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:(i+1)+'. '+wpGet(id).name}),
+   wpH('small',{text:'Tratta: '+(r.legs[i]===null?'—':wpFmtDist(r.legs[i]))}),
+   wpH('div',{class:'bt'},[clBtn('↑ Su',function(){move(-1);},'',i===0),clBtn('↓ Giù',function(){move(1);},'',i===d.stops.length-1),
+    clBtn('Togli',function(){d.stops.splice(i,1);itPlan();},'wpd')])]));
+ });
+ if(!wp.length)note('Non hai ancora waypoint: creali sulla mappa, poi aggiungili qui come tappe.');
+ else if(d.stops.length<IT_MAX)bd.appendChild(selectRow([['','+ Aggiungi tappa…']].concat(names),'',function(v){if(v){d.stops.push(v.slice(2));itPlan();}},'Aggiungi tappa'));
+ if(d.stops.length){
+  bd.appendChild(wpH('div',{class:'usec'},[row('Distanza totale',r.tot===null?'—':wpFmtDist(r.tot))]));
+  if(r.tot===null)note('Manca il segnale GPS: scegli un’altra partenza per vedere prima tratta, totale e stime.');
+  var miss=itProfiles(bd,r.tot);
+  note('⚠️ Distanze in linea retta: una tratta può attraversare terra, secche o divieti. Controlla sulla carta.');
+  note('Stima teorica dai consumi e dalle velocità che hai inserito: vento, mare e corrente non sono considerati.');
+  if(miss)note('Per completare le stime imposta velocità e consumi in Unità di misura.');
+  note('La navigazione parte dalla tua posizione verso la tappa 1 e passa alla successiva a meno di 25 m.');
+ }
+ var grey='background:#6b7c85;margin-right:8px';
+ bd.appendChild(wpH('div',{style:'margin-top:14px'},[
+  clBtn('Itinerari',itList,'',false,grey),
+  clBtn('Salva',itSave,'',!d.stops.length,'margin-right:8px'),
+  clBtn('Inizia navigazione',function(){itStart(d.stops);},'',!d.stops.length)
+ ]));
+ bd.scrollTop=sc;
+}
+function itList(){
+ var a=itAll(),bd=wpFrame('Itinerari'+(a?' ('+a.length+')':''));
+ bd.appendChild(clBtn('Nuovo itinerario',function(){itNew([]);},''));
+ if(!a){bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Archivio itinerari non leggibile.'}));return;}
+ if(!a.length)bd.appendChild(wpH('p',{class:'uex',text:'Nessun itinerario salvato.'}));
+ a.forEach(function(it){
+  var r=itLegs(it),n=r.legs.length;
+  bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:it.name}),
+   wpH('small',{text:n+(n===1?' tappa':' tappe')+(r.tot===null||!n?'':' · '+wpFmtDist(r.tot))}),
+   wpH('div',{class:'bt'},[clBtn('Apri',function(){itOpen(it);},''),
+    clArm('Elimina',function(){var l=itAll();if(l&&itWrite(l.filter(function(x){return x.id!==it.id;})))itList();})])]));
+ });
+}
+function itStart(stops){
+ var ids=stops.filter(function(id){return !!wpGet(id);});if(!ids.length)return;
+ itRun=null;wpGo(ids[0]);itRun={ids:ids,i:0};
+ if(gps.c)gpsRender();
+}
+// chiamata da wpNavRender: chiude il giro se la navigazione è stata annullata; a meno di 25 m passa alla tappa successiva
+function itStep(){
+ if(gps.goto!==itRun.ids[itRun.i]){itRun=null;return;}
+ var w=wpGet(gps.goto);
+ if(!w||!gps.last||!gps.c||gps.watch===null)return;
+ if(wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon})<25)itNext('Arrivato a '+w.name+'. ');
+}
+function itNext(msg){
+ var j=itRun.i+1;
+ while(j<itRun.ids.length&&!wpGet(itRun.ids[j]))j++;
+ if(j>=itRun.ids.length)return;
+ itRun.i=j;gps.goto=itRun.ids[j];gps.arrived=false;wpGoUpdate();
+ try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
+ wpToast(escHtml(msg+'Ora verso '+wpGet(gps.goto).name+' (tappa '+(j+1)+' di '+itRun.ids.length+').'),null,8000);
+}
+function itBadge(){
+ var n=itRun.ids.length;
+ return '<div class="gpsl">Tappa '+(itRun.i+1)+'/'+n+(itRun.i<n-1?' <span data-n="1" class="gpsx">Salta ›</span>':'')+'</div>';
+}
+L.DomEvent.on(gpsNav,'click',function(ev){
+ var t=ev&&ev.target;if(!itRun||!t||!t.getAttribute||!t.getAttribute('data-n'))return;
+ itNext('');if(gps.c)gpsRender();
+});
 
 function wpXe(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
 function wpGpx(){
- var x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';
+ var x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mappa isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';
  wp.forEach(function(w){x+='<wpt lat="'+w.lat.toFixed(6)+'" lon="'+w.lon.toFixed(6)+'">\n <time>'+new Date(w.t||Date.now()).toISOString()+'</time>\n <name>'+wpXe(w.name)+'</name>\n'+(w.note?' <desc>'+wpXe(w.note)+'</desc>\n':'')+' <sym>'+wpXe(w.icon||'flag')+'</sym>\n</wpt>\n';});
  return x+'</gpx>\n';
 }
@@ -1967,15 +2154,15 @@ function saveBlobFile(n,text,toastMsg){
 }
 function wpDownload(){
  if(!wp.length){wpToast('Nessun punto da esportare.');return;}
- var d=new Date(),n='isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx';
+ var d=new Date(),n='mappa-isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx';
  saveBlobFile(n,wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpSaveDev(){
  if(!wp.length){wpToast('Nessun punto da esportare.');return;}
- var d=new Date();natSaveDevice('isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
+ var d=new Date();natSaveDevice('mappa-isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpShare(){
- try{var f=new File([wpGpx()],'isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(e){if(!e||e.name!=='AbortError')wpDownload();});}catch(e){wpDownload();}
+ try{var f=new File([wpGpx()],'mappa-isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Mappa isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(e){if(!e||e.name!=='AbortError')wpDownload();});}catch(e){wpDownload();}
 }
 function wpCanShare(){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'x.gpx',{type:'application/gpx+xml'})]}));}catch(e){return false;}}
 
@@ -2181,7 +2368,7 @@ function trkStop(){
 function trkGet(id){return trks.filter(function(t){return t.id===id;})[0];}
 function trkDelete(id){trks=trks.filter(function(t){return t.id!==id;});trkShowIds=trkShowIds.filter(function(x){return x!==id;});trkUndraw(id);trkSave();}
 
-function trkGpxHead(){return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';}
+function trkGpxHead(){return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mappa isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';}
 function trkGpxTrk(t){
  var x='<trk>\n <name>'+wpXe(t.name)+'</name>\n <trkseg>\n';
  t.pts.forEach(function(p){x+='  <trkpt lat="'+p[0].toFixed(5)+'" lon="'+p[1].toFixed(5)+'"><time>'+new Date(t.t0+p[2]*1000).toISOString()+'</time></trkpt>\n';});
@@ -2215,16 +2402,16 @@ function trkImport(list){
  });
  trkSave();return {add:add,skip:skip};
 }
-function trkFileName(t){var d=new Date(t.t0);return 'isobate-traccia-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.gpx';}
+function trkFileName(t){var d=new Date(t.t0);return 'mappa-isobate-traccia-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.gpx';}
 function trkDownload(t){saveBlobFile(trkFileName(t),trkGpx(t));}
 function trkSaveDev(t){natSaveDevice(trkFileName(t),trkGpx(t));}
 function trkSaveDevAll(){
  if(!trks.length){wpToast('Nessuna traccia da esportare.');return;}
- var d=new Date();natSaveDevice('isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
+ var d=new Date();natSaveDevice('mappa-isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
 }
 function trkDownloadAll(){
  if(!trks.length){wpToast('Nessuna traccia da esportare.');return;}
- var d=new Date();saveBlobFile('isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
+ var d=new Date();saveBlobFile('mappa-isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
 }
 function trkShare(t){
  try{var f=new File([trkGpx(t)],trkFileName(t),{type:'application/gpx+xml'});navigator.share({files:[f],title:t.name}).catch(function(e){if(!e||e.name!=='AbortError')trkDownload(t);});}catch(e){trkDownload(t);}
@@ -2452,6 +2639,7 @@ function clOpen(id,edit,editId,focusAdd){
 natReady(clLoad);
 
 var MNU_SVG={
+ route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L10 8L15 15L19 5"/><circle cx="5" cy="19" r="2"/><circle cx="10" cy="8" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="19" cy="5" r="2"/></svg>',
  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>',
  rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>',
  track:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c4 0 4-6 8-6s4-8 8-10"/><circle cx="4" cy="20" r="1.5" fill="currentColor"/><circle cx="20" cy="4" r="1.5" fill="currentColor"/></svg>',
@@ -2489,6 +2677,7 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  item('Waypoint',MNU_SVG.list,wpList);
  trkBtn=item('Registra traccia',MNU_SVG.rec,function(){if(trkCur)trkStop();else trkStart();});
  item('Tracce',MNU_SVG.track,trkList);
+ item('Itinerari',MNU_SVG.route,itList);
  item('Unità di misura',MNU_SVG.units,unitsPanel);
  item('Mappa',MNU_SVG.orient,mapPanel);
  item('Fascia personalizzata',MNU_SVG.band,bandPanel);
@@ -2526,6 +2715,7 @@ if(trkRecovered)wpToast('La registrazione in corso alla chiusura dell’app è s
 if(navigator.geolocation)gpsStart();
 if(lsGet('isobate_orient')==='course')setOrient('course',true);
 if(gps.bowOn)bowStart();
+if(lsGet('isobate_avviso')!=='1')avvShow();
 
 // ricontrolla il satellite quando arrivano nuovi dati (ogni disegno) e a fine movimento
 map.on('moveend zoomend',satSched);
