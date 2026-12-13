@@ -5,7 +5,7 @@ name: Crea APK Android (offline)
 # quindi isobate e costa funzionano senza rete. Le immagini satellitari/OSM restano online.
 # Include il plugin @capgo/background-geolocation (posizione a schermo spento) e l'icona del repository.
 # Risultato: pagina Releases, voce "apk-test" (file app-debug.apk), piu' una copia in "Artifacts".
-# Per aggiornare l'app dopo ogni modifica a index.html, styles.css, app.js o ai dati: rilancia questo workflow.
+# Per aggiornare l'app dopo ogni modifica a index.html, styles.css, ai file in src/ o ai dati: rilancia questo workflow.
 
 on:
   workflow_dispatch:
@@ -48,7 +48,7 @@ jobs:
       - name: Controlla i file necessari
         run: |
           fail=0
-          for f in index.html styles.css app.js tiles-data/tiles.json; do
+          for f in index.html styles.css src/01-base.js src/02-satellite.js src/03-isobate.js src/04-gps.js src/05-impostazioni.js src/06-maree.js src/07-schermo.js src/08-waypoint.js src/09-itinerari.js src/10-tracce.js src/11-checklist.js src/12-avvio.js tiles-data/tiles.json; do
             if [ -s "$f" ]; then echo "ok: $f"; else echo "MANCA: $f"; fail=1; fi
           done
           ICONA=""
@@ -63,7 +63,10 @@ jobs:
       - name: Prepara la cartella www (pagina, librerie, dati)
         run: |
           mkdir -p apk/www/lib
-          cp index.html styles.css app.js apk/www/
+          cp index.html styles.css apk/www/
+          # app.js si ricompone dai pezzi in src/ (elenco esplicito: se ne manca uno si ferma tutto)
+          cat src/01-base.js src/02-satellite.js src/03-isobate.js src/04-gps.js src/05-impostazioni.js src/06-maree.js src/07-schermo.js src/08-waypoint.js src/09-itinerari.js src/10-tracce.js src/11-checklist.js src/12-avvio.js > apk/www/app.js
+          node --check apk/www/app.js
           cp -r tiles-data apk/www/data
           for f in manifest.webmanifest icon-192.png icon-512.png; do
             if [ -f "$f" ]; then cp "$f" "apk/www/$f"; fi
