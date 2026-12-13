@@ -1994,26 +1994,89 @@ function itPickEnd(ok,quiet){
 }
 // rimandato di un giro: prima deve finire la chiusura normale della finestra, poi si riapre la pianificazione
 window.addEventListener('popstate',function(){if(itPicking)setTimeout(function(){itPickEnd(false);},0);});
-// --- Punti temporanei sulla mappa e annullamento. Si vedono solo quelli scelti sulla mappa (i waypoint hanno già la loro icona);
-// restano in memoria: chiudendo l’app si perdono, a meno di salvare l’itinerario.
-var itLayer=[];
-var IT_FLAG='<svg width="36" height="36" viewBox="0 0 36 36"><path d="M9 33V4" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M9 33V4" stroke="#000" stroke-width="2" stroke-linecap="round"/><path d="M10 4h21v15H10z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M10 4h7v5h-7zM24 4h7v5h-7zM17 9h7v5h-7zM10 14h7v5h-7zM24 14h7v5h-7z" fill="#000"/></svg>';
+// --- Percorso sulla mappa: linea, partenza «P» e arrivo su bandiera a scacchi, tappe numerate, e annullamento.
+// Si vede mentre si sceglie un punto e durante la navigazione.
+var itLayer=[],itR=null;
+function itFlagSvg(label,mirror){
+ var x0=mirror?9:5,px=mirror?39:5,sq='',i,j;
+ for(i=0;i<5;i++)for(j=0;j<4;j++)if((i+j)%2===0)sq+='M'+(x0+i*6)+' '+(3+j*6)+'h6v6h-6z';
+ return '<svg width="44" height="44" viewBox="0 0 44 44"><path d="M'+px+' 42V3" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M'+px+' 42V3" stroke="#000" stroke-width="2" stroke-linecap="round"/><rect x="'+x0+'" y="3" width="30" height="24" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="'+sq+'" fill="#000"/><circle cx="'+(x0+15)+'" cy="15" r="7.5" fill="#dc2626" stroke="#fff" stroke-width="1.5"/><text x="'+(x0+15)+'" y="19" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+label+'</text></svg>';
+}
 function itNumSvg(n){return '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="#facc15" stroke="#000" stroke-width="2"/><text x="18" y="23" text-anchor="middle" font-size="15" font-weight="700" fill="#000">'+n+'</text></svg>';}
-function itMark(lat,lon,flag,n){
- var at=flag?[9,33]:[18,18];
- var ic=L.divIcon({className:'wpic',iconSize:[36,36],iconAnchor:at,html:'<div class="wpi" style="transform-origin:'+at[0]+'px '+at[1]+'px">'+(flag?IT_FLAG:itNumSvg(n))+'</div>'});
- itLayer.push(L.marker([lat,lon],{pane:'wp',icon:ic,keyboard:false,interactive:false}).addTo(map));
+function itMark(ll,svg,at,size){
+ size=size||36;
+ var ic=L.divIcon({className:'wpic',iconSize:[size,size],iconAnchor:at,html:'<div class="wpi" style="width:'+size+'px;height:'+size+'px;transform-origin:'+at[0]+'px '+at[1]+'px">'+svg+'</div>'});
+ itLayer.push(L.marker(ll,{pane:'wp',icon:ic,keyboard:false,interactive:false}).addTo(map));
+}
+// tratta da fare: rossa con bordo nero sottile; tratta percorsa: rossa trasparente, senza bordo
+function itLine(a,b,passed){
+ if(!itR){var p=map.createPane('itl');p.style.zIndex=640;itR=L.svg({pane:'itl'}).addTo(map);}
+ function line(color,weight,opacity){itLayer.push(L.polyline([a,b],{renderer:itR,interactive:false,color:color,weight:weight,opacity:opacity,lineCap:'round'}).addTo(map));}
+ if(passed)line('#dc2626',4,.35);else{line('#000',6,1);line('#dc2626',4,1);}
 }
 // durante la navigazione si vede il percorso che si sta seguendo; mentre si sceglie un punto, quello che si sta preparando
 function itDraw(){
  itLayer.forEach(function(m){map.removeLayer(m);});itLayer=[];
- var v=itRun&&!itPicking?itRun.view:itDraft;
+ var run=itRun&&!itPicking?itRun:null,v=run?run.view:(itPicking?itDraft:null);
  if(v){
-  if(v.start.t==='c')itMark(v.start.lat,v.start.lon,true);
-  v.stops.forEach(function(p,i){if(typeof p==='object')itMark(p.lat,p.lon,i===v.stops.length-1,i+1);});
+  var a=v.p0||itPoint(v.start),prev=a?[a.lat,a.lng]:null,legs=[],marks=[];
+  v.stops.forEach(function(p,k){
+   var w=itWp(p);if(!w)return;
+   var cur=[w.lat,w.lon],last=k===v.stops.length-1,home=last&&a&&wpDist(a,{lat:w.lat,lng:w.lon})<30;
+   if(prev)legs.push([prev,cur,!!run&&(k<run.i||!!run.done)]);
+   // se l’arrivo coincide con la partenza la sua bandiera va dall’altra parte
+   marks.push(last?[cur,itFlagSvg(k+1,home),home?[39,42]:[5,42],44]:[cur,itNumSvg(k+1),[18,18]]);
+   prev=cur;
+  });
+  legs.sort(function(x,y){return y[2]-x[2];}).forEach(function(l){itLine(l[0],l[1],l[2]);});
+  marks.forEach(function(m){itMark(m[0],m[1],m[2],m[3]);});
+  if(a)itMark([a.lat,a.lng],itFlagSvg('P',false),[5,42],44);
  }
- itx.style.display=!itPicking&&(itRun||(itDraft&&(itDraft.stops.length||itDraft.start.t==='c')))?'block':'none';
+ itx.style.display=itRun&&!itPicking?'block':'none';
 }
+// cerchietto numerato da usare anche nel menu delle tappe
+function itCircle(n){return n<=20?String.fromCharCode(0x245F+n):n<=35?String.fromCharCode(0x323C+n):'('+n+')';}
+function itCopy(name,lat,lon){return {id:'pt'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:name,lat:lat,lon:lon};}
+function itAddOptions(d){
+ var o=[['','+ Aggiungi tappa…'],['m','Scegli su mappa']];
+ if(gps.last)o.push(['me','La mia posizione (adesso)']);
+ if(d.start.t!=='gps'&&itPoint(d.start))o.push(['p',String.fromCharCode(0x24C5)+' Partenza']);
+ d.stops.forEach(function(p,k){var w=itWp(p);if(w)o.push(['s:'+k,itCircle(k+1)+' '+w.name]);});
+ return o;
+}
+function itAdd(v){
+ var d=itDraft,p;
+ if(v==='m'){itPick('Nuova tappa',function(c){itDraft.stops.push(itNewPoint(c));});return;}
+ if(v==='me')p=itCopy('Mia posizione',gps.last.lat,gps.last.lng);
+ else if(v==='p'){var a=itPoint(d.start);p=d.start.t==='w'?d.start.id:itCopy('Partenza',a.lat,a.lng);}
+ else if(v.indexOf('s:')===0){p=d.stops[+v.slice(2)];
+  if(+v.slice(2)===d.stops.length-1){wpToast('È già l’ultima tappa.');itPlan();return;}
+  if(typeof p!=='string')p=itCopy(p.name,p.lat,p.lon);}
+ else p=v.slice(2);
+ d.stops.push(p);itPlan();
+}
+// chiusura della finestra con un itinerario preparato e non avviato: si chiede che cosa farne
+var itInPanel=false,itAsking=false;
+function itContent(){return itDraft&&(itDraft.stops.length||itDraft.start.t!=='gps');}
+function itIsRunning(){return !!(itRun&&itDraft&&JSON.stringify([itRun.view.start,itRun.view.stops])===JSON.stringify([itDraft.start,itDraft.stops]));}
+function itDiscard(){itDraft=null;itDraw();wpCloseP();}
+function itCloseAsk(){
+ if(itAsking){itPlan();return true;}
+ if(!itContent()||itIsRunning())return false;
+ var d=itDraft,a=itAll()||[],saved=a.some(function(x){return x.id===d.id&&JSON.stringify([x.name,x.start,x.stops])===JSON.stringify([d.name,d.start,d.stops]);});
+ var bd=wpFrame('Itinerario');itInPanel=true;itAsking=true;
+ function add(t,fn,cls,dis,bg){bd.appendChild(wpH('div',{style:'margin-top:10px'},[clBtn(t,fn,cls,dis,'width:100%;min-height:46px'+(bg?';background:'+bg:''))]));}
+ bd.appendChild(wpH('p',{text:'Che cosa vuoi fare con questo itinerario?'}));
+ add('Salva e chiudi',function(){if(itSave(true))itDiscard();},'',!d.stops.length);
+ add('Percorri',function(){itStart(d.stops);},'',!d.stops.length);
+ add('Cancella itinerario',function(){itDiscard();wpToast(saved?'Chiuso. Resta salvato in Itinerari.':'Itinerario cancellato.');},'wpd');
+ add('Torna alla pianificazione',itPlan,'',false,'#6b7c85');
+ if(saved)bd.appendChild(wpH('p',{class:'uex',text:'È già salvato: «Cancella itinerario» lo chiude soltanto, resta in Itinerari.'}));
+ if(!d.stops.length)bd.appendChild(wpH('p',{class:'uex',text:'Aggiungi almeno una tappa per salvarlo o percorrerlo.'}));
+ return true;
+}
+window.addEventListener('popstate',function(){if(itInPanel&&wpOpen)setTimeout(itCloseAsk,0);});
+
 // annullare richiede due tocchi, per non perdere il percorso per sbaglio
 function itArmBtn(cls,style,fn){
  var label='✕ Annulla itinerario',armed=0;
@@ -2063,7 +2126,7 @@ function itOpen(it){
  itPlan();
 }
 function itNew(stops){itOpen({name:'',start:{t:'gps'},stops:stops||[]});}
-function itSave(){
+function itSave(quiet){
  var a=itAll(),d=itDraft;
  if(!a){wpToast('Archivio itinerari non leggibile: non lo sovrascrivo.');return;}
  if(!d.stops.length){wpToast('Aggiungi almeno una tappa.');return;}
@@ -2072,11 +2135,13 @@ function itSave(){
  for(i=0;i<a.length;i++)if(a[i].id===d.id){a[i]=it;found=true;}
  if(!found)a.push(it);
  if(!itWrite(a))return;
- d.name=name;d.gone=0;wpToast('Itinerario salvato: '+escHtml(name));itPlan();
+ d.name=name;d.gone=0;wpToast('Itinerario salvato: '+escHtml(name));
+ if(quiet!==true)itPlan();
+ return true;
 }
 function itPlan(){
  var sc=itDraft.shown?clScroll():0,d=itDraft,bd=wpFrame('Pianificazione viaggio'),r=itLegs(d),names=wp.map(function(w){return ['w:'+w.id,w.name];});
- d.shown=true;
+ d.shown=true;itInPanel=true;
  function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
  function note(t){bd.appendChild(wpH('p',{class:'uex',text:t}));}
  if(d.gone)note('⚠️ '+d.gone+' punto/i di questo itinerario non esistono più (waypoint eliminati) e sono stati tolti.');
@@ -2098,10 +2163,7 @@ function itPlan(){
    wpH('div',{class:'bt'},[clBtn('↑ Su',function(){move(-1);},'',i===0),clBtn('↓ Giù',function(){move(1);},'',i===d.stops.length-1),
     clBtn('Togli',function(){d.stops.splice(i,1);itPlan();},'wpd')])]));
  });
- if(d.stops.length<IT_MAX)bd.appendChild(selectRow([['','+ Aggiungi tappa…'],['m','Scegli su mappa']].concat(names),'',function(v){
-  if(v==='m')itPick('Nuova tappa',function(c){itDraft.stops.push(itNewPoint(c));});
-  else if(v){d.stops.push(v.slice(2));itPlan();}
- },'Aggiungi tappa'));
+ if(d.stops.length<IT_MAX)bd.appendChild(selectRow(itAddOptions(d).concat(names),'',function(v){if(v)itAdd(v);},'Aggiungi tappa'));
  if(d.stops.length){
   bd.appendChild(wpH('div',{class:'usec'},[row('Distanza totale',r.tot===null?'—':wpFmtDist(r.tot))]));
   if(r.tot===null)note('Manca il segnale GPS: scegli un’altra partenza per vedere prima tratta, totale e stime.');
@@ -2114,7 +2176,7 @@ function itPlan(){
  var grey='background:#6b7c85;margin-right:8px';
  bd.appendChild(wpH('div',{style:'margin-top:14px'},[
   clBtn('Itinerari',itList,'',false,grey),
-  clBtn('Salva',itSave,'',!d.stops.length,'margin-right:8px'),
+  clBtn('Salva',function(){itSave();},'',!d.stops.length,'margin-right:8px'),
   clBtn('Inizia navigazione',function(){itStart(d.stops);},'',!d.stops.length)
  ]));
  if(d.stops.length||d.start.t==='c'||itRun)bd.appendChild(wpH('div',{},[itArmBtn('wpd','margin-top:10px',function(){itCancel();wpCloseP();})]));
@@ -2123,8 +2185,9 @@ function itPlan(){
 }
 function itList(){
  var a=itAll(),bd=wpFrame('Itinerari'+(a?' ('+a.length+')':''));
+ itInPanel=true;
  bd.appendChild(clBtn('Nuovo itinerario',function(){itNew([]);},''));
- if(itDraft&&itDraft.stops.length)bd.appendChild(clBtn('Itinerario in corso',function(){itOpen(itDraft);},'',false,'margin-left:8px'));
+ if(itDraft&&itDraft.stops.length)bd.appendChild(clBtn('Riprendi itinerario',function(){itOpen(itDraft);},'',false,'margin-left:8px'));
  if(!a){bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Archivio itinerari non leggibile.'}));return;}
  if(!a.length)bd.appendChild(wpH('p',{class:'uex',text:'Nessun itinerario salvato.'}));
  a.forEach(function(it){
@@ -2138,6 +2201,7 @@ function itList(){
 function itStart(stops){
  var ids=stops.map(itWp).filter(Boolean).map(function(w){return w.id;});if(!ids.length)return;
  var view={start:itDraft?itDraft.start:{t:'gps'},stops:stops.filter(function(p){return !!itWp(p);})};
+ if(view.start.t==='gps'&&gps.last)view.p0={lat:gps.last.lat,lng:gps.last.lng};
  itRun=null;wpGo(ids[0]);itRun={ids:ids,i:0,view:view};
  itDraw();
  if(gps.c)gpsRender();
@@ -2147,13 +2211,17 @@ function itStep(){
  if(gps.goto!==itRun.ids[itRun.i]){itRun=null;itDraw();return;}
  var w=wpGet(gps.goto);
  if(!w||!gps.last||!gps.c||gps.watch===null)return;
- if(wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon})<25)itNext('Arrivato a '+w.name+'. ');
+ var v=itRun.view,me={lat:gps.last.lat,lng:gps.last.lng};
+ if(v.start.t==='gps'&&!v.p0){v.p0=me;itDraw();}
+ if(wpDist(me,{lat:w.lat,lng:w.lon})>=25)return;
+ if(itRun.i<itRun.ids.length-1)itNext('Arrivato a '+w.name+'. ');
+ else if(!itRun.done){itRun.done=true;itDraw();}
 }
 function itNext(msg){
  var j=itRun.i+1;
  while(j<itRun.ids.length&&!wpGet(itRun.ids[j]))j++;
  if(j>=itRun.ids.length)return;
- itRun.i=j;gps.goto=itRun.ids[j];gps.arrived=false;wpGoUpdate();
+ itRun.i=j;gps.goto=itRun.ids[j];gps.arrived=false;wpGoUpdate();itDraw();
  try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
  wpToast(escHtml(msg+'Ora verso '+wpGet(gps.goto).name+' (tappa '+(j+1)+' di '+itRun.ids.length+').'),null,8000);
 }
@@ -2262,15 +2330,15 @@ function wpCanShare(){try{return !!(navigator.canShare&&navigator.share&&navigat
 
 var wpP=document.createElement('div');wpP.id='wpp';document.body.appendChild(wpP);
 function wpOpenP(){wpP.style.display='flex';if(!wpOpen){wpOpen=true;try{history.pushState({wp:1},'');}catch(e){}}}
-function wpCloseP(fromPop){tideShown=false;wpP.style.display='none';if(wpOpen){wpOpen=false;if(!fromPop){try{if(history.state&&history.state.wp)history.back();}catch(e){}}}}
+function wpCloseP(fromPop){itInPanel=false;itAsking=false;tideShown=false;wpP.style.display='none';if(wpOpen){wpOpen=false;if(!fromPop){try{if(history.state&&history.state.wp)history.back();}catch(e){}}}}
 window.addEventListener('popstate',function(){if(wpOpen)wpCloseP(true);});
 var STASH=['g_lines','g_iso','g_bands','g_dev','g_src'];
 function stashBack(){var h=document.getElementById('stash');if(!h)return;STASH.forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode!==h)h.appendChild(e);});}
 function stashPut(bd,id){var e=document.getElementById(id);if(e)bd.appendChild(e);}
 function wpFrame(title){
- tideShown=false;stashBack();wpP.innerHTML='';
+ itInPanel=false;itAsking=false;tideShown=false;stashBack();wpP.innerHTML='';
  var bd=wpH('div',{class:'bd'});
- wpP.appendChild(wpH('div',{class:'bar'},[wpH('span',{text:title}),wpH('button',{text:'Chiudi',on:{click:function(){wpCloseP();}}})]));
+ wpP.appendChild(wpH('div',{class:'bar'},[wpH('span',{text:title}),wpH('button',{text:'Chiudi',on:{click:function(){if(itInPanel&&itCloseAsk())return;wpCloseP();}}})]));
  wpP.appendChild(bd);wpOpenP();return bd;
 }
 function wpList(){
