@@ -130,6 +130,11 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid var(--bordo-for
 .wprow .bt button{margin:6px 6px 0 0;padding:6px 12px;font-size:var(--t13)}
 .wpd{background:#c0392b}
 .wprow button:disabled{opacity:.4}
+#itpick{position:absolute;top:11px;left:56px;right:62px;z-index:900;background:var(--velo);color:var(--bianco);border-radius:var(--r-l);padding:8px 10px;font-size:var(--t13);line-height:1.35}
+#itpick button{margin-top:6px}
+body.pick #xh{opacity:1!important}
+body.pick .wpic{pointer-events:none!important}
+body.pick .leaflet-top.leaflet-left .leaflet-control:not(.leaflet-control-zoom){display:none}
 .gpsg{font-size:var(--t15);font-weight:600;margin:2px 0 4px;color:var(--arancio)}
 .gpsl{font-size:var(--t15);font-weight:600;color:var(--arancio)}
 .gpsl small{font-size:var(--t13);font-weight:400}
@@ -1740,7 +1745,8 @@ function wpSave(){
  if(!lsSet(WP_KEY,JSON.stringify(wp))){wpToast('Non riesco a salvare i punti (spazio pieno o salvataggio bloccato). Esporta subito il file GPX.');return false;}
  return true;
 }
-function wpGet(id){return wp.filter(function(w){return w.id===id;})[0];}
+var itPt={}; // punti degli itinerari che non sono waypoint
+function wpGet(id){return wp.filter(function(w){return w.id===id;})[0]||itPt[id];}
 function wpDist(a,b){var R=6371000,dl=(b.lat-a.lat)*DEG,dn=(b.lng-a.lng)*DEG,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*DEG)*Math.cos(b.lat*DEG)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(x)));}
 function wpBrg(a,b){var f1=a.lat*DEG,f2=b.lat*DEG,dn=(b.lng-a.lng)*DEG,y=Math.sin(dn)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dn);return (Math.atan2(y,x)/DEG+360)%360;}
 function wpFmtDist(m){
@@ -1927,7 +1933,8 @@ function wpGoAsk(id,back){
 }
 
 // --- ITINERARI: partenza a scelta, più tappe, stime con riserva. La navigazione resta quella di sempre, una tappa alla volta. ---
-// Salvati in 'isobate_itin' come [{id,name,start:{t:'gps'|'c'|'w',id,lat,lon},stops:[id waypoint]}]. Le tappe puntano ai waypoint: non li copiano.
+// Salvati in 'isobate_itin' come [{id,name,start:{t:'gps'|'c'|'w',id,lat,lon},stops:[...]}]; t:'c' = punto scelto sulla mappa.
+// Una tappa è l’id di un waypoint, oppure un punto {id,name,lat,lon} scelto sulla mappa che resta solo nell’itinerario.
 var IT_KEY='isobate_itin',IT_RIS=0.30,IT_MAX=30,itDraft=null,itRun=null;
 function itProfiles(bd,m){
  var us=unitSpeed(),miss=false;
@@ -1952,6 +1959,40 @@ function itWrite(a){
  if(lsSet(IT_KEY,JSON.stringify(a)))return true;
  wpToast('Non riesco a salvare l’itinerario (spazio pieno o salvataggio bloccato).');return false;
 }
+function itWp(s){
+ if(typeof s==='string')return wpGet(s);
+ if(s&&s.id&&isFinite(s.lat)&&isFinite(s.lon)){itPt[s.id]=s;return s;}
+}
+// scelta sulla mappa: la finestra si nasconde (il tasto indietro annulla), si sposta la mappa sotto il mirino e si conferma
+var itPicking=null;
+function itPick(label,done){
+ itPickEnd(false,true);
+ var bar=wpH('div',{id:'itpick'},[wpH('div',{text:label+': sposta la mappa sotto il mirino'}),wpH('div',{},[
+  clBtn('Annulla',function(){itPickEnd(false);},'',false,'background:#6b7c85;margin-right:8px'),
+  clBtn('Usa questo punto',function(){itPickEnd(true);},'')])]);
+ itPicking={bar:bar,done:done,draft:itDraft,follow:gps.follow};
+ gps.follow=false;gpsUI();
+ wpP.style.display='none';
+ document.body.className='pick';
+ map.getContainer().appendChild(bar);L.DomEvent.disableClickPropagation(bar);
+ if(typeof xhWake==='function')xhWake();
+}
+function itPickEnd(ok,quiet){
+ var p=itPicking;if(!p)return;
+ itPicking=null;
+ map.getContainer().removeChild(p.bar);document.body.className='';
+ gps.follow=p.follow;gpsUI();
+ if(quiet)return;
+ itDraft=p.draft;
+ if(ok){var c=map.getCenter();p.done({lat:c.lat,lng:c.lng});}
+ map.closePopup();itPlan();
+}
+// rimandato di un giro: prima deve finire la chiusura normale della finestra, poi si riapre la pianificazione
+window.addEventListener('popstate',function(){if(itPicking)setTimeout(function(){itPickEnd(false);},0);});
+function itNewPoint(c){
+ var m=0;itDraft.stops.forEach(function(s){var r=typeof s==='object'&&/^Punto mappa (\d+)$/.exec(s.name||'');if(r)m=Math.max(m,+r[1]);});
+ return {id:'pt'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:'Punto mappa '+(m+1),lat:c.lat,lon:c.lng};
+}
 function itPoint(st){
  if(st.t==='gps')return gps.last?{lat:gps.last.lat,lng:gps.last.lng}:null;
  if(st.t==='c')return {lat:st.lat,lng:st.lon};
@@ -1960,8 +2001,8 @@ function itPoint(st){
 // distanze in linea retta: una per tratta, null se manca il punto di partenza
 function itLegs(it){
  var prev=itPoint(it.start),legs=[],tot=prev?0:null;
- it.stops.forEach(function(id){
-  var w=wpGet(id);if(!w)return;
+ it.stops.forEach(function(s){
+  var w=itWp(s);if(!w)return;
   var p={lat:w.lat,lng:w.lon},d=prev?wpDist(prev,p):null;
   legs.push(d);if(tot!==null)tot+=d;prev=p;
  });
@@ -1969,7 +2010,7 @@ function itLegs(it){
 }
 // copia di lavoro: le modifiche restano qui finché non si tocca «Salva»
 function itOpen(it){
- var stops=it.stops.filter(function(id){return !!wpGet(id);}),gone=it.stops.length-stops.length,start={t:'gps'};
+ var stops=it.stops.filter(function(s){return !!itWp(s);}),gone=it.stops.length-stops.length,start={t:'gps'};
  if(it.start.t==='c')start={t:'c',lat:it.start.lat,lon:it.start.lon};
  else if(it.start.t==='w'){if(wpGet(it.start.id))start={t:'w',id:it.start.id};else gone++;}
  itDraft={id:it.id||null,name:it.name||'',start:start,stops:stops,gone:gone};
@@ -1997,22 +2038,24 @@ function itPlan(){
  nm.addEventListener('input',function(){d.name=nm.value;});
  bd.appendChild(nm);
  bd.appendChild(wpH('h2',{text:'Partenza'}));
- bd.appendChild(selectRow([['gps','La mia posizione (GPS)'],['c','Centro mappa (mirino)']].concat(names),d.start.t==='w'?'w:'+d.start.id:d.start.t,function(v){
-  if(v==='c'){var c=map.getCenter();d.start={t:'c',lat:c.lat,lon:c.lng};}
-  else if(v.indexOf('w:')===0)d.start={t:'w',id:v.slice(2)};
+ bd.appendChild(selectRow([['gps','La mia posizione (GPS)']].concat(d.start.t==='c'?[['c','Punto scelto sulla mappa']]:[],[['m','Scegli su mappa']],names),d.start.t==='w'?'w:'+d.start.id:d.start.t,function(v){
+  if(v==='m'){itPick('Partenza',function(c){itDraft.start={t:'c',lat:c.lat,lon:c.lng};});return;}
+  if(v.indexOf('w:')===0)d.start={t:'w',id:v.slice(2)};
   else d.start={t:'gps'};
   itPlan();
  },'Partenza'));
  bd.appendChild(wpH('h2',{text:'Tappe'}));
- d.stops.forEach(function(id,i){
+ d.stops.forEach(function(s,i){
   function move(dir){var j=i+dir,t=d.stops[i];d.stops[i]=d.stops[j];d.stops[j]=t;itPlan();}
-  bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:(i+1)+'. '+wpGet(id).name}),
+  bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:(i+1)+'. '+itWp(s).name}),
    wpH('small',{text:'Tratta: '+(r.legs[i]===null?'—':wpFmtDist(r.legs[i]))}),
    wpH('div',{class:'bt'},[clBtn('↑ Su',function(){move(-1);},'',i===0),clBtn('↓ Giù',function(){move(1);},'',i===d.stops.length-1),
     clBtn('Togli',function(){d.stops.splice(i,1);itPlan();},'wpd')])]));
  });
- if(!wp.length)note('Non hai ancora waypoint: creali sulla mappa, poi aggiungili qui come tappe.');
- else if(d.stops.length<IT_MAX)bd.appendChild(selectRow([['','+ Aggiungi tappa…']].concat(names),'',function(v){if(v){d.stops.push(v.slice(2));itPlan();}},'Aggiungi tappa'));
+ if(d.stops.length<IT_MAX)bd.appendChild(selectRow([['','+ Aggiungi tappa…'],['m','Scegli su mappa']].concat(names),'',function(v){
+  if(v==='m')itPick('Nuova tappa',function(c){itDraft.stops.push(itNewPoint(c));});
+  else if(v){d.stops.push(v.slice(2));itPlan();}
+ },'Aggiungi tappa'));
  if(d.stops.length){
   bd.appendChild(wpH('div',{class:'usec'},[row('Distanza totale',r.tot===null?'—':wpFmtDist(r.tot))]));
   if(r.tot===null)note('Manca il segnale GPS: scegli un’altra partenza per vedere prima tratta, totale e stime.');
@@ -2044,7 +2087,7 @@ function itList(){
  });
 }
 function itStart(stops){
- var ids=stops.filter(function(id){return !!wpGet(id);});if(!ids.length)return;
+ var ids=stops.map(itWp).filter(Boolean).map(function(w){return w.id;});if(!ids.length)return;
  itRun=null;wpGo(ids[0]);itRun={ids:ids,i:0};
  if(gps.c)gpsRender();
 }
