@@ -134,6 +134,10 @@ select{font:inherit;min-height:44px;padding:8px;border:1px solid var(--bordo-for
 #itpick button{margin-top:6px}
 body.pick #xh{opacity:1!important}
 body.pick .wpic{pointer-events:none!important}
+#itx{position:absolute;right:10px;top:114px;z-index:800;display:none;margin:0;background:var(--rosso);color:var(--bianco);font-size:var(--t13);min-height:40px}
+body.pick #itx{display:none!important}
+#gpsn .gpsnn{position:relative;padding-right:38px}
+#gpsn .gpsnn .gpsx{position:absolute;right:0;top:0;margin:0}
 body.pick .leaflet-top.leaflet-left .leaflet-control:not(.leaflet-control-zoom){display:none}
 .gpsg{font-size:var(--t15);font-weight:600;margin:2px 0 4px;color:var(--arancio)}
 .gpsl{font-size:var(--t15);font-weight:600;color:var(--arancio)}
@@ -1975,6 +1979,7 @@ function itPick(label,done){
  wpP.style.display='none';
  document.body.className='pick';
  map.getContainer().appendChild(bar);L.DomEvent.disableClickPropagation(bar);
+ itDraw();
  if(typeof xhWake==='function')xhWake();
 }
 function itPickEnd(ok,quiet){
@@ -1989,6 +1994,47 @@ function itPickEnd(ok,quiet){
 }
 // rimandato di un giro: prima deve finire la chiusura normale della finestra, poi si riapre la pianificazione
 window.addEventListener('popstate',function(){if(itPicking)setTimeout(function(){itPickEnd(false);},0);});
+// --- Punti temporanei sulla mappa e annullamento. Si vedono solo quelli scelti sulla mappa (i waypoint hanno già la loro icona);
+// restano in memoria: chiudendo l’app si perdono, a meno di salvare l’itinerario.
+var itLayer=[];
+var IT_FLAG='<svg width="36" height="36" viewBox="0 0 36 36"><path d="M9 33V4" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M9 33V4" stroke="#000" stroke-width="2" stroke-linecap="round"/><path d="M10 4h21v15H10z" fill="#fff" stroke="#000" stroke-width="1.5"/><path d="M10 4h7v5h-7zM24 4h7v5h-7zM17 9h7v5h-7zM10 14h7v5h-7zM24 14h7v5h-7z" fill="#000"/></svg>';
+function itNumSvg(n){return '<svg width="36" height="36" viewBox="0 0 36 36"><circle cx="18" cy="18" r="13" fill="#facc15" stroke="#000" stroke-width="2"/><text x="18" y="23" text-anchor="middle" font-size="15" font-weight="700" fill="#000">'+n+'</text></svg>';}
+function itMark(lat,lon,flag,n){
+ var at=flag?[9,33]:[18,18];
+ var ic=L.divIcon({className:'wpic',iconSize:[36,36],iconAnchor:at,html:'<div class="wpi" style="transform-origin:'+at[0]+'px '+at[1]+'px">'+(flag?IT_FLAG:itNumSvg(n))+'</div>'});
+ itLayer.push(L.marker([lat,lon],{pane:'wp',icon:ic,keyboard:false,interactive:false}).addTo(map));
+}
+// durante la navigazione si vede il percorso che si sta seguendo; mentre si sceglie un punto, quello che si sta preparando
+function itDraw(){
+ itLayer.forEach(function(m){map.removeLayer(m);});itLayer=[];
+ var v=itRun&&!itPicking?itRun.view:itDraft;
+ if(v){
+  if(v.start.t==='c')itMark(v.start.lat,v.start.lon,true);
+  v.stops.forEach(function(p,i){if(typeof p==='object')itMark(p.lat,p.lon,i===v.stops.length-1,i+1);});
+ }
+ itx.style.display=!itPicking&&(itRun||(itDraft&&(itDraft.stops.length||itDraft.start.t==='c')))?'block':'none';
+}
+// annullare richiede due tocchi, per non perdere il percorso per sbaglio
+function itArmBtn(cls,style,fn){
+ var label='✕ Annulla itinerario',armed=0;
+ var b=wpH('button',{type:'button',class:cls,text:label});
+ if(style)b.setAttribute('style',style);
+ b.addEventListener('click',function(){
+  if(armed){clearTimeout(armed);armed=0;b.textContent=label;fn();return;}
+  b.textContent='Tocca ancora per annullare';
+  armed=setTimeout(function(){armed=0;b.textContent=label;},4000);
+ });
+ return b;
+}
+// ferma la navigazione dell’itinerario e toglie i punti temporanei; gli itinerari salvati non si toccano
+function itCancel(){
+ itPickEnd(false,true);
+ if(itRun&&gps.goto===itRun.ids[itRun.i]){gps.goto=null;gps.arrived=false;wpGoUpdate();}
+ itRun=null;itDraft=null;itDraw();
+ if(gps.c)gpsRender();
+ wpToast('Itinerario annullato. Quelli salvati restano in Itinerari.');
+}
+var itx=itArmBtn('','',itCancel);itx.id='itx';map.getContainer().appendChild(itx);L.DomEvent.disableClickPropagation(itx);
 function itNewPoint(c){
  var m=0;itDraft.stops.forEach(function(s){var r=typeof s==='object'&&/^Punto mappa (\d+)$/.exec(s.name||'');if(r)m=Math.max(m,+r[1]);});
  return {id:'pt'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:'Punto mappa '+(m+1),lat:c.lat,lon:c.lng};
@@ -2071,11 +2117,14 @@ function itPlan(){
   clBtn('Salva',itSave,'',!d.stops.length,'margin-right:8px'),
   clBtn('Inizia navigazione',function(){itStart(d.stops);},'',!d.stops.length)
  ]));
+ if(d.stops.length||d.start.t==='c'||itRun)bd.appendChild(wpH('div',{},[itArmBtn('wpd','margin-top:10px',function(){itCancel();wpCloseP();})]));
+ itDraw();
  bd.scrollTop=sc;
 }
 function itList(){
  var a=itAll(),bd=wpFrame('Itinerari'+(a?' ('+a.length+')':''));
  bd.appendChild(clBtn('Nuovo itinerario',function(){itNew([]);},''));
+ if(itDraft&&itDraft.stops.length)bd.appendChild(clBtn('Itinerario in corso',function(){itOpen(itDraft);},'',false,'margin-left:8px'));
  if(!a){bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Archivio itinerari non leggibile.'}));return;}
  if(!a.length)bd.appendChild(wpH('p',{class:'uex',text:'Nessun itinerario salvato.'}));
  a.forEach(function(it){
@@ -2088,12 +2137,14 @@ function itList(){
 }
 function itStart(stops){
  var ids=stops.map(itWp).filter(Boolean).map(function(w){return w.id;});if(!ids.length)return;
- itRun=null;wpGo(ids[0]);itRun={ids:ids,i:0};
+ var view={start:itDraft?itDraft.start:{t:'gps'},stops:stops.filter(function(p){return !!itWp(p);})};
+ itRun=null;wpGo(ids[0]);itRun={ids:ids,i:0,view:view};
+ itDraw();
  if(gps.c)gpsRender();
 }
 // chiamata da wpNavRender: chiude il giro se la navigazione è stata annullata; a meno di 25 m passa alla tappa successiva
 function itStep(){
- if(gps.goto!==itRun.ids[itRun.i]){itRun=null;return;}
+ if(gps.goto!==itRun.ids[itRun.i]){itRun=null;itDraw();return;}
  var w=wpGet(gps.goto);
  if(!w||!gps.last||!gps.c||gps.watch===null)return;
  if(wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon})<25)itNext('Arrivato a '+w.name+'. ');
