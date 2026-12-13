@@ -1,0 +1,213 @@
+
+var rotEl=null,cmpEl=null,rotBig=0,rotSz0=null,rotSx=0,rotSy=0;
+function cuScr(){var c=map.getContainer();return (c.clientWidth&&c.clientHeight)?{x:c.clientWidth,y:c.clientHeight}:(rotSz0||map.getSize).call(map);}
+function cuLayout(){
+ var s=cuScr(),d=Math.ceil(Math.hypot(s.x,s.y))+2;d+=d%2;
+ rotSx=s.x;rotSy=s.y;rotEl.style.left=(s.x-d)/2+'px';rotEl.style.top=(s.y-d)/2+'px';rotEl.style.width=d+'px';rotEl.style.height=d+'px';
+ return d;
+}
+function cuBig(on){
+ if(!rotEl||(!on&&!rotBig))return;
+ var c=map.getCenter(),z=map.getZoom();
+ if(on){
+  if(!rotBig)rotSz0=map.getSize;
+  rotBig=cuLayout();
+  map.getSize=function(){return L.point(rotBig,rotBig);};
+ }else{
+  rotBig=0;if(rotSz0)map.getSize=rotSz0;rotSz0=null;
+  rotEl.style.left=rotEl.style.top=rotEl.style.width=rotEl.style.height='';
+ }
+ map.setView(c,z,{reset:true});
+}
+gps.cu=false;gps.rotH=0;
+function cuInit(){if(rotEl)return;var mp=map.getPane('mapPane');rotEl=document.createElement('div');rotEl.id='rot';mp.parentNode.insertBefore(rotEl,mp);rotEl.appendChild(mp);}
+function cmpUI(){if(cmpEl&&cmpEl.firstChild)cmpEl.firstChild.style.transform='rotate('+(gps.cu?(-gps.rotH).toFixed(1):0)+'deg)';}
+function cuApply(){
+ if(!gps.cu||!rotEl)return;
+ var h=(gps.lastH===null||gps.lastH===undefined)?gps.rotH:gps.lastH;
+ gps.rotH+=(((h-gps.rotH+180)%360)+360)%360-180;
+ var a=gps.rotH;
+ rotEl.style.transform='rotate('+(-a).toFixed(2)+'deg)';
+ rotEl.style.setProperty('--cr',a.toFixed(2)+'deg');rotEl.style.setProperty('--cs','1');
+ cmpUI();
+}
+function cuEnable(){
+ try{cuInit();}catch(e){gps.cu=false;wpToast('La rotazione della mappa non è disponibile su questo browser.');return;}
+ try{cuBig(true);}catch(e){cuBig(false);gps.cu=false;wpToast('La rotazione della mappa non è disponibile su questo browser.');return;}
+ gps.cu=true;gps.follow=true;gps.rotH=(gps.lastH===null||gps.lastH===undefined)?0:gps.lastH;
+ map.dragging.disable();map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom='center';
+ map.closePopup();
+ if(gps.last)map.setView(gps.last,map.getZoom());
+ cuApply();gpsUI();
+}
+function cuDisable(){
+ gps.cu=false;
+ if(rotEl){rotEl.style.transform='';rotEl.style.removeProperty('--cr');rotEl.style.removeProperty('--cs');}
+ cuBig(false);
+ map.dragging.enable();map.options.touchZoom=map.options.doubleClickZoom=map.options.scrollWheelZoom=true;
+ cmpUI();
+}
+function setOrient(o,silent){
+ if(o==='course')cuEnable();else cuDisable();
+ lsSet('isobate_orient',gps.cu?'course':'north');
+ if(!silent)wpToast(gps.cu?'Rotta in alto: la mappa ruota e resta centrata su di te. Per esplorare la mappa torna a «Nord in alto».':'Nord in alto: la mappa è ferma.');
+}
+function baseNow(){return map.hasLayer(osm)?'osm':'sat';}
+function baseSet(id){
+ if(id==='osm'){if(map.hasLayer(sat))map.removeLayer(sat);if(!map.hasLayer(osm))osm.addTo(map);}
+ else{if(map.hasLayer(osm))map.removeLayer(osm);if(!map.hasLayer(sat))sat.addTo(map);}
+ lsSet('isobate_base',id);
+}
+function mapPanel(){
+ var bd=wpFrame('Mappa');
+ function tit(t){bd.appendChild(wpH('div',{style:'margin:10px 0 4px;font-weight:700;font-size:calc(14px*var(--fs))',text:t}));}
+ tit('Orientamento');
+ bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Con «Rotta in alto» la mappa ruota e si blocca su di te. Puoi cambiare anche toccando la bussola in alto a destra.'}));
+ bd.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},setOrient));
+ tit('Sfondo');
+ bd.appendChild(stGrid([['sat','Satellite'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
+ tit('Trasparenza dei colori del fondale');
+ var cur=Math.round((parseFloat(map.getPane('bands').style.opacity)||0)*100),lab=wpH('span',{style:'float:right;font-weight:700',text:cur+'%'});
+ bd.appendChild(wpH('p',{style:'margin:0 0 4px;color:#456;font-size:calc(12px*var(--fs))'},['Verso sinistra i colori sono più trasparenti, verso destra più intensi.',lab]));
+ bd.appendChild(wpH('input',{type:'range',min:'0',max:'100',value:String(cur),style:'width:100%',on:{input:function(e){var v=+e.target.value;map.getPane('bands').style.opacity=v/100;lab.textContent=v+'%';lsSet('isobate_bandop',String(v));}}}));
+ tit('Linee batimetriche');stashPut(bd,'g_iso');
+ tit('Colorazione');stashPut(bd,'g_bands');
+ tit('Personalizzazione');
+ var nt='margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))';
+ bd.appendChild(wpH('p',{style:nt,text:'Tavolozza dei colori: tutte vanno dal chiaro (poco profondo) allo scuro (profondo).'}));
+ bd.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);}));
+ bd.appendChild(wpH('p',{style:nt+';margin-top:12px',text:'Posizione delle sfumature: verso sinistra i colori scuri arrivano con meno profondità, verso destra più in basso. Al centro è l’impostazione standard.'}));
+ bd.appendChild(wpH('input',{type:'range',min:'-100',max:'100',step:'5',value:String(bandShift),'aria-label':'Posizione delle sfumature',style:'width:100%',on:{input:function(e){bandApply(bandPal,+e.target.value,true);}}}));
+ bd.appendChild(wpH('div',{style:'display:flex;justify-content:space-between;color:#456;font-size:calc(12px*var(--fs))'},[wpH('span',{text:'Meno profondo'}),wpH('span',{text:'Più profondo'})]));
+}
+function devPanel(){
+ var bd=wpFrame('Sviluppatore');
+ bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Impostazioni di sviluppo: nell’app rilasciata questa scheda non sarà presente.'}));
+ stashPut(bd,'g_lines');stashPut(bd,'g_dev');
+ var cbT=wpH('input',{type:'checkbox'});cbT.checked=tideDemo;
+ cbT.addEventListener('change',function(){tideDemo=cbT.checked;lsSet('isobate_tide_demo',tideDemo?'1':'0');});
+ bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
+}
+// Avviso di sicurezza: al primo avvio e poi richiamabile da «Fonti». La chiave isobate_avviso ricorda solo che è stato letto.
+function avvShow(){
+ if(document.getElementById('avv'))return;
+ var d=wpH('div',{id:'avv',role:'dialog','aria-modal':'true','aria-label':'Avviso di sicurezza'});
+ d.appendChild(wpH('div',{class:'avvb'},[
+  wpH('h2',{text:'Mappa isobate – avviso di sicurezza'}),
+  wpH('p',{text:'Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.'}),
+  wpH('p',{text:'Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.'}),
+  wpH('p',{text:'Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'}),
+  wpH('button',{text:'Ho capito',type:'button',on:{click:function(){lsSet('isobate_avviso','1');document.body.removeChild(d);}}})
+ ]));
+ document.body.appendChild(d);
+}
+function srcPanel(){
+ var bd=wpFrame('Fonti');
+ bd.appendChild(wpH('button',{text:'Avviso di sicurezza',type:'button',style:'margin:0 0 14px',on:{click:avvShow}}));
+ stashPut(bd,'g_src');
+ bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));
+}
+cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento della mappa (tocca per cambiare)';
+cmpEl.innerHTML='<svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 3L21 16H9Z" fill="#e11d48"/><path d="M15 27L9 16H21Z" fill="#8a97a0"/><text x="15" y="12.8" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Arial,sans-serif" fill="#ffffff">N</text></svg>';
+map.getContainer().appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);
+cmpEl.addEventListener('click',function(){setOrient(gps.cu?'north':'course');});
+map.on('resize',cuApply);window.addEventListener('resize',function(){if(gps.cu&&rotBig){var q=cuScr();if(q.x===rotSx&&q.y===rotSy)return;cuBig(true);cuApply();}});
+
+gps.bowOn=lsGet('isobate_bow')==='1';gps.bowOff=+lsGet('isobate_bowoff')||0;
+gps.bowC=null;gps.bowB=[];gps.bn=0;gps.bowT=0;gps.bowEv=0;gps.bow=null;gps.bowHalo=null;gps.bowL=null;
+function bowRaw(ev){
+ if(typeof ev.webkitCompassHeading==='number'&&isFinite(ev.webkitCompassHeading))return ev.webkitCompassHeading;
+ if(ev.absolute!==true||typeof ev.alpha!=='number')return null;
+ var a=ev.alpha,b=typeof ev.beta==='number'?ev.beta:0,g=typeof ev.gamma==='number'?ev.gamma:0;
+ if(Math.abs(b)<35&&Math.abs(g)<35)return (360-a)%360;
+ var x=b*DEG,y=g*DEG,z=a*DEG,cY=Math.cos(y),cZ=Math.cos(z),sX=Math.sin(x),sY=Math.sin(y),sZ=Math.sin(z);
+ var Vx=-cZ*sY-sZ*sX*cY,Vy=-sZ*sY+cZ*sX*cY;
+ if(Math.abs(Vx)<1e-6&&Math.abs(Vy)<1e-6)return null;
+ return (Math.atan2(Vx,Vy)/DEG+360)%360;
+}
+function bowHeading(){return gps.bowC===null?null:(gps.bowC+gps.bowOff+720)%360;}
+function bowClear(){if(gps.bow){map.removeLayer(gps.bow);map.removeLayer(gps.bowHalo);gps.bow=gps.bowHalo=null;}}
+function bowAutoOff(){var t=gps.bowThr;if(t==='never'||!gps.c)return false;var v=gpsVec(gps.c).v;return v!==null&&v>=(+t)/unitSpeed()[2];}
+function bowDraw(){
+ if(!gps.bowOn||gps.zooming)return;
+ if(bowAutoOff()){bowClear();return;}
+ var h=bowHeading();if(h===null||!gps.last){bowClear();return;}
+ var pts=[gps.last,gpsShaftEnd(gps.last,h)],bl=bowLS();
+ if(!gps.bow){
+  gps.bowHalo=L.polyline(pts,{renderer:gpsR,interactive:false,color:bl[4],weight:bl[5],opacity:.55,lineCap:'butt',dashArray:bl[6]}).addTo(map);
+  gps.bow=L.polyline(pts,{renderer:gpsR,interactive:false,color:bl[2],weight:bl[3],opacity:1,lineCap:'butt',dashArray:bl[6]}).addTo(map);
+ }else{gps.bow.setLatLngs(pts);gps.bowHalo.setLatLngs(pts);}
+}
+function bowLineRefresh(){if(!gps.bow)return;var l=bowLS();gps.bow.setStyle({color:l[2],weight:l[3],dashArray:l[6]});gps.bowHalo.setStyle({color:l[4],weight:l[5],dashArray:l[6]});}
+function bowEvent(ev){
+ var h=bowRaw(ev);if(h===null)return;
+ gps.bowEv=Date.now();
+ gps.bowB.push(h);if(gps.bowB.length>GPS_MED)gps.bowB.shift();
+ gps.bn++;gps.bowC=gpsCMed(gps.bowB);
+ var now=Date.now();if(now-gps.bowT<100)return;gps.bowT=now;bowDraw();
+}
+function bowStart(){
+ if(gps.bowL)return;
+ gps.bowL=bowEvent;gps.bn=0;gps.bowB=[];gps.bowC=null;gps.bowEv=0;
+ window.addEventListener('deviceorientationabsolute',gps.bowL,true);
+ window.addEventListener('deviceorientation',gps.bowL,true);
+ clearTimeout(gps.bowTT);
+ gps.bowTT=setTimeout(function(){if(gps.bowOn&&!gps.bowEv)wpToast('La bussola del telefono non risponde: la linea della prua non può comparire.',null,9000);},3500);
+}
+function bowStop(){
+ if(gps.bowL){window.removeEventListener('deviceorientationabsolute',gps.bowL,true);window.removeEventListener('deviceorientation',gps.bowL,true);gps.bowL=null;}
+ clearTimeout(gps.bowTT);gps.bowC=null;gps.bowB=[];gps.bn=0;bowClear();
+}
+function bowSet(on){
+ gps.bowOn=!!on;lsSet('isobate_bow',gps.bowOn?'1':'0');
+ if(gps.bowOn){
+  try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().catch(function(){});}catch(e){}
+  bowStart();
+ }else bowStop();
+}
+function bowCalibrate(){
+ var vh=gps.c?gpsVec(gps.c):{v:null,h:null};
+ if(!gps.bowOn||gps.bowC===null){wpToast('Prima attiva la linea della prua e controlla che la bussola risponda.',null,7000);return;}
+ if(vh.v===null||vh.v<1.5||vh.h===null){wpToast('Per calibrare naviga in linea retta a più di 3 kn, con poco vento e corrente: la rotta deve coincidere con la prua.',null,10000);return;}
+ gps.bowOff=(((vh.h-gps.bowC+180)%360)+360)%360-180;
+ lsSet('isobate_bowoff',String(gps.bowOff));bowDraw();wpToast('Prua calibrata: correzione di '+Math.round(gps.bowOff)+'°.');
+}
+function bowReset(){gps.bowOff=0;lsSet('isobate_bowoff','0');bowDraw();wpToast('Calibrazione azzerata.');}
+
+var WP_KEY='isobate_wp',wp=[],wpShow=true,wpLayer={},wpOpen=false;
+function wpH(tag,at,kids){
+ var e=document.createElement(tag);
+ if(at)for(var k in at){var v=at[k];
+  if(k==='text')e.textContent=v;
+  else if(k==='class')e.className=v;
+  else if(k==='value')e.value=v;
+  else if(k==='checked')e.checked=v;
+  else if(k==='on'){for(var ev in v)e.addEventListener(ev,v[ev]);}
+  else e.setAttribute(k,v);}
+ (kids||[]).forEach(function(c){if(c)e.appendChild(typeof c==='string'?document.createTextNode(c):c);});
+ return e;
+}
+function wpLoad(){
+ try{var a=JSON.parse(lsGet(WP_KEY)||'[]');if(Array.isArray(a))wp=a.filter(function(w){return w&&isFinite(w.lat)&&isFinite(w.lon);});}catch(e){wp=[];}
+ wpShow=lsGet('isobate_wpshow')!=='0';
+}
+function wpSave(){
+ if(!lsSet(WP_KEY,JSON.stringify(wp))){wpToast('Non riesco a salvare i punti (spazio pieno o salvataggio bloccato). Esporta subito il file GPX.');return false;}
+ return true;
+}
+var itPt={}; // punti degli itinerari che non sono waypoint
+function wpGet(id){return wp.filter(function(w){return w.id===id;})[0]||itPt[id];}
+function wpDist(a,b){var R=6371000,dl=(b.lat-a.lat)*DEG,dn=(b.lng-a.lng)*DEG,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*DEG)*Math.cos(b.lat*DEG)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.min(1,Math.sqrt(x)));}
+function wpBrg(a,b){var f1=a.lat*DEG,f2=b.lat*DEG,dn=(b.lng-a.lng)*DEG,y=Math.sin(dn)*Math.cos(f2),x=Math.cos(f1)*Math.sin(f2)-Math.sin(f1)*Math.cos(f2)*Math.cos(dn);return (Math.atan2(y,x)/DEG+360)%360;}
+function wpFmtDist(m){
+ var d=units.dist,f=function(x){return x.toFixed(x<10?2:1).replace('.',',');};
+ if(d==='nm')return m<926?Math.round(m)+' m':f(m/1852)+' NM';
+ if(d==='km')return m<1000?Math.round(m)+' m':f(m/1000)+' km';
+ return m<161?Math.round(m*3.28084)+' ft':f(m/1609.344)+' mi';
+}
+function wpFmtHm(s){if(!isFinite(s)||s<0)return '—';var m=Math.round(s/60),h=Math.floor(m/60);return h>0?h+'h '+pad2(m%60)+'m':m+'m';}
+function wpFmtDate(t){var d=new Date(t);return d.toLocaleDateString('it-IT')+' '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});}
+function wpDir(b){return Math.round(b)+'° '+GPS_DIR[Math.round(b/45)%8];}
+function wpDepthAt(la,lo){var p=probe(la,lo);if(!p||p.none||p.land===true)return null;if(p.d>0)return {d:p.d,est:false};if(p.f>0)return {d:p.f,est:true};return null;}
+function wpDepthTxt(w){var x=wpDepthAt(w.lat,w.lon);if(!x&&w.d>0)x={d:w.d,est:!!w.est};if(!x)return 'profondità non disponibile';return (x.est?estFmt(x.d):depthFmt(x.d))+(x.est?' (ipotizzata)':'');}
+function wpNextName(){var m=0;wp.forEach(function(w){var r=/^Punto (\d+)$/.exec(w.name||'');if(r)m=Math.max(m,+r[1]);});return 'Punto '+(m+1);}

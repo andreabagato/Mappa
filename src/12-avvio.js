@@ -1,0 +1,77 @@
+// ricontrolla il satellite quando arrivano nuovi dati (ogni disegno) e a fine movimento
+map.on('moveend zoomend',satSched);
+var _renderSat=render;render=function(){var r=_renderSat.apply(this,arguments);satSched();return r;};
+
+// Terra color sabbia: un disegno SOTTO le immagini (satellite/OSM), quindi si vede solo dove le immagini mancano (senza rete).
+// Non cambia le funzioni di disegno: le avvolge e riusa le stesse righe di terra già calcolate per la maschera.
+var TERRA='#948d7c',TERRA_Z=8,terraRec=null,cT=document.createElement('canvas');
+cT.style.cssText='position:absolute;left:0;top:0;pointer-events:none';cT.className='leaflet-zoom-animated';
+map.createPane('terra').style.zIndex=150;map.getPane('terra').appendChild(cT);
+var _landTerra=landSpans;landSpans=function(ways,W,H,ox,oy,zp,st){
+ var sp=_landTerra.apply(this,arguments);
+ if(terraRec&&sp.length)terraRec.push({ways:ways,sp:sp,ox:ox,oy:oy,zp:zp,st:st||1});
+ return sp;
+};
+function terraDraw(rec){
+ var w=parseFloat(cB.style.width)||0,h=parseFloat(cB.style.height)||0,on=w>0&&h>0&&map.getZoom()>=TERRA_Z;
+ cT.width=on?cB.width:0;cT.height=on?cB.height:0;cT.style.width=(on?w:0)+'px';cT.style.height=(on?h:0)+'px';
+ if(!on)return;
+ L.DomUtil.setPosition(cT,L.DomUtil.getPosition(cB));
+ var x=cT.getContext('2d');x.setTransform(cB.width/w,0,0,cB.height/h,0,0);x.fillStyle=TERRA;
+ rec.forEach(function(r){
+  for(var k in coastTiles){
+   var ct=coastTiles[k];if(ct.ways!==r.ways)continue;
+   var x0=Math.floor(mercX(ct.w)*r.zp-r.ox),x1=Math.ceil(mercX(ct.w+1)*r.zp-r.ox),y0=Math.floor(mercY(ct.s+1)*r.zp-r.oy),y1=Math.ceil(mercY(ct.s)*r.zp-r.oy);
+   x.beginPath();
+   for(var i=0;i<r.sp.length;i+=3){
+    var a=Math.max(0,x0,r.sp[i+1]),b=Math.min(w,x1,r.sp[i+2]),t=Math.max(y0,r.sp[i]*r.st),u=Math.min(y1,r.sp[i]*r.st+r.st);
+    if(b>a&&u>t)x.rect(a,t,b-a,u-t);
+   }
+   x.fill();
+  }
+ });
+}
+var _renderTerra=render;render=function(){
+ var rec=terraRec=[],r;
+ try{r=_renderTerra.apply(this,arguments);}finally{terraRec=null;}
+ if(!map._animatingZoom){try{terraDraw(rec);}catch(e){if(typeof console!=='undefined')console.warn('terra: '+e.message);}}
+ return r;
+};
+var _xformTerra=xform;xform=function(pt,scale){_xformTerra(pt,scale);L.DomUtil.setTransform(cT,pt,scale);};
+
+var idxBusy=false;
+function loadIndex(){
+ if(idxBusy)return;idxBusy=true;
+ fetch('data/tiles.json',{cache:'no-cache'})
+ .then(function(r){if(!r.ok)throw 0;return r.json();})
+ .then(function(t){
+  idxBusy=false;T=t;
+  ['C','M','F'].forEach(function(L){avail[L]={};(t.levels[L]||[]).forEach(function(k){avail[L][k]=1;});});
+  (t.coast||[]).forEach(function(k){coastAvail[k]=1;});
+  update();
+ })
+ .catch(function(){idxBusy=false;say('Dati dei tasselli non ancora preparati. Avvia il procedimento con "Prepara tasselli" (vedi istruzioni).\nSe manca la rete, riprovo quando torna.');});
+}
+// Al ritorno della rete (o tornando nell'app) si riprova solo ciò che non era stato letto.
+var satKo=false,osmKo=false;
+sat.on('tileerror',function(){satKo=true;});
+osm.on('tileerror',function(){osmKo=true;});
+function retryNet(){
+ if(navigator.onLine===false)return;
+ if(satKo){satKo=false;if(map.hasLayer(sat))sat.redraw();}
+ if(osmKo){osmKo=false;if(map.hasLayer(osm))osm.redraw();}
+ if(!T){loadIndex();return;}
+ var k,again=false;
+ for(k in store)if(store[k].st===-1&&store[k].net){delete store[k];errN--;again=true;}
+ for(k in coastLoaded)if(coastLoaded[k]===-1){delete coastLoaded[k];errN--;again=true;}
+ if(again)update();
+}
+window.addEventListener('online',function(){setTimeout(retryNet,1000);});
+document.addEventListener('visibilitychange',function(){if(!document.hidden)retryNet();});
+loadIndex();
+})();
+// Se l'app passa in secondo piano o si chiude durante una registrazione, la traccia in corso viene salvata subito:
+// alla riapertura risulta fermata e salvata (vedi trkLoad), con tutti i punti fino a quel momento.
+function trkSafeSave(){try{if(trkCur&&trkCur.pts.length)trkSaveCur();}catch(e){}}
+try{document.addEventListener('visibilitychange',function(){if(document.hidden)trkSafeSave();});window.addEventListener('pagehide',trkSafeSave);}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
