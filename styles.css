@@ -66,6 +66,7 @@ div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-heigh
 #mnub.rec::after,#mnub.rec.open::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid var(--bianco)}
 #mnud{display:none;margin-top:6px;background:var(--bianco);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
 .mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--testo);font-size:var(--t15);font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
+.mnui.mnus{border-bottom:4px solid #c5d3da}
 .mnui:last-child{border-bottom:0}
 .mnui svg{flex:none;width:22px;height:22px}
 .mnui.rec{color:var(--rosso)}
