@@ -140,6 +140,7 @@ function clOpen(id,edit,editId,focusAdd){
 natReady(clLoad);
 
 var MNU_SVG={
+ check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7"/></svg>',
  route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L10 8L15 15L19 5"/><circle cx="5" cy="19" r="2"/><circle cx="10" cy="8" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="19" cy="5" r="2"/></svg>',
  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>',
  rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor"/></svg>',
@@ -175,20 +176,19 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
   a.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuClose();fn();});
   mnuD.appendChild(a);return a;
  }
- item('Waypoint',MNU_SVG.list,wpList);
+ // voci in ordine d’uso; «mnus» disegna la riga più spessa alla fine di un gruppo
+ function fine(a){a.className+=' mnus';}
  trkBtn=item('Registra traccia',MNU_SVG.rec,function(){if(trkCur)trkStop();else trkStart();});
- item('Tracce',MNU_SVG.track,trkList);
+ item('Waypoint',MNU_SVG.list,wpList);
  item('Itinerari',MNU_SVG.route,itList);
- item('Unità di misura',MNU_SVG.units,unitsPanel);
+ fine(item('Tracce',MNU_SVG.track,trkList));
  item('Mappa',MNU_SVG.orient,mapPanel);
- item('Fascia personalizzata',MNU_SVG.band,bandPanel);
  item('Maree',MNU_SVG.tide,tidePanel);
- item('Stile della barca',MNU_SVG.boat,boatPanel);
- item('Linea di rotta',MNU_SVG.line,linePanel);
- item('Linea della prua',MNU_SVG.bow,bowPanel);
- item('Impostazioni',MNU_SVG.set,settingsPanel);
+ fine(item('Checklist',MNU_SVG.check,clList));
+ item('Personalizza barca e rotta',MNU_SVG.boat,brPanel);
+ fine(item('Impostazioni',MNU_SVG.set,settingsPanel));
+ item('Informazioni e sicurezza',MNU_SVG.info,srcPanel);
  item('Sviluppatore',MNU_SVG.dev,devPanel);
- item('Fonti',MNU_SVG.info,srcPanel);
  mnuB.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuToggle();});
  w.appendChild(mnuB);w.appendChild(mnuD);
  L.DomEvent.disableClickPropagation(w);return w;

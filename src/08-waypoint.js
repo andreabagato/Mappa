@@ -161,7 +161,7 @@ function wpGoAsk(id,back){
  bd.appendChild(wpH('div',{class:'usec'},[row('Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
  miss=itProfiles(bd,d);
  bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Stima teorica basata sui consumi e sulle velocità inseriti dall’utente.'}));
- if(miss)bd.appendChild(wpH('p',{class:'uex',style:'margin-top:2px',text:'Per completare le stime imposta velocità e consumi in Unità di misura.'}));
+ if(miss)bd.appendChild(wpH('p',{class:'uex',style:'margin-top:2px',text:'Per completare le stime imposta velocità e consumi barca in Impostazioni.'}));
  bd.appendChild(wpH('div',{style:'margin-top:14px'},[
   wpH('button',{text:'Annulla',type:'button',style:'background:#6b7c85;margin-right:8px',on:{click:function(){if(back)back();else wpCloseP();}}}),
   wpH('button',{text:'Inizia navigazione',type:'button',on:{click:function(){itRun=null;wpGo(id);}}})

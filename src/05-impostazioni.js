@@ -77,14 +77,14 @@ function unitsFuelArea(bd){
    },pf.name+': consumo'));
   });
  }
- sec.appendChild(wpH('div',{class:'ut',text:'Consumi'}));
+ sec.appendChild(wpH('div',{class:'ut',text:'Consumi barca'}));
  sec.appendChild(wpH('div',{class:'uex',style:'margin:0 0 6px',text:'Serve a stimare il carburante quando usi «Vai» su un waypoint. Imposta due profili, crociera veloce e crociera lenta: per ciascuno la velocità a cui navighi e quanto consumi a quella velocità.'}));
  sec.appendChild(chipRow(UNITS_FUEL.map(function(o){return [o[0],o[1]];}),units.fuel,function(id){units.fuel=id;unitsSave();fill();redo();},'','Unità dei consumi'));
  sec.appendChild(box);sec.appendChild(ex);fill();cex();bd.appendChild(sec);
  return function(){fill();cex();};
 }
 function unitsPanel(){
- var bd=wpFrame('Unità di misura'),fuelRef=null;
+ var bd=wpFrame('Unità di misura'),fuelRef=null;subBack(bd,settingsPanel);
  bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Tocca l’unità che preferisci: vale subito in tutta l’app. Sotto ogni scelta vedi un esempio.'}));
  UPANEL.forEach(function(sp){
   var sec=wpH('div',{class:'usec'}),ex=wpH('div',{class:'uex'});
@@ -109,6 +109,7 @@ function settingsPanel(){
  sec.appendChild(seg);
  sec.appendChild(wpH('div',{class:'uex',text:'Cambia subito in tutta l’app. «Normale» è la misura di prima: «Piccolo» è più piccolo del 25%, «Grande» più grande del 40%.'}));
  bd.appendChild(sec);
+ navBtn(bd,'Unità di misura e consumi barca',unitsPanel);
 }
 
 // --- Strumenti rapidi: funzioni operative ON/OFF. Per aggiungerne una: una riga in QUICK_TOOLS e leggere quickTools.<id> dove serve ---
@@ -139,6 +140,7 @@ function bandPick(which,v){
 }
 function bandPanel(){
  var bd=wpFrame('Fascia personalizzata'),sum=wpH('div',{class:'uex'}),sels={};
+ subBack(bd,mapPanel);
  bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Evidenzia le zone comprese tra due profondità. Utile per individuare rapidamente aree interessanti senza leggere tutte le isobate.'}));
  var s0=wpH('div',{class:'usec'});s0.appendChild(quickCheck('depthBand','Attiva fascia personalizzata'));bd.appendChild(s0);
  function sync(){sels.min.value=String(depthBand.min);sels.max.value=String(depthBand.max);sum.textContent='Fascia evidenziata: '+depthBand.min+' – '+depthBand.max+' m (valori in m, come le isobate sulla mappa)';}

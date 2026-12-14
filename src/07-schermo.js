@@ -72,6 +72,7 @@ function mapPanel(){
  bd.appendChild(wpH('input',{type:'range',min:'0',max:'100',value:String(cur),style:'width:100%',on:{input:function(e){var v=+e.target.value;map.getPane('bands').style.opacity=v/100;lab.textContent=v+'%';lsSet('isobate_bandop',String(v));}}}));
  tit('Linee batimetriche');stashPut(bd,'g_iso');
  tit('Colorazione');stashPut(bd,'g_bands');
+ navBtn(bd,'Fascia personalizzata ('+depthBand.min+'–'+depthBand.max+' m)',bandPanel);
  tit('Personalizzazione');
  var nt='margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))';
  bd.appendChild(wpH('p',{style:nt,text:'Tavolozza dei colori: tutte vanno dal chiaro (poco profondo) allo scuro (profondo).'}));
@@ -88,7 +89,7 @@ function devPanel(){
  cbT.addEventListener('change',function(){tideDemo=cbT.checked;lsSet('isobate_tide_demo',tideDemo?'1':'0');});
  bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
 }
-// Avviso di sicurezza: al primo avvio e poi richiamabile da «Fonti». La chiave isobate_avviso ricorda solo che è stato letto.
+// Avviso di sicurezza: al primo avvio e poi richiamabile da «Informazioni e sicurezza». La chiave isobate_avviso ricorda solo che è stato letto.
 function avvShow(){
  if(document.getElementById('avv'))return;
  var d=wpH('div',{id:'avv',role:'dialog','aria-modal':'true','aria-label':'Avviso di sicurezza'});
@@ -102,7 +103,7 @@ function avvShow(){
  document.body.appendChild(d);
 }
 function srcPanel(){
- var bd=wpFrame('Fonti');
+ var bd=wpFrame('Informazioni e sicurezza');
  bd.appendChild(wpH('button',{text:'Avviso di sicurezza',type:'button',style:'margin:0 0 14px',on:{click:avvShow}}));
  stashPut(bd,'g_src');
  bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));

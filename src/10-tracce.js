@@ -59,6 +59,9 @@ window.addEventListener('popstate',function(){if(wpOpen)wpCloseP(true);});
 var STASH=['g_lines','g_iso','g_bands','g_dev','g_src'];
 function stashBack(){var h=document.getElementById('stash');if(!h)return;STASH.forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode!==h)h.appendChild(e);});}
 function stashPut(bd,id){var e=document.getElementById(id);if(e)bd.appendChild(e);}
+// pulsante che apre una scheda interna e pulsante per tornare alla scheda che la contiene
+function navBtn(bd,label,fn){bd.appendChild(wpH('button',{text:label+' ›',type:'button',style:'width:100%;margin:0 0 8px;text-align:left',on:{click:fn}}));}
+function subBack(bd,fn){bd.appendChild(wpH('button',{text:'‹ Indietro',type:'button',style:'margin:0 0 10px;background:#6b7c85',on:{click:fn}}));}
 function wpFrame(title){
  itInPanel=false;itAsking=false;tideShown=false;stashBack();wpP.innerHTML='';
  var bd=wpH('div',{class:'bd'});

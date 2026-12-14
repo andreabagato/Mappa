@@ -133,8 +133,14 @@ function stGrid(items,cur,cols,cell,onPick){
  });
  return g;
 }
+function brPanel(){
+ var bd=wpFrame('Personalizza barca e rotta');
+ navBtn(bd,'Stile della barca',boatPanel);
+ navBtn(bd,'Linea di rotta',linePanel);
+ navBtn(bd,'Linea della prua',bowPanel);
+}
 function boatPanel(){
- var bd=wpFrame('Stile della barca');
+ var bd=wpFrame('Stile della barca');subBack(bd,brPanel);
  bd.appendChild(wpH('p',{style:'margin:0 0 8px;color:#456;font-size:calc(13px*var(--fs))',text:'Scegli come appare il tuo cursore sulla mappa. Si orienta secondo la rotta.'}));
  bd.appendChild(stGrid(BOATS,gps.boat,3,function(b){return boatSvg(b,48);},function(id){gps.boat=id;lsSet('isobate_boat',id);gpsBoatRefresh();wpCloseP();}));
 }
@@ -151,7 +157,7 @@ function lnPanelBase(bd,c){
  bd.appendChild(stGrid(c.styles,c.styleCur,2,lnPrev,c.stylePick));
 }
 function linePanel(){
- var bd=wpFrame('Linea di rotta'),u=unitSpeed()[3];
+ var bd=wpFrame('Linea di rotta'),u=unitSpeed()[3];subBack(bd,brPanel);
  lnPanelBase(bd,{
   name:'Linea di rotta',on:gps.lineOn,
   toggle:function(){gps.lineOn=!gps.lineOn;lsSet('isobate_lineon',gps.lineOn?'1':'0');gpsRedo();linePanel();},
@@ -164,7 +170,7 @@ function linePanel(){
  });
 }
 function bowPanel(){
- var bd=wpFrame('Linea della prua'),u=unitSpeed()[3],h=bowHeading();
+ var bd=wpFrame('Linea della prua'),u=unitSpeed()[3],h=bowHeading();subBack(bd,brPanel);
  lnPanelBase(bd,{
   name:'Linea della prua',on:gps.bowOn,
   toggle:function(){bowSet(!gps.bowOn);bowPanel();},

@@ -232,7 +232,7 @@ function itPlan(){
   var miss=itProfiles(bd,r.tot);
   note('⚠️ Distanze in linea retta: una tratta può attraversare terra, secche o divieti. Controlla sulla carta.');
   note('Stima teorica dai consumi e dalle velocità che hai inserito: vento, mare e corrente non sono considerati.');
-  if(miss)note('Per completare le stime imposta velocità e consumi in Unità di misura.');
+  if(miss)note('Per completare le stime imposta velocità e consumi barca in Impostazioni.');
   note('La navigazione parte dalla tua posizione verso la tappa 1 e passa alla successiva a meno di 25 m.');
  }
  var grey='background:#6b7c85;margin-right:8px';
