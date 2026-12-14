@@ -68,14 +68,17 @@ function satDecide(c){
 }
 function satApply(el,c){el.style.visibility=satDecide(c)?'hidden':'';}
 var SatLayer=L.TileLayer.extend({createTile:function(c,done){var t=L.TileLayer.prototype.createTile.call(this,c,done);satApply(t,c);return t;}});
-var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community'}).addTo(map);
+// Satellite spento: serve un accordo con Esri. Il codice resta per poterlo riattivare.
+var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community'});
+sat.attivo=false; // per riaccenderlo: true (con account e chiave Esri)
+if(sat.attivo)sat.addTo(map);
 function satRefresh(){
  if(!T||!map.hasLayer(sat))return;
  var z=map.getZoom();if(z<SAT_Z)return;
  for(var k in sat._tiles){var t=sat._tiles[k];if(t.coords.z===z)satApply(t.el,t.coords);}
 }
 function satSched(){if(satT)return;satT=setTimeout(function(){satT=0;satRefresh();},200);}
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED});
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');

@@ -69,6 +69,6 @@ function natStore(fs,warn){
 function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad2(n){return (n<10?'0':'')+n;}
 
-var map=L.map('map').setView([40.2,12.6],7);
+var map=L.map('map',{minZoom:6,maxZoom:20}).setView([40.2,12.6],7);
 var OSM_CRED='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 map.attributionControl.setPrefix(false);map.attributionControl.addAttribution(OSM_CRED);// Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).

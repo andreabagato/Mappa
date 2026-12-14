@@ -52,10 +52,10 @@ function setOrient(o,silent){
  lsSet('isobate_orient',gps.cu?'course':'north');
  if(!silent)wpToast(gps.cu?'Rotta in alto: la mappa ruota e resta centrata su di te. Per esplorare la mappa torna a «Nord in alto».':'Nord in alto: la mappa è ferma.');
 }
-function baseNow(){return map.hasLayer(osm)?'osm':'sat';}
+function baseNow(){return map.hasLayer(osm)?'osm':(sat.attivo?'sat':'sand');}
 function baseSet(id){
  if(id==='osm'){if(map.hasLayer(sat))map.removeLayer(sat);if(!map.hasLayer(osm))osm.addTo(map);}
- else{if(map.hasLayer(osm))map.removeLayer(osm);if(!map.hasLayer(sat))sat.addTo(map);}
+ else{if(map.hasLayer(osm))map.removeLayer(osm);if(sat.attivo&&!map.hasLayer(sat))sat.addTo(map);}
  lsSet('isobate_base',id);
 }
 function mapPanel(){
@@ -65,7 +65,7 @@ function mapPanel(){
  bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Con «Rotta in alto» la mappa ruota e si blocca su di te. Puoi cambiare anche toccando la bussola in alto a destra.'}));
  bd.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},setOrient));
  tit('Sfondo');
- bd.appendChild(stGrid([['sat','Satellite'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
+ bd.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Sabbia'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
  tit('Trasparenza dei colori del fondale');
  var cur=Math.round((parseFloat(map.getPane('bands').style.opacity)||0)*100),lab=wpH('span',{style:'float:right;font-weight:700',text:cur+'%'});
  bd.appendChild(wpH('p',{style:'margin:0 0 4px;color:#456;font-size:calc(12px*var(--fs))'},['Verso sinistra i colori sono più trasparenti, verso destra più intensi.',lab]));

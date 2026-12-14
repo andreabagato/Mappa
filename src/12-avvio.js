@@ -4,7 +4,7 @@ var _renderSat=render;render=function(){var r=_renderSat.apply(this,arguments);s
 
 // Terra color sabbia: un disegno SOTTO le immagini (satellite/OSM), quindi si vede solo dove le immagini mancano (senza rete).
 // Non cambia le funzioni di disegno: le avvolge e riusa le stesse righe di terra già calcolate per la maschera.
-var TERRA='#948d7c',TERRA_Z=8,terraRec=null,cT=document.createElement('canvas');
+var TERRA='#948d7c',TERRA_Z=6,TERRA_DETT=8,terraSemp=null,terraRec=null,cT=document.createElement('canvas');
 cT.style.cssText='position:absolute;left:0;top:0;pointer-events:none';cT.className='leaflet-zoom-animated';
 map.createPane('terra').style.zIndex=150;map.getPane('terra').appendChild(cT);
 var _landTerra=landSpans;landSpans=function(ways,W,H,ox,oy,zp,st){
@@ -12,13 +12,62 @@ var _landTerra=landSpans;landSpans=function(ways,W,H,ox,oy,zp,st){
  if(terraRec&&sp.length)terraRec.push({ways:ways,sp:sp,ox:ox,oy:oy,zp:zp,st:st||1});
  return sp;
 };
+// Terraferma semplificata (lib/terra.js): da lontano (sotto TERRA_DETT) è l’unica usata; da vicino riempie solo i riquadri di 1°
+// che non hanno una linea di costa (entroterra) e le fasce dove la costa tocca solo una parte del riquadro: lì restavano i buchi.
+function terraVuoti(ct,xl){ // fasce (in mercatore) del riquadro dove la sua linea di costa non decide tra terra e mare
+ var iv=[],i,j,w,m,b;
+ for(i=0;i<ct.ways.length;i++){
+  w=ct.ways[i];
+  if(!w.box){m=w.m;b=[m[0],m[1],m[0],m[1]];for(j=2;j<m.length;j+=2){if(m[j]<b[0])b[0]=m[j];if(m[j+1]<b[1])b[1]=m[j+1];if(m[j]>b[2])b[2]=m[j];if(m[j+1]>b[3])b[3]=m[j+1];}w.box=b;}
+  if(w.box[0]<=xl&&w.box[2]>xl)return [];
+  iv.push([w.box[1],w.box[3]]);
+ }
+ iv.sort(function(p,q){return p[0]-q[0];});
+ var y=mercY(ct.s+1),fine=mercY(ct.s),out=[];
+ iv.forEach(function(v){if(v[0]>y&&y<fine)out.push([y,Math.min(v[0],fine)]);if(v[1]>y)y=v[1];});
+ if(y<fine)out.push([y,fine]);
+ return out;
+}
+function terraLontana(x,w,h,dett){
+ if(typeof TERRA_SEMPL==='undefined'||!curLL)return;
+ if(!terraSemp)terraSemp=TERRA_SEMPL.map(function(r){
+  var p=new Float64Array(r.length),b=[1,1,0,0];
+  for(var i=0;i<r.length;i+=2){var mx=mercX(r[i]/1000),my=mercY(r[i+1]/1000);p[i]=mx;p[i+1]=my;if(mx<b[0])b[0]=mx;if(my<b[1])b[1]=my;if(mx>b[2])b[2]=mx;if(my>b[3])b[3]=my;}
+  return {p:p,b:b};
+ });
+ var o=map.project(curLL,curZ),zp=256*Math.pow(2,curZ);
+ x.save();
+ if(dett){
+  if(!T){x.restore();return;}
+  var nw=map.unproject(o,curZ),se=map.unproject(o.add([w,h]),curZ);
+  x.beginPath();
+  for(var ti=Math.floor(se.lat-T.lat0);ti<=Math.floor(nw.lat-T.lat0);ti++)
+   for(var tj=Math.floor(nw.lng-T.lon0);tj<=Math.floor(se.lng-T.lon0);tj++){
+    var x0=Math.floor(mercX(T.lon0+tj)*zp-o.x),x1=Math.ceil(mercX(T.lon0+tj+1)*zp-o.x),y0=Math.floor(mercY(T.lat0+ti+1)*zp-o.y),y1=Math.ceil(mercY(T.lat0+ti)*zp-o.y);
+    var ct=coastTiles[ti+'_'+tj];
+    if(!ct){x.rect(x0,y0,x1-x0,y1-y0);continue;} // senza linea di costa, o non ancora letta
+    terraVuoti(ct,(x0+2+o.x)/zp).forEach(function(v){var a=Math.floor(v[0]*zp-o.y)-1,b=Math.ceil(v[1]*zp-o.y)+1;x.rect(x0,a,x1-x0,b-a);});
+   }
+  x.clip();
+ }
+ x.beginPath();
+ terraSemp.forEach(function(g){
+  if(g.b[2]*zp-o.x<0||g.b[0]*zp-o.x>w||g.b[3]*zp-o.y<0||g.b[1]*zp-o.y>h)return;
+  var p=g.p;x.moveTo(p[0]*zp-o.x,p[1]*zp-o.y);
+  for(var i=2;i<p.length;i+=2)x.lineTo(p[i]*zp-o.x,p[i+1]*zp-o.y);
+  x.closePath();
+ });
+ x.fill('evenodd');x.restore();
+}
 function terraDraw(rec){
  var w=parseFloat(cB.style.width)||0,h=parseFloat(cB.style.height)||0,on=w>0&&h>0&&map.getZoom()>=TERRA_Z;
  cT.width=on?cB.width:0;cT.height=on?cB.height:0;cT.style.width=(on?w:0)+'px';cT.style.height=(on?h:0)+'px';
  if(!on)return;
  L.DomUtil.setPosition(cT,L.DomUtil.getPosition(cB));
  var x=cT.getContext('2d');x.setTransform(cB.width/w,0,0,cB.height/h,0,0);x.fillStyle=TERRA;
- rec.forEach(function(r){
+ var dett=map.getZoom()>=TERRA_DETT;
+ terraLontana(x,w,h,dett);
+ if(dett)rec.forEach(function(r){
   for(var k in coastTiles){
    var ct=coastTiles[k];if(ct.ways!==r.ways)continue;
    var x0=Math.floor(mercX(ct.w)*r.zp-r.ox),x1=Math.ceil(mercX(ct.w+1)*r.zp-r.ox),y0=Math.floor(mercY(ct.s+1)*r.zp-r.oy),y1=Math.ceil(mercY(ct.s)*r.zp-r.oy);
