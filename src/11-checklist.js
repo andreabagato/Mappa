@@ -163,7 +163,7 @@ function mnuToggle(){
  var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y,mtop=0;
  try{mtop=mnuB.getBoundingClientRect().bottom-mc.getBoundingClientRect().top+6;}catch(e){}
  if(!(mtop>0))mtop=250;
- mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuB.className=(trkCur?'rec ':'')+'open';
+ mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className=(trkCur?'rec ':'')+'open';
 }
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
