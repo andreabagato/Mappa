@@ -270,7 +270,13 @@ function probe(la,lo){
  });
  return res||{none:true,land:land};
 }
+// se sono aperti il menu o un fumetto, il primo tocco sulla mappa li chiude soltanto. «preclick» arriva prima che il fumetto si chiuda.
+var popOn=false,soloChiudi=false;
+map.on('popupopen',function(){popOn=true;});
+map.on('popupclose',function(){popOn=false;});
+map.on('preclick',function(){soloChiudi=menuOpen||popOn;});
 map.on('click',function(e){
+ if(soloChiudi){soloChiudi=false;return;}
  if(!T||gps.cu)return;var p=probe(e.latlng.lat,e.latlng.lng),txt='Nessun dato qui';
  if(p&&!p.none)txt=p.land===true?'Terraferma':(p.d>0?'Profondità stimata: <b>'+depthFmt(p.d)+'</b><br>cella ~'+Math.round(p.s*104)+' m, riferita a LAT':(p.f>0?'Nessun dato EMODnet qui.<br>Profondità <b>ipotizzata</b> dai punti vicini: circa '+depthFmt(p.f)+' (poco affidabile, zona tratteggiata)':'Terraferma o dato assente'));
  var box=document.createElement('div');box.innerHTML=txt;

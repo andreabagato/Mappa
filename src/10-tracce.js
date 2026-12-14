@@ -129,7 +129,7 @@ function wpEdit(id){
  ]));
 }
 
-map.on('contextmenu',function(e){if(!gps.cu)wpAdd(e.latlng.lat,e.latlng.lng,'map');});
+map.on('contextmenu',function(e){if(menuOpen){mnuClose();return;}if(!gps.cu)wpAdd(e.latlng.lat,e.latlng.lng,'map');});
 natReady(function(){wpLoad();wp.forEach(wpDraw);});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 

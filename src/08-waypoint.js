@@ -77,7 +77,7 @@ function wpDefIconBox(){
 }
 function wpIcon(w){return L.divIcon({className:'wpic',iconSize:[36,36],iconAnchor:[18,18],html:'<div class="wpi">'+wpIconSvg(w.icon,36)+'<span class="wpn">'+escHtml(w.name)+'</span></div>'});}
 function wpUndraw(id){if(wpLayer[id]){map.removeLayer(wpLayer[id]);delete wpLayer[id];}}
-function wpDraw(w){wpUndraw(w.id);if(!wpShow)return;var m=L.marker([w.lat,w.lon],{pane:'wp',icon:wpIcon(w),keyboard:false});m.on('click',function(){wpPopup(w.id);});m.addTo(map);wpLayer[w.id]=m;}
+function wpDraw(w){wpUndraw(w.id);if(!wpShow)return;var m=L.marker([w.lat,w.lon],{pane:'wp',icon:wpIcon(w),keyboard:false});m.on('click',function(){if(menuOpen){mnuClose();return;}wpPopup(w.id);});m.addTo(map);wpLayer[w.id]=m;}
 function wpPopup(id){
  var w=wpGet(id);if(!w)return;
  if(gps.cu){wpToast('Con la mappa ruotata non si toccano i punti: passa a «Nord in alto» dal menu o dalla bussola.');return;}
