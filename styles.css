@@ -63,8 +63,9 @@ div.leaflet-control-zoom a{width:36px!important;height:36px!important;line-heigh
 .mnuw{position:relative}
 #mnub{display:flex;align-items:center;justify-content:center;width:40px;height:40px;color:var(--petrolio);background:var(--bianco);border:2px solid var(--bordo-mappa);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
 #mnub.open{background:var(--azzurro);color:var(--blu)}
-#mnub.rec::after,#mnub.rec.open::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid var(--bianco)}
-#mnud{display:none;margin-top:6px;background:var(--bianco);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
+#qkb{position:relative}
+#qkb.rec::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid var(--bianco)}
+#mnud,#qkd{display:none;margin-top:6px;background:var(--bianco);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
 .mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--testo);font-size:var(--t15);font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
 .mnui.mnus{border-bottom:4px solid #c5d3da}
 .mnui:last-child{border-bottom:0}
@@ -158,3 +159,7 @@ body.pick .leaflet-top.leaflet-left .leaflet-control:not(.leaflet-control-zoom){
 .avvb h2{font-size:var(--t17);margin:0 0 8px;color:var(--blu-scuro)}
 .avvb button{width:100%;min-height:44px}
 @media(max-width:760px){header{padding:6px 12px;font-size:var(--t14);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.qkw{position:relative;z-index:801}
+#qkd{position:absolute;top:100%;left:0}
+.qksw{margin-left:auto;width:52px;height:28px;border-radius:8px;border:1.5px solid #8a97a0;color:#456;display:flex;align-items:center;justify-content:center;font-size:calc(12px*var(--fs));font-weight:800}
+.qksw.on{background:#15803d;border-color:#15803d;color:#fff}
