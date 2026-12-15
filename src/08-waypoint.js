@@ -98,13 +98,17 @@ function wpHere(){
  wpAdd(gps.last.lat,gps.last.lng,'gps',gps.c?gps.c.accuracy:0);
 }
 function wpDelete(id){
+ vibra('lunga');
  wp=wp.filter(function(w){return w.id!==id;});wpUndraw(id);
  if(gps.goto===id){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();}
  wpSave();
 }
 
+// vibrazione di conferma (millisecondi). Non va su iPhone, a schermo spento e con il telefono in silenzioso.
+var VIB={corta:150,due:[150,120,150],tre:[150,120,150,120,150],lunga:700};
+function vibra(k){try{if(navigator.vibrate)navigator.vibrate(VIB[k]);}catch(e){}}
 function wpGo(id){
- var w=wpGet(id);if(!w)return;gps.goto=id;gps.arrived=false;wpCloseP();wpGoUpdate();
+ var w=wpGet(id);if(!w)return;vibra('corta');gps.goto=id;gps.arrived=false;wpCloseP();wpGoUpdate();
  if(gps.last)map.fitBounds([[gps.last.lat,gps.last.lng],[w.lat,w.lon]],{padding:[60,60],maxZoom:16});
  else{map.setView([w.lat,w.lon],Math.max(map.getZoom(),13));wpToast('Per vedere distanza e rotta serve il segnale GPS.');}
  if(gps.c)gpsRender();
@@ -141,7 +145,7 @@ function wpNavRender(){
  var w=gps.goto?wpGet(gps.goto):null,me=gps.last;
  if(!w||!me||!gps.c||gps.watch===null){wpEtaReset();gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
  var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x=' <span data-x="1" class="gpsx">✕</span>',h;
- if(d<25){h='<div class="gpsnn"><b>Arrivato</b> · '+escHtml(w.name)+x+'</div>';if(!gps.arrived){gps.arrived=true;try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
+ if(d<25){h='<div class="gpsnn"><b>Arrivato</b> · '+escHtml(w.name)+x+'</div>';if(!gps.arrived){gps.arrived=true;vibra('tre');}}
  else{
   if(d>60)gps.arrived=false;
   var r=wpEta(w,a,b,d);

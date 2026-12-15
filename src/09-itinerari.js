@@ -131,7 +131,7 @@ function itCloseAsk(){
  bd.appendChild(wpH('p',{text:'Che cosa vuoi fare con questo itinerario?'}));
  add('Salva e chiudi',function(){if(itSave(true))itDiscard();},'',!d.stops.length);
  add('Percorri',function(){itStart(d.stops);},'',!d.stops.length);
- add('Cancella itinerario',function(){itDiscard();wpToast(saved?'Chiuso. Resta salvato in Itinerari.':'Itinerario cancellato.');},'wpd');
+ add('Cancella itinerario',function(){if(!saved)vibra('lunga');itDiscard();wpToast(saved?'Chiuso. Resta salvato in Itinerari.':'Itinerario cancellato.');},'wpd');
  add('Torna alla pianificazione',itPlan,'',false,'#6b7c85');
  if(saved)bd.appendChild(wpH('p',{class:'uex',text:'È già salvato: «Cancella itinerario» lo chiude soltanto, resta in Itinerari.'}));
  if(!d.stops.length)bd.appendChild(wpH('p',{class:'uex',text:'Aggiungi almeno una tappa per salvarlo o percorrerlo.'}));
@@ -257,7 +257,7 @@ function itList(){
   bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:it.name}),
    wpH('small',{text:n+(n===1?' tappa':' tappe')+(r.tot===null||!n?'':' · '+wpFmtDist(r.tot))}),
    wpH('div',{class:'bt'},[clBtn('Apri',function(){itOpen(it);},''),
-    clArm('Elimina',function(){var l=itAll();if(l&&itWrite(l.filter(function(x){return x.id!==it.id;})))itList();})])]));
+    clArm('Elimina',function(){var l=itAll();if(l&&itWrite(l.filter(function(x){return x.id!==it.id;}))){vibra('lunga');itList();}})])]));
  });
 }
 function itStart(stops){
@@ -284,7 +284,7 @@ function itNext(msg){
  while(j<itRun.ids.length&&!wpGet(itRun.ids[j]))j++;
  if(j>=itRun.ids.length)return;
  itRun.i=j;gps.goto=itRun.ids[j];gps.arrived=false;wpGoUpdate();itDraw();
- try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
+ if(msg)vibra('due'); // «Salta» non è un arrivo
  wpToast(escHtml(msg+'Ora verso '+wpGet(gps.goto).name+' (tappa '+(j+1)+' di '+itRun.ids.length+').'),null,8000);
 }
 function itBadge(){

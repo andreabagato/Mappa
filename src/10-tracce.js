@@ -23,7 +23,7 @@ function natSaveShare(n,text){
 }
 function natCanSave(){return !!natPlugin('Filesystem');}
 // «Salva sul telefono»: scrive il file nella cartella pubblica Documenti/Isobate (Android 11+: l'app può creare i propri file lì, senza permessi)
-function natSaveDevice(n,text){
+function natSaveDevice(n,text){vibra('corta');
  var fs=natPlugin('Filesystem');
  if(!fs||typeof fs.writeFile!=='function'){wpToast('Salvataggio nel telefono non disponibile in questa versione.');return false;}
  function ok(){wpToast('Salvato nel telefono: Documenti/Isobate/'+escHtml(n));}
@@ -32,6 +32,7 @@ function natSaveDevice(n,text){
  return true;
 }
 function saveBlobFile(n,text,toastMsg){
+ vibra('corta');
  if(natSaveShare(n,text))return;
  var b=new Blob([text],{type:'application/gpx+xml'}),u=URL.createObjectURL(b),a=document.createElement('a');
  a.href=u;a.download=n;document.body.appendChild(a);a.click();
@@ -48,6 +49,7 @@ function wpSaveDev(){
  var d=new Date();natSaveDevice('mappa-isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpShare(){
+ vibra('corta');
  try{var f=new File([wpGpx()],'mappa-isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Mappa isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(e){if(!e||e.name!=='AbortError')wpDownload();});}catch(e){wpDownload();}
 }
 function wpCanShare(){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'x.gpx',{type:'application/gpx+xml'})]}));}catch(e){return false;}}
@@ -78,7 +80,7 @@ function wpList(){
   r.onload=function(){try{
    var l=wpParseAny(r.result);
    if(!l.length){wpToast('Nel file non trovo nessun punto (formati accettati: GPX).');return;}
-   var x=wpImport(l);wpList();
+   var x=wpImport(l);wpList();vibra('corta');
    wpToast('Importati '+x.add+' punti'+(x.skip?', '+x.skip+' già presenti':'')+(x.cap?', '+x.cap+' oltre il limite di 2000':'')+'.');
   }catch(e){wpToast('Non riesco a leggere questo file.');}};
   r.onerror=function(){wpToast('Non riesco ad aprire il file.');};
@@ -255,7 +257,7 @@ function trkStop(){
  wpToast('Traccia salvata · '+escHtml(trkSummary(t))+(room?'':' · non visibile: massimo '+TRK_MAXVIS+' tracce visibili insieme'));if(gps.c)gpsRender();
 }
 function trkGet(id){return trks.filter(function(t){return t.id===id;})[0];}
-function trkDelete(id){trks=trks.filter(function(t){return t.id!==id;});trkShowIds=trkShowIds.filter(function(x){return x!==id;});trkUndraw(id);trkSave();}
+function trkDelete(id){vibra('lunga');trks=trks.filter(function(t){return t.id!==id;});trkShowIds=trkShowIds.filter(function(x){return x!==id;});trkUndraw(id);trkSave();}
 
 function trkGpxHead(){return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mappa isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';}
 function trkGpxTrk(t){
@@ -303,6 +305,7 @@ function trkDownloadAll(){
  var d=new Date();saveBlobFile('mappa-isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
 }
 function trkShare(t){
+ vibra('corta');
  try{var f=new File([trkGpx(t)],trkFileName(t),{type:'application/gpx+xml'});navigator.share({files:[f],title:t.name}).catch(function(e){if(!e||e.name!=='AbortError')trkDownload(t);});}catch(e){trkDownload(t);}
 }
 function trkSwatch(hex){return '<svg width="30" height="30" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="'+hex+'" stroke="#ffffff" stroke-width="2"/><circle cx="15" cy="15" r="13.6" fill="none" stroke="#7a8a93" stroke-width="1"/></svg>';}
@@ -331,7 +334,7 @@ function trkList(){
   var f=inp.files&&inp.files[0];if(!f)return;
   if(f.size>30e6){wpToast('File troppo grande.');return;}
   var r=new FileReader();
-  r.onload=function(){try{var l=trkParseGpx(String(r.result));if(!l.length){wpToast('Nel file non trovo tracce (formato accettato: GPX).');return;}var x=trkImport(l);trkList();wpToast('Importate '+x.add+' tracce'+(x.skip?', '+x.skip+' già presenti':'')+'.');}catch(e){wpToast('Non riesco a leggere questo file.');}};
+  r.onload=function(){try{var l=trkParseGpx(String(r.result));if(!l.length){wpToast('Nel file non trovo tracce (formato accettato: GPX).');return;}var x=trkImport(l);trkList();vibra('corta');wpToast('Importate '+x.add+' tracce'+(x.skip?', '+x.skip+' già presenti':'')+'.');}catch(e){wpToast('Non riesco a leggere questo file.');}};
   r.onerror=function(){wpToast('Non riesco ad aprire il file.');};
   r.readAsText(f);inp.value='';
  });
