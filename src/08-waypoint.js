@@ -95,6 +95,7 @@ function wpAdd(lat,lon,src,acc){
 }
 function wpHere(){
  if(gps.watch===null||!gps.last){wpToast(gps.watch===null?'Il GPS non è attivo: concedi il permesso di posizione e tocca la freccia. Oppure tocca la mappa e scegli «Nuovo waypoint qui».':'Aspetto il segnale GPS: non ho ancora la tua posizione. Oppure tocca la mappa e scegli «Nuovo waypoint qui».');return;}
+ vibra('corta');
  wpAdd(gps.last.lat,gps.last.lng,'gps',gps.c?gps.c.accuracy:0);
 }
 function wpDelete(id){

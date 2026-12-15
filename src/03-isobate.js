@@ -316,7 +316,7 @@ map.createPane('gpsm').style.zIndex=670;
 var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().appendChild(gpsInfo);
 L.DomEvent.disableClickPropagation(gpsInfo);
 var gpsXClick=function(ev){
- var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
+ var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){if(ev.stopPropagation)ev.stopPropagation();gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
 
 };
 L.DomEvent.on(gpsInfo,'click',gpsXClick);

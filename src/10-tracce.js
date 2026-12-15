@@ -131,7 +131,7 @@ function wpEdit(id){
  ]));
 }
 
-map.on('contextmenu',function(e){if(menuOpen){mnuClose();return;}if(!gps.cu)wpAdd(e.latlng.lat,e.latlng.lng,'map');});
+map.on('contextmenu',function(e){if(menuOpen)mnuClose();}); // la pressione lunga non crea più waypoint: col menu aperto lo chiude soltanto
 natReady(function(){wpLoad();wp.forEach(wpDraw);});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 
