@@ -156,14 +156,14 @@ var MNU_SVG={
  dev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7L3 12L8 17M16 7L21 12L16 17M14 5L10 19"/></svg>',
  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11V17"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>'
 };
-function mnuClose(){menuOpen=false;if(mnuD)mnuD.style.display='none';if(mnuB)mnuB.className=trkCur?'rec':'';}
+function mnuClose(){menuOpen=false;qkOpen=false;if(mnuD)mnuD.style.display='none';if(qkD)qkD.style.display='none';if(mnuB)mnuB.className='';quickMark();}
 function mnuToggle(){
- if(menuOpen){mnuClose();return;}
+ var era=menuOpen&&!qkOpen;mnuClose();if(era)return;
  menuOpen=true;
  var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y,mtop=0;
  try{mtop=mnuB.getBoundingClientRect().bottom-mc.getBoundingClientRect().top+6;}catch(e){}
  if(!(mtop>0))mtop=250;
- mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className=(trkCur?'rec ':'')+'open';
+ mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className='open';
 }
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
@@ -178,7 +178,6 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  }
  // voci in ordine d’uso; «mnus» disegna la riga più spessa alla fine di un gruppo
  function fine(a){a.className+=' mnus';}
- trkBtn=item('Registra traccia',MNU_SVG.rec,function(){if(trkCur)trkStop();else trkStart();});
  item('Waypoint',MNU_SVG.list,wpList);
  item('Itinerari',MNU_SVG.route,itList);
  fine(item('Tracce',MNU_SVG.track,trkList));
@@ -203,7 +202,31 @@ function mapBtn(id,title,svg,fn,ref){
  }});
 }
 var WpBtnCtl=mapBtn('wpnew','Nuovo waypoint','<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 22V3"/><path d="M5 4H16L13 8L16 12H5" fill="currentColor"/><path d="M17 17v6M14 20h6"/></svg>',wpHere);
-var QuickCtl=mapBtn('qkb','Strumenti rapidi','<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>',quickPanel,function(a){qkBtn=a;quickMark();});
+// menu rapido: riquadro piccolo sotto il fulmine; i tasti ON/OFF lo lasciano aperto. «menuOpen» vale per entrambi i menu.
+var qkD=null,qkCl=null;
+function qkToggle(){
+ var era=qkOpen;mnuClose();if(era)return;
+ menuOpen=true;qkOpen=true;qkCl.textContent='Checklist ('+CL.length+')';qkD.style.display='block';quickMark();
+}
+var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
+ var w=L.DomUtil.create('div','qkw'),bar=L.DomUtil.create('div','leaflet-bar',w);
+ qkBtn=wpH('a',{href:'#',id:'qkb',title:'Strumenti rapidi','aria-label':'Strumenti rapidi',role:'button'});
+ qkBtn.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>';
+ qkD=wpH('div',{id:'qkd'});
+ function riga(label,svg,fn,id){
+  var a=wpH('a',{href:'#',class:'mnui',role:'button'}),lab=wpH('span',{text:label});
+  a.innerHTML=svg;a.appendChild(lab);
+  if(id){qkSw[id]=wpH('b',{class:'qksw'});a.appendChild(qkSw[id]);}
+  a.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();fn();});
+  qkD.appendChild(a);return lab;
+ }
+ riga('Registra traccia',MNU_SVG.rec,function(){if(trkCur)trkStop();else trkStart();},'rec');
+ QUICK_TOOLS.forEach(function(q){riga(q[1],MNU_SVG.band,function(){quickSet(q[0],!quickTools[q[0]]);},q[0]);});
+ qkCl=riga('Checklist',MNU_SVG.check,function(){mnuClose();clList();});
+ qkBtn.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();qkToggle();});
+ bar.appendChild(qkBtn);w.appendChild(qkD);quickMark();
+ L.DomEvent.disableClickPropagation(w);return w;
+}});
 map.addControl(new WpBtnCtl());
 map.addControl(new QuickCtl());
 map.addControl(new MenuCtl());

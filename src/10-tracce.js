@@ -135,7 +135,7 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().
 
 var trkB=[];
 var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=3;
-var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},trkBtn=null,menuOpen=false,mnuB=null,mnuD=null;
+var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},menuOpen=false,mnuB=null,mnuD=null;
 var trkLastT=0,TRK_GAP_MS=10000,trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
 function trkUsage(){var n=0;['isobate_tracks','isobate_trk_cur','isobate_wp','isobate_trkshow'].forEach(function(k){var v=lsGet(k);if(v)n+=k.length+v.length;});return n;}
 function trkFmtSize(b){return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
@@ -182,7 +182,7 @@ function trkText(){
  var s=trkStats(trkCur);
  return '<div class="gpsr">● REC '+wpFmtDist(s.dist)+' · '+trkFmtDur((Date.now()-trkCur.t0)/1000)+((trkWarnP||trkWarnM||trkSaveFail)?' ⚠':'')+'</div>';
 }
-function trkUI(){if(trkBtn){trkBtn.className='mnui'+(trkCur?' rec':'');if(trkBtn._lab)trkBtn._lab.textContent=trkCur?'Ferma registrazione':'Registra traccia';}if(mnuB&&!menuOpen)mnuB.className=trkCur?'rec':'';}
+function trkUI(){quickMark();}
 function trkLL(t){return t.pts.map(function(p){return [p[0],p[1]];});}
 function trkVisCount(){return trkShowIds.filter(function(id){return !!trkGet(id);}).length;}
 var TRK_COLORS=[['#000000','Nero'],['#ffffff','Bianco'],['#2b7fff','Blu'],['#ff2a2a','Rosso'],['#ffe600','Giallo'],['#ff8a00','Arancione'],['#7dff00','Verde lime'],['#ff2fb3','Magenta'],['#00e5ff','Ciano'],['#9333ea','Viola']];

@@ -114,19 +114,15 @@ function settingsPanel(){
 
 // --- Strumenti rapidi: funzioni operative ON/OFF. Per aggiungerne una: una riga in QUICK_TOOLS e leggere quickTools.<id> dove serve ---
 var QUICK_TOOLS=[['depthBand','Fascia personalizzata']];
-var quickTools={depthBand:false},qkBtn=null;
+var quickTools={depthBand:false},qkBtn=null,qkOpen=false,qkSw={};
 try{var qj=JSON.parse(lsGet('isobate_quick')||'null');if(qj)QUICK_TOOLS.forEach(function(q){if(typeof qj[q[0]]==='boolean')quickTools[q[0]]=qj[q[0]];});}catch(e){}
-function quickMark(){if(qkBtn)qkBtn.className=QUICK_TOOLS.some(function(q){return quickTools[q[0]];})?'on':'';}
+function quickMark(){
+ if(!qkBtn)return;
+ var c=[];if(qkOpen||QUICK_TOOLS.some(function(q){return quickTools[q[0]];}))c.push('on');if(trkCur)c.push('rec');qkBtn.className=c.join(' ');
+ for(var id in qkSw){var on=id==='rec'?!!trkCur:!!quickTools[id];qkSw[id].textContent=on?'ON':'OFF';qkSw[id].className='qksw'+(on?' on':'');}
+}
 function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringify(quickTools));quickMark();render();}
 function quickCheck(id,text){var cb=wpH('input',{type:'checkbox'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
-function quickPanel(){
- var bd=wpFrame('Strumenti rapidi'),sec=wpH('div',{class:'usec'});
- var cs=wpH('div',{class:'usec'}),cb0=wpH('button',{text:'Checklist ('+CL.length+')',on:{click:function(){clList();}}});cb0.setAttribute('style','margin-top:0;width:100%;text-align:left');
- cs.appendChild(cb0);bd.appendChild(cs);
- QUICK_TOOLS.forEach(function(q){sec.appendChild(quickCheck(q[0],q[1]));});
- bd.appendChild(sec);
-}
-
 // --- Fascia personalizzata: evidenzia le zone tra due profondità (stesse soglie delle isobate, da 5 a 5000 m) ---
 var BAND_LV=allLevels(5000).filter(function(v){return v>=5&&v<=5000;});
 var depthBand={min:10,max:50};
