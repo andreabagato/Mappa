@@ -1,5 +1,5 @@
 // --- Posizione in background: solo dentro l'APK Capacitor con il plugin BackgroundGeolocation; nel browser/PWA non cambia nulla ---
-var GPS_NAT='nativo',gpsNatN=0,gpsNatP=null;
+var GPS_NAT='nativo',gpsNatN=0,gpsNatP=null,gpsNatRec=false,gpsNatQuiet=false;
 function gpsNatPlug(){
  try{
   var C=window.Capacitor;
@@ -29,6 +29,14 @@ function gpsNatStop(){
  var pl=gpsNatP;gpsNatP=null;
  try{if(pl){var r=pl.stop();if(r&&typeof r.then==='function')r.then(null,function(){});}}catch(e){}
 }
+// Il plugin non permette di cambiare il testo della notifica mentre gira (un secondo start risponde «già avviato»):
+// si ferma il servizio e lo si riavvia col testo giusto, pochi decimi di secondo senza letture. Se un riavvio è già in corso, il testo giusto si legge al momento di ripartire.
+function gpsNatNotifica(){
+ if(gpsNatQuiet||gps.watch!==GPS_NAT||!gpsNatP)return;
+ var pl=gpsNatP,id=++gpsNatN;gpsNatP=null;
+ function riparti(){if(id!==gpsNatN||gps.watch!==GPS_NAT)return;gpsNatStart(pl);}
+ try{var r=pl.stop();if(r&&typeof r.then==='function')r.then(riparti,riparti);else riparti();}catch(e){riparti();}
+}
 function gpsWebWatch(){return navigator.geolocation.watchPosition(gpsOk,gpsErr,{enableHighAccuracy:true,maximumAge:2000,timeout:20000});}
 function gpsNatFall(id){
  if(id!==gpsNatN||gps.watch!==GPS_NAT)return;
@@ -40,7 +48,7 @@ function gpsNatStart(pl){
  var id=++gpsNatN;
  gps.watch=GPS_NAT;gpsNatP=pl;
  try{
-  var pr=pl.start({backgroundTitle:'Mappa isobate',backgroundMessage:'Registrazione della posizione in corso',requestPermissions:true,stale:false,distanceFilter:0},function(loc,err){
+  var pr=pl.start({backgroundTitle:'Mappa isobate',backgroundMessage:gpsNatRec?'Registrazione della posizione in corso':'In funzione',requestPermissions:true,stale:false,distanceFilter:0},function(loc,err){
    if(id!==gpsNatN||gps.watch!==GPS_NAT)return;
    if(err){gpsNatErr(err);return;}
    var c=gpsNatConv(loc);
@@ -56,7 +64,7 @@ function gpsStart(){
  gpsLock();gpsUI();
 }
 function gpsStop(){
- trkStop();
+ gpsNatQuiet=true;trkStop();gpsNatQuiet=false;
  if(gps.watch!==null){if(gps.watch===GPS_NAT)gpsNatStop();else navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
  ['dot','acc','arrow','shaft','shaftH','gline'].forEach(function(k){if(gps[k]){map.removeLayer(gps[k]);gps[k]=null;}});
  gps.h=null;gps.lastH=null;bowClear();

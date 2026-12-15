@@ -203,7 +203,8 @@ function trkDraw(t){
 }
 function trkStart(silent){
  if(trkCur)return;
- if(gps.watch===null)gpsStart();
+ var gnew=gps.watch===null;gpsNatRec=true;
+ if(gnew)gpsStart();
  var now=Date.now(),d=new Date(now);
  trkWarnP=trkWarnM=trkWarnM2=trkSaveFail=false;
  trkCur={id:now.toString(36)+Math.random().toString(36).slice(2,6),name:'Traccia '+d.toLocaleDateString('it-IT')+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()),t0:now,pts:[]};
@@ -214,6 +215,7 @@ function trkStart(silent){
  if(gps.c){trkPoint(gps.c,gps.t);gpsRender();}
  if(!silent)wpToast(gpsNatPlug()?'Registrazione avviata.':'Registrazione avviata. Tieni l’app aperta e lo schermo acceso: a schermo spento il telefono non registra.');
  trkCheckMem();
+ if(!gnew)gpsNatNotifica();
 }
 function trkRoll(){
  var t=trkCur;if(!t.part){t.part=1;t.base=t.name;t.name=t.base+' (parte 1)';}
@@ -241,7 +243,7 @@ function trkPoint(c,ts){
 }
 function trkStop(){
  if(!trkCur)return;
- var t=trkCur;trkCur=null;
+ var t=trkCur;trkCur=null;gpsNatRec=false;gpsNatNotifica();
  if(trkB.length&&t.pts.length&&t.pts.length<TRK_MAX){
   var r=trkB[trkB.length-1],la=+r[0].toFixed(5),lo=+r[1].toFixed(5),q=t.pts[t.pts.length-1],c=gps.c;
   if(wpDist({lat:q[0],lng:q[1]},{lat:la,lng:lo})>=3)t.pts.push([la,lo,Math.max(q[2],Math.round((trkLastT-t.t0)/1000)),(c&&typeof c.speed==='number'&&isFinite(c.speed)&&c.speed>=0)?+c.speed.toFixed(1):null]);
