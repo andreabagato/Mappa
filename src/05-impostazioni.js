@@ -51,7 +51,7 @@ function chipRow(items,cur,pick,cls,label){
  items.forEach(function(o){
   var b=wpH('button',{type:'button',class:String(o[0])===String(cur)?'sel':''});
   if(o[2])b.innerHTML=o[2];else b.textContent=o[1];
-  b.addEventListener('click',function(){mark(o[0]);pick(o[0]);});
+  b.addEventListener('click',function(){mark(o[0]);vibra('media');pick(o[0]);});
   btns[String(o[0])]=b;seg.appendChild(b);
  });
  seg.mark=mark;return seg;
@@ -122,7 +122,7 @@ function quickMark(){
  for(var id in qkSw){var on=id==='rec'?!!trkCur:!!quickTools[id];qkSw[id].textContent=on?'ON':'OFF';qkSw[id].className='qksw'+(on?' on':'');}
 }
 function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringify(quickTools));quickMark();render();}
-function quickCheck(id,text){var cb=wpH('input',{type:'checkbox'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
+function quickCheck(id,text){var cb=wpH('input',{type:'checkbox'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){vibra('media');quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
 // --- Fascia personalizzata: evidenzia le zone tra due profondità (stesse soglie delle isobate, da 5 a 5000 m) ---
 var BAND_LV=allLevels(5000).filter(function(v){return v>=5&&v<=5000;});
 var depthBand={min:10,max:50};

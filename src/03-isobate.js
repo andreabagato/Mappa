@@ -278,10 +278,10 @@ map.on('preclick',function(){soloChiudi=menuOpen||popOn;});
 map.on('click',function(e){
  if(soloChiudi){soloChiudi=false;return;}
  if(!T||gps.cu)return;var p=probe(e.latlng.lat,e.latlng.lng),txt='Nessun dato qui';
- if(p&&!p.none)txt=p.land===true?'Terraferma':(p.d>0?'Profondità stimata: <b>'+depthFmt(p.d)+'</b><br>cella ~'+Math.round(p.s*104)+' m, riferita a LAT':(p.f>0?'Nessun dato EMODnet qui.<br>Profondità <b>ipotizzata</b> dai punti vicini: circa '+depthFmt(p.f)+' (poco affidabile, zona tratteggiata)':'Terraferma o dato assente'));
+ if(p&&!p.none)txt=p.land===true?'Terraferma':(p.d>0?'Profondità stimata: <b>'+depthFmt(p.d)+'</b><br>riferita a LAT':(p.f>0?'Nessun dato EMODnet qui.<br>Profondità <b>ipotizzata</b> dai punti vicini: circa '+depthFmt(p.f)+' (poco affidabile, zona tratteggiata)':'Terraferma o dato assente'));
  var box=document.createElement('div');box.innerHTML=txt;
  var bt=document.createElement('button');bt.textContent='📍 Nuovo waypoint qui';bt.style.cssText='display:block;margin-top:8px;padding:6px 12px;font-size:calc(13px*var(--fs))';
- bt.addEventListener('click',function(){map.closePopup();wpAdd(e.latlng.lat,e.latlng.lng,'map');});
+ bt.addEventListener('click',function(){map.closePopup();vibra('corta');wpAdd(e.latlng.lat,e.latlng.lng,'map');});
  box.appendChild(bt);L.popup().setLatLng(e.latlng).setContent(box).openOn(map);
 });
 
@@ -307,6 +307,7 @@ map.getContainer().addEventListener('pointerdown',xhWake,{passive:true});
 xhWake();schedXh();
 document.getElementById('lbl').onchange=function(){lsSet('iso_lbl',this.checked?'1':'0');render();};
 if(lsGet('iso_lbl')==='0')document.getElementById('lbl').checked=false;
+['bands','lines','lbl'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('change',function(){vibra('media');});});
 document.getElementById('redraw').onclick=function(){for(var k in store)store[k].geom=null;render();};
 document.getElementById('bands').onchange=document.getElementById('lines').onchange=document.getElementById('dbg').onchange=render;
 
@@ -316,7 +317,8 @@ map.createPane('gpsm').style.zIndex=670;
 var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().appendChild(gpsInfo);
 L.DomEvent.disableClickPropagation(gpsInfo);
 var gpsXClick=function(ev){
- var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){if(ev.stopPropagation)ev.stopPropagation();gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
+ if(ev&&ev.stopPropagation)ev.stopPropagation(); // ogni tocco sul riquadro si ferma qui: il riquadro si ridisegna e la mappa non lo riconoscerebbe più
+ var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
 
 };
 L.DomEvent.on(gpsInfo,'click',gpsXClick);

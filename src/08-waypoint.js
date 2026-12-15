@@ -60,7 +60,7 @@ function wpIconGrid(cur,onPick){
  WP_ICONS.forEach(function(ic){
   var b=wpH('button',{class:'wpib'+(ic[0]===cur?' sel':''),type:'button','aria-label':ic[1]});
   b.innerHTML=wpIconSvg(ic[0],34)+'<span>'+ic[1]+'</span>';
-  b.addEventListener('click',function(){for(var k in btns)btns[k].className='wpib';b.className='wpib sel';onPick(ic[0]);});
+  b.addEventListener('click',function(){for(var k in btns)btns[k].className='wpib';b.className='wpib sel';vibra('media');onPick(ic[0]);});
   btns[ic[0]]=b;g.appendChild(b);
  });
  return g;
@@ -106,7 +106,7 @@ function wpDelete(id){
 }
 
 // vibrazione di conferma (millisecondi). Non va su iPhone, a schermo spento e con il telefono in silenzioso.
-var VIB={corta:150,due:[150,120,150],tre:[150,120,150,120,150],lunga:700};
+var VIB={corta:150,media:300,due:[150,120,150],tre:[150,120,150,120,150],lunga:700,avviso:[300,150,300]};
 function vibra(k){try{if(navigator.vibrate)navigator.vibrate(VIB[k]);}catch(e){}}
 function wpGo(id){
  var w=wpGet(id);if(!w)return;vibra('corta');gps.goto=id;gps.arrived=false;wpCloseP();wpGoUpdate();

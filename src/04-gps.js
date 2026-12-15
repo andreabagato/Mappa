@@ -64,6 +64,19 @@ function gpsStop(){
  if(gps.lock){gps.lock.release().catch(function(){});gps.lock=null;}
  gpsMsg('');gpsUI();
 }
+// Segnale GPS: se per più di 10 s non arrivano posizioni nuove vibra una sola volta (due impulsi medi); quando tornano, 1 corta.
+// Si guarda solo l’arrivo delle letture, non l’orologio; a schermo spento o app in secondo piano non si controlla.
+var GPS_SEG_MS=10000,gpsSg={c:null,rx:0,tick:0,lost:false};
+function gpsSegnale(){
+ var n=Date.now();
+ if(gps.watch===null||!gps.c){gpsSg.c=null;gpsSg.lost=false;gpsSg.tick=n;return;}
+ if(gpsSg.c!==gps.c){gpsSg.c=gps.c;gpsSg.rx=n;}
+ if(n-gpsSg.tick>3000&&!gpsSg.lost)gpsSg.rx=n;
+ gpsSg.tick=n;
+ if(document.visibilityState==='hidden')return;
+ if(!gpsSg.lost&&n-gpsSg.rx>GPS_SEG_MS){gpsSg.lost=true;vibra('avviso');}
+ else if(gpsSg.lost&&n-gpsSg.rx<=GPS_SEG_MS){gpsSg.lost=false;vibra('corta');}
+}
 function gpsRecenter(){
  if(!navigator.geolocation){gpsMsg('Posizione non disponibile su questo browser.');return;}
  if(gps.watch===null){gpsStart();return;}
@@ -128,7 +141,7 @@ function stGrid(items,cur,cols,cell,onPick){
  items.forEach(function(it){
   var b=wpH('button',{class:'wpib'+(it[0]===cur?' sel':''),type:'button','aria-label':it[1]});
   b.innerHTML=cell(it)+'<span>'+it[1]+'</span>';
-  b.addEventListener('click',function(){for(var k in btns)btns[k].className='wpib';b.className='wpib sel';onPick(it[0]);});
+  b.addEventListener('click',function(){for(var k in btns)btns[k].className='wpib';b.className='wpib sel';vibra('media');onPick(it[0]);});
   btns[it[0]]=b;g.appendChild(b);
  });
  return g;
@@ -149,7 +162,7 @@ function lnPrev(l){
  return '<svg width="100%" height="34" viewBox="0 0 120 34" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="34" fill="#0a2250"/><rect x="60" width="60" height="34" fill="#d9d2b8"/><line x1="6" y1="17" x2="114" y2="17" stroke="'+l[4]+'" stroke-width="'+l[5]+'" stroke-opacity=".6"'+d+'/><line x1="6" y1="17" x2="114" y2="17" stroke="'+l[2]+'" stroke-width="'+l[3]+'"'+d+'/></svg>';
 }
 function lnPanelBase(bd,c){
- bd.appendChild(wpH('button',{text:c.name+': '+(c.on?'ON':'OFF'),style:'width:100%;margin:0 0 12px;font-size:calc(16px*var(--fs));background:'+(c.on?'#16a34a':'#6b7c85'),on:{click:c.toggle}}));
+ bd.appendChild(wpH('button',{text:c.name+': '+(c.on?'ON':'OFF'),style:'width:100%;margin:0 0 12px;font-size:calc(16px*var(--fs));background:'+(c.on?'#16a34a':'#6b7c85'),on:{click:function(){vibra('media');c.toggle();}}}));
  bd.appendChild(wpH('div',{style:'margin:6px 0 2px;font-weight:700;font-size:calc(14px*var(--fs))',text:c.thrTitle}));
  bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:c.thrNote}));
  bd.appendChild(stGrid(c.thr,c.thrCur,3,function(){return '';},c.thrPick));

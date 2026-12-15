@@ -80,7 +80,7 @@ function clRename(id,from){
  function back(){if(from==='list')clList(true);else clOpen(id,true);}
  var bd=wpFrame('Rinomina checklist'),f=clInput(c.name,CL_MAXN);
  bd.appendChild(wpH('label',{style:'display:block'},['Nome',f.input,f.cnt]));
- bd.appendChild(wpH('div',null,[clBtn('Salva',function(){var n=(f.input.value||'').trim().slice(0,CL_MAXN);if(n){c.name=n;clSave();}back();}),clBtn('Annulla',back,'',false,CL_GREY)]));
+ bd.appendChild(wpH('div',null,[clBtn('Salva',function(){var n=(f.input.value||'').trim().slice(0,CL_MAXN);if(n){vibra('corta');c.name=n;clSave();}back();}),clBtn('Annulla',back,'',false,CL_GREY)]));
 }
 function clDuplicate(id){
  var i=CL.map(function(c){return c.id;}).indexOf(id),c=CL[i];if(!c)return;
@@ -105,13 +105,13 @@ function clOpen(id,edit,editId,focusAdd){
  c.items.forEach(function(it,i){
   if(!edit){
    var cb=wpH('input',{type:'checkbox',checked:it.d}),line=wpH('div',{class:'clr'+(it.d?' d':'')},[wpH('label',null,[cb,wpH('span',{text:it.t})])]);
-   cb.addEventListener('change',function(){it.d=!!cb.checked;line.className='clr'+(it.d?' d':'');clSave();upd();});
+   cb.addEventListener('change',function(){vibra('corta');it.d=!!cb.checked;line.className='clr'+(it.d?' d':'');clSave();upd();});
    bd.appendChild(line);return;
   }
   if(it.id===editId){
    var f=clInput(it.t,CL_MAXT);
    bd.appendChild(wpH('div',{class:'wprow'},[f.input,f.cnt,wpH('div',{class:'bt'},[
-    clBtn('Salva',function(){var t=(f.input.value||'').trim().slice(0,CL_MAXT);if(t){it.t=t;clSave();}clOpen(id,true);}),
+    clBtn('Salva',function(){var t=(f.input.value||'').trim().slice(0,CL_MAXT);if(t){vibra('corta');it.t=t;clSave();}clOpen(id,true);}),
     clBtn('Annulla',function(){clOpen(id,true);},'',false,CL_GREY)])]));
    return;
   }
@@ -237,6 +237,7 @@ if(trkRecovered)wpToast('La registrazione in corso alla chiusura dell’app è s
 });
 
 if(navigator.geolocation)gpsStart();
+setInterval(gpsSegnale,1000); // controllo del segnale GPS (vibrazione dopo 10 s senza letture)
 if(lsGet('isobate_orient')==='course')setOrient('course',true);
 if(gps.bowOn)bowStart();
 if(lsGet('isobate_avviso')!=='1')avvShow();

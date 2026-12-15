@@ -94,7 +94,7 @@ function wpList(){
  var last=+lsGet('isobate_lastexp')||0;
  bd.appendChild(wpH('small',{style:'display:block;margin:6px 0;color:'+((wp.length&&!last)?'#b45309':'#456'),text:last?'Ultimo file salvato: '+wpFmtDate(last):(wp.length?'Non hai ancora salvato un file: i punti stanno solo in questo telefono. Esporta ogni tanto.':'I punti restano solo in questo telefono: esporta ogni tanto per averne una copia.')}));
  bd.appendChild(wpDefIconBox());
- bd.appendChild(wpH('label',null,[wpH('input',{type:'checkbox',checked:wpShow,on:{change:function(e){wpShow=!!e.target.checked;lsSet('isobate_wpshow',wpShow?'1':'0');wp.forEach(wpDraw);}}}),' Mostra i punti sulla mappa']));
+ bd.appendChild(wpH('label',null,[wpH('input',{type:'checkbox',checked:wpShow,on:{change:function(e){vibra('media');wpShow=!!e.target.checked;lsSet('isobate_wpshow',wpShow?'1':'0');wp.forEach(wpDraw);}}}),' Mostra i punti sulla mappa']));
  if(!wp.length){bd.appendChild(wpH('p',{text:'Nessun punto salvato. Con il GPS acceso usa il pulsante con la bandierina e il + (Nuovo waypoint), oppure tocca la mappa e scegli «Nuovo waypoint qui» (o tieni premuto sulla mappa).'}));return;}
  var rows=wp.map(function(w){return {w:w,d:me?wpDist(me,{lat:w.lat,lng:w.lon}):null};});
  rows.sort(function(a,b){return me?a.d-b.d:(b.w.t||0)-(a.w.t||0);});
@@ -126,7 +126,7 @@ function wpEdit(id){
  var del=wpH('button',{text:'Elimina',class:'wpd',style:'margin-left:6px'}),armed=false;
  del.addEventListener('click',function(){if(!armed){armed=true;del.textContent='Tocca ancora per eliminare';return;}wpDelete(id);wpCloseP();});
  bd.appendChild(wpH('div',null,[
-  wpH('button',{text:'Salva',on:{click:function(){w.name=(nm.value||'').trim().slice(0,80)||wpNextName();w.note=(nt.value||'').trim().slice(0,500);w.icon=icon;w.moon=mn;wpSave();wpDraw(w);if(gps.c)gpsRender();wpCloseP();}}}),
+  wpH('button',{text:'Salva',on:{click:function(){vibra('corta');w.name=(nm.value||'').trim().slice(0,80)||wpNextName();w.note=(nt.value||'').trim().slice(0,500);w.icon=icon;w.moon=mn;wpSave();wpDraw(w);if(gps.c)gpsRender();wpCloseP();}}}),
   del,wpH('button',{text:'Annulla',style:'margin-left:6px;background:#6b7c85',on:{click:function(){wpCloseP();}}})
  ]));
 }
@@ -328,7 +328,7 @@ function trkList(){
  var bd=wpFrame('Tracce ('+trks.length+')'),u=trkUsage(),pc=natFiles?0:Math.min(100,Math.round(u/TRK_LIM*100));
  bd.appendChild(wpH('div',{class:'trkbar'},[wpH('div',{class:'trkfill'+(pc>=95?' r':(pc>=80?' o':'')),style:'width:'+pc+'%'})]));
  bd.appendChild(wpH('small',{style:'display:block;margin:4px 0 8px;color:'+(pc>=80?'#b45309':'#456'),text:natFiles?'Spazio usato: '+trkFmtSize(u):'Spazio usato: '+trkFmtSize(u)+' di circa '+trkFmtSize(TRK_LIM)+' ('+pc+'%)'+(pc>=80?' – esporta e cancella le tracce vecchie':'')}));
- if(trkCur){bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:'● In registrazione'}),wpH('small',{text:trkSummary(trkCur)+' · '+trkCur.pts.length+' punti'}),wpH('div',{class:'bt'},[wpH('button',{text:'Ferma e salva',on:{click:function(){trkStop();trkList();}}})])]));}
+ if(trkCur){bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:'● In registrazione'}),wpH('small',{text:trkSummary(trkCur)+' · '+trkCur.pts.length+' punti'}),wpH('div',{class:'bt'},[wpH('button',{text:'Ferma e salva',on:{click:function(){vibra('corta');trkStop();trkList();}}})])]));}
  var inp=wpH('input',{type:'file',style:'display:none'});
  inp.addEventListener('change',function(){
   var f=inp.files&&inp.files[0];if(!f)return;
@@ -384,7 +384,7 @@ function trkEdit(id){
  var del=wpH('button',{text:'Elimina',class:'wpd',style:'margin-left:6px'}),armed=false;
  del.addEventListener('click',function(){if(!armed){armed=true;del.textContent='Tocca ancora per eliminare';return;}trkDelete(id);trkList();});
  bd.appendChild(wpH('div',null,[
-  wpH('button',{text:'Salva',on:{click:function(){t.name=(nm.value||'').trim().slice(0,80)||t.name;trkSave();trkList();}}}),
+  wpH('button',{text:'Salva',on:{click:function(){vibra('corta');t.name=(nm.value||'').trim().slice(0,80)||t.name;trkSave();trkList();}}}),
   del,wpH('button',{text:'Annulla',style:'margin-left:6px;background:#6b7c85',on:{click:trkList}})
  ]));
 }
