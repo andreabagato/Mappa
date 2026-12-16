@@ -110,7 +110,7 @@ function inRings(rings,mx,my){
 function labelCands(r,zp,ox,oy,out,z,W,H,cands){
  r.geom.lines.forEach(function(ln){
   var c;
-  if(ln.x){if(!quickTools.pesca||z<PESCA_Z2)return;c=4;}else{c=lblClass(ln.lv);if(!c||z<LABEL_Z[c])return;}
+  if(ln.x){if(!quickTools.pesca||z<PESCA_ZL)return;c=4;}else{c=lblClass(ln.lv);if(!c||z<LABEL_Z[c])return;}
   ln.runs.forEach(function(g){
    if(out(g.b))return;var p=g.p,n=p.length/2;if(n<2)return;
    var xs=new Float32Array(n),ys=new Float32Array(n),cu=new Float32Array(n),i;

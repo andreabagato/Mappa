@@ -178,8 +178,8 @@ function allLevels(maxD){
 }
 // --- Isobate pesca (strumento rapido): linee in più, solo linee (le fasce colorate restano quelle di prima) ---
 // Nei primi 5 m non si aggiunge nulla. Livelli: ogni 1 m fino a 30, ogni 2 fino a 100, ogni 5 fino a 200, ogni 10 fino a 300, ogni 50 fino a 500, poi ogni 200 (più i multipli di 500).
-// Marcate: ogni 10 m fino a 30, ogni 50 m fino a 200, ogni 500 m sempre. Da zoom PESCA_Z1 le linee in più compaiono a passo 5 m (e oltre i 200 m tutte); da PESCA_Z2 tutte.
-var PESCA_Z1=13,PESCA_Z2=15,PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
+// Marcate: solo la 25 m sotto i 50 m, poi ogni 50 m fino a 200 e ogni 500 m sempre. Da zoom PESCA_Z1 compaiono tutte le linee in più; le scritte sulle linee in più da PESCA_ZL.
+var PESCA_Z1=13,PESCA_ZL=15,PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
 function pescaExtra(maxD,base){
  var set={},out=[],v;base.forEach(function(b){set[b]=1;});
  function add(a,b,s){for(v=a;v<=b&&v<=maxD;v+=s)if(!set[v])out.push(v);}
@@ -187,10 +187,9 @@ function pescaExtra(maxD,base){
  for(v=600;v<=maxD;v+=100)if((v%200===0||v%500===0)&&!set[v])out.push(v);
  return out;
 }
-function pescaMajor(v){return v>0&&((v<=30&&v%10===0)||(v<=200&&v%50===0)||v%500===0);}
+function pescaMajor(v){return v===25||(v>=50&&v<=200&&v%50===0)||(v>=500&&v%500===0);}
 function pescaVis(ln,z){
- if(!ln.x||pescaMajor(ln.lv)||z>=PESCA_Z2)return true;
- return z>=PESCA_Z1&&(ln.lv%5===0||ln.lv>200);
+ return !ln.x||z>=PESCA_Z1;
 }
 function pescaStyle(ln,on,z){
  if(!on)return ln.x?null:ln;
