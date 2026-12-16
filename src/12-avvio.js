@@ -64,7 +64,7 @@ function terraDraw(rec){
  cT.width=on?cB.width:0;cT.height=on?cB.height:0;cT.style.width=(on?w:0)+'px';cT.style.height=(on?h:0)+'px';
  if(!on)return;
  L.DomUtil.setPosition(cT,L.DomUtil.getPosition(cB));
- var x=cT.getContext('2d');x.setTransform(cB.width/w,0,0,cB.height/h,0,0);x.fillStyle=TERRA;
+ var x=cT.getContext('2d');x.setTransform(cB.width/w,0,0,cB.height/h,0,0);x.fillStyle=(typeof BAND_PALS!=='undefined'&&BAND_PALS[bandPal]&&BAND_PALS[bandPal].land)||TERRA; // terraferma abbinata alla tavolozza dei fondali
  var dett=map.getZoom()>=TERRA_DETT;
  terraLontana(x,w,h,dett);
  if(dett)rec.forEach(function(r){
