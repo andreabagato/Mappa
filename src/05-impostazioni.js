@@ -104,12 +104,16 @@ function fsApply(){var f=FS_LEVELS.filter(function(x){return x[0]===fsLevel;})[0
 fsApply();
 function settingsPanel(){
  var bd=wpFrame('Impostazioni');
- var sec=wpH('div',{class:'usec'}),seg=chipRow(FS_LEVELS.map(function(f){return [f[0],f[1],'<span style="font-size:'+f[3]+'px;line-height:1.2">Aa</span><small>'+f[1]+'</small>'];}),fsLevel,function(id){fsLevel=id;lsSet('isobate_fs',fsLevel);fsApply();},'big','Dimensione del testo');
- sec.appendChild(wpH('div',{class:'ut',text:'Dimensione del testo'}));
- sec.appendChild(seg);
- sec.appendChild(wpH('div',{class:'uex',text:'Cambia subito in tutta l’app. «Normale» è la misura di prima: «Piccolo» è più piccolo del 25%, «Grande» più grande del 40%.'}));
- bd.appendChild(sec);
+ navBtn(bd,'Dimensione del testo',fontPanel);
  navBtn(bd,'Unità di misura e consumi barca',unitsPanel);
+}
+function fontPanel(){
+ var bd=wpFrame('Dimensione del testo');subBack(bd,settingsPanel);
+ bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Tocca la misura che preferisci: cambia subito in tutta l’app.'}));
+ var sec=wpH('div',{class:'usec'}),seg=chipRow(FS_LEVELS.map(function(f){return [f[0],f[1],'<span style=\"font-size:'+f[3]+'px;line-height:1.2\">Aa</span><small>'+f[1]+'</small>'];}),fsLevel,function(id){fsLevel=id;lsSet('isobate_fs',fsLevel);fsApply();},'big','Dimensione del testo');
+ sec.appendChild(seg);
+ sec.appendChild(wpH('div',{class:'uex',text:'«Normale» è la misura di prima: «Piccolo» è più piccolo del 25%, «Grande» più grande del 40%.'}));
+ bd.appendChild(sec);
 }
 
 // --- Strumenti rapidi: funzioni operative ON/OFF. Per aggiungerne una: una riga in QUICK_TOOLS e leggere quickTools.<id> dove serve ---
