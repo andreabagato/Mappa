@@ -109,7 +109,8 @@ function inRings(rings,mx,my){
 }
 function labelCands(r,zp,ox,oy,out,z,W,H,cands){
  r.geom.lines.forEach(function(ln){
-  var c=lblClass(ln.lv);if(!c||z<LABEL_Z[c])return;
+  var c;
+  if(ln.x){if(!quickTools.pesca||z<PESCA_Z2)return;c=4;}else{c=lblClass(ln.lv);if(!c||z<LABEL_Z[c])return;}
   ln.runs.forEach(function(g){
    if(out(g.b))return;var p=g.p,n=p.length/2;if(n<2)return;
    var xs=new Float32Array(n),ys=new Float32Array(n),cu=new Float32Array(n),i;
@@ -166,10 +167,10 @@ function render(){
  var showZ=!!quickTools.depthBand;
  var cx=[cB,cL,cZ].map(function(c,i){var on=i<2||showZ,w=on?W:0,h=on?H:0;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';L.DomUtil.setPosition(c,pos);var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return x;});
  var showB=document.getElementById('bands').checked,showL=document.getElementById('lines').checked;
- var tiles=[];
+ var tiles=[],pescaOn=!!quickTools.pesca,pescaNeed=pescaOn&&curZ>=PESCA_Z1;
  for(var k in store){
   var r=store[k];if(r.st!==1)continue;
-  if(!r.geom){try{buildGeom(r);}catch(e){r.st=-1;errN++;errLast=r.L+' '+r.ti+'_'+r.tj+': disegno non riuscito ('+(e&&e.message?e.message:e)+')';report();continue;}}
+  if(!r.geom||(pescaNeed&&!r.geom.pesca&&r.L!=='C')){try{buildGeom(r);}catch(e){r.st=-1;errN++;errLast=r.L+' '+r.ti+'_'+r.tj+': disegno non riuscito ('+(e&&e.message?e.message:e)+')';report();continue;}}
   r.px=[mercX(r.g.lon0)*zp-ox,mercY(r.g.lat0)*zp-oy,mercX(r.g.lon0+240*r.g.d)*zp-ox,mercY(r.g.lat0-240*r.g.d)*zp-oy];
   if(r.px[2]>=0&&r.px[0]<=W&&r.px[3]>=0&&r.px[1]<=H)tiles.push(r);
  }
@@ -194,7 +195,7 @@ function render(){
   }
   if(showL){
    var y=cx[1];clip(y,r);y.lineJoin='round';
-   r.geom.lines.forEach(function(ln){y.strokeStyle=ln.color;y.lineWidth=ln.w;y.beginPath();ln.runs.forEach(function(g){if(out(g.b))return;trace(y,g.p,zp,ox,oy,m2);});y.stroke();});
+   r.geom.lines.forEach(function(ln){var ps=pescaStyle(ln,pescaOn,curZ);if(!ps)return;y.strokeStyle=ps.color;y.lineWidth=ps.w;y.beginPath();ln.runs.forEach(function(g){if(out(g.b))return;trace(y,g.p,zp,ox,oy,m2);});y.stroke();});
    if(r.geom.gaps.length){y.globalCompositeOperation='destination-out';y.fillStyle='#000';y.beginPath();r.geom.gaps.forEach(function(g){if(out(g.b))return;trace(y,g.p,zp,ox,oy,m2);y.closePath();});y.fill('evenodd');y.globalCompositeOperation='source-over';}
    y.restore();
   }

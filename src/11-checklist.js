@@ -151,6 +151,7 @@ var MNU_SVG={
  orient:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 5L15 13L12 11.5L9 13Z" fill="currentColor"/></svg>',
  bow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 21V3" stroke-dasharray="1 4.5"/><path d="M8 7L12 3L16 7"/></svg>',
  set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7H8M12 7H20M4 17H14M18 17H20"/><circle cx="10" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>',
+ pesca:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5c2.5-3.5 7-3.5 10 0-3 3.5-7.5 3.5-10 0z"/><path d="M14 8.5l4.5-3v6z"/><circle cx="7.5" cy="8" r=".7" fill="currentColor"/><path d="M3 15.5c3-2.5 6 2.5 9 0s6 2.5 9 0M3 20.5c3-2.5 6 2.5 9 0s6 2.5 9 0"/></svg>',
  band:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8c3-3 6 3 9 0s6 3 9 0"/><path d="M3 13c3-3 6 3 9 0s6 3 9 0"/><path d="M3 18c3-3 6 3 9 0s6 3 9 0"/></svg>',
  tide:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17c3-3 6 3 9 0s6 3 9 0"/><path d="M12 13V4M8.5 7.5L12 4l3.5 3.5"/></svg>',
  dev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7L3 12L8 17M16 7L21 12L16 17M14 5L10 19"/></svg>',
@@ -221,7 +222,7 @@ var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
   qkD.appendChild(a);return lab;
  }
  riga('Registra traccia',MNU_SVG.rec,function(){if(trkCur)trkStop();else trkStart();},'rec');
- QUICK_TOOLS.forEach(function(q){riga(q[1],MNU_SVG.band,function(){quickSet(q[0],!quickTools[q[0]]);},q[0]);});
+ QUICK_TOOLS.forEach(function(q){riga(q[1],MNU_SVG[q[0]]||MNU_SVG.band,function(){quickSet(q[0],!quickTools[q[0]]);},q[0]);});
  qkCl=riga('Checklist',MNU_SVG.check,function(){mnuClose();clList();});
  qkBtn.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();qkToggle();});
  bar.appendChild(qkBtn);w.appendChild(qkD);quickMark();

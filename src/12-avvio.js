@@ -123,4 +123,30 @@ loadIndex();
 // alla riapertura risulta fermata e salvata (vedi trkLoad), con tutti i punti fino a quel momento.
 function trkSafeSave(){try{if(trkCur&&trkCur.pts.length)trkSaveCur();}catch(e){}}
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)trkSafeSave();});window.addEventListener('pagehide',trkSafeSave);}catch(e){}
+// Feedback visivo sui pulsanti: un’onda parte dal punto toccato (stile A). Non cambia dimensioni né posizione dei pulsanti:
+// l’onda sta in un contenitore trasparente dentro il pulsante, che non intercetta tocchi e sparisce da solo; si annulla se il tocco diventa uno scorrimento.
+var rpLast=null;
+function rpClear(){if(rpLast){try{rpLast.remove();}catch(e){}rpLast=null;}}
+function rpStart(e){
+ try{
+  var t=e&&e.target&&e.target.closest?e.target.closest('button,[role="button"]'):null;
+  if(!t||t.disabled||t.getAttribute('aria-disabled')==='true')return;
+  if(e.button>0||(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches))return;
+  var r=t.getBoundingClientRect();if(r.width<24||r.height<24)return;
+  if(getComputedStyle(t).position==='static')t.style.position='relative';
+  rpClear();
+  var w=document.createElement('span'),c=document.createElement('span'),d=Math.round(Math.max(r.width,r.height)*2);
+  w.className='rpw';c.className='rpc';
+  c.style.width=c.style.height=d+'px';c.style.left=Math.round(e.clientX-r.left-d/2)+'px';c.style.top=Math.round(e.clientY-r.top-d/2)+'px';
+  w.appendChild(c);t.appendChild(w);rpLast=w;
+  setTimeout(function(){try{w.remove();}catch(x){}if(rpLast===w)rpLast=null;},600);
+ }catch(x){}
+}
+try{
+ var rpS=document.createElement('style');
+ rpS.textContent='.rpw{position:absolute;left:0;top:0;right:0;bottom:0;overflow:hidden;border-radius:inherit;pointer-events:none}.rpc{position:absolute;border-radius:50%;background:currentColor;opacity:.22;transform:scale(0);animation:rpa .5s ease-out forwards}@keyframes rpa{to{transform:scale(1);opacity:0}}';
+ document.head.appendChild(rpS);
+ document.addEventListener('pointerdown',rpStart,true);
+ document.addEventListener('pointercancel',rpClear,true);
+}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}

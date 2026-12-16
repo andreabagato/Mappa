@@ -176,6 +176,28 @@ function allLevels(maxD){
  for(var v=base[base.length-1]+st;v<=maxD&&out.length<cap;v+=st)out.push(v);
  return out;
 }
+// --- Isobate pesca (strumento rapido): linee in più, solo linee (le fasce colorate restano quelle di prima) ---
+// Nei primi 5 m non si aggiunge nulla. Livelli: ogni 1 m fino a 30, ogni 2 fino a 100, ogni 5 fino a 200, ogni 10 fino a 300, ogni 50 fino a 500, poi ogni 200 (più i multipli di 500).
+// Marcate: ogni 10 m fino a 30, ogni 50 m fino a 200, ogni 500 m sempre. Da zoom PESCA_Z1 le linee in più compaiono a passo 5 m (e oltre i 200 m tutte); da PESCA_Z2 tutte.
+var PESCA_Z1=13,PESCA_Z2=15,PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
+function pescaExtra(maxD,base){
+ var set={},out=[],v;base.forEach(function(b){set[b]=1;});
+ function add(a,b,s){for(v=a;v<=b&&v<=maxD;v+=s)if(!set[v])out.push(v);}
+ add(6,30,1);add(32,100,2);add(105,200,5);add(210,300,10);add(350,500,50);
+ for(v=600;v<=maxD;v+=100)if((v%200===0||v%500===0)&&!set[v])out.push(v);
+ return out;
+}
+function pescaMajor(v){return v>0&&((v<=30&&v%10===0)||(v<=200&&v%50===0)||v%500===0);}
+function pescaVis(ln,z){
+ if(!ln.x||pescaMajor(ln.lv)||z>=PESCA_Z2)return true;
+ return z>=PESCA_Z1&&(ln.lv%5===0||ln.lv>200);
+}
+function pescaStyle(ln,on,z){
+ if(!on)return ln.x?null:ln;
+ if(ln.lv===0)return ln;
+ if(!pescaVis(ln,z))return null;
+ return pescaMajor(ln.lv)?PS_MAJ:PS_MIN;
+}
 function packRing(g,pts){
  var a=new Float64Array(pts.length*2),b=[Infinity,Infinity,-Infinity,-Infinity];
  pts.forEach(function(p,i){var x=mercX(g.lon0+(p[0]-0.5)*g.d),y=mercY(g.lat0-(p[1]-0.5)*g.d);a[2*i]=x;a[2*i+1]=y;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});
@@ -187,26 +209,28 @@ function buildGeom(rec){
  function pack(pts){return packRing(g,pts);}
  function edge(p){return p[0]<=eps||p[0]>=N-eps||p[1]<=eps||p[1]>=N-eps;}
  function same(a,b){return (a[0]<=eps&&b[0]<=eps)||(a[0]>=N-eps&&b[0]>=N-eps)||(a[1]<=eps&&b[1]<=eps)||(a[1]>=N-eps&&b[1]>=N-eps);}
- [0].concat(allLevels(maxD)).forEach(function(lv){
+ var base=allLevels(maxD),xt=!!(typeof quickTools!=='undefined'&&quickTools.pesca&&rec.L!=='C'&&map.getZoom()>=PESCA_Z1),ext=xt?pescaExtra(maxD,base):[],xs={};
+ ext.forEach(function(v){xs[v]=1;});
+ [0].concat(base,ext).forEach(function(lv){
   var mp=gen.contour(d,lv);if(!mp.coordinates.length)return;
-  var rings=[],runs=[];
+  var rings=[],runs=[],ex=!!xs[lv];
   mp.coordinates.forEach(function(poly){poly.forEach(function(ring){
-   rings.push(pack(ring));var cur=[];
+   if(!ex)rings.push(pack(ring));var cur=[];
    for(var i=0;i<ring.length-1;i++){var a=ring[i],b=ring[i+1];
     if(edge(a)&&edge(b)&&same(a,b)){if(cur.length>1)runs.push(pack(cur));cur=[];continue;}
     if(!cur.length)cur.push(a);cur.push(b);}
    if(cur.length>1)runs.push(pack(cur));
   });});
-  var bo={color:bandColor(lv),rings:rings};Object.defineProperty(bo,'lv',{value:lv});bands.push(bo);
+  if(!ex){var bo={color:bandColor(lv),rings:rings};Object.defineProperty(bo,'lv',{value:lv});bands.push(bo);}
   if(lv===0&&rec.L==='F'&&coastAvail[Math.floor(rec.ti/4)+'_'+Math.floor(rec.tj/4)])return;
-  lines.push({lv:lv,color:lv===0?'#fff':(lv%50===0?'#ffe08a':'#fff3c4'),w:lv===0?1.6:(lv%50===0?1.6:0.9),runs:runs});
+  lines.push({lv:lv,x:ex?1:0,color:lv===0?'#fff':(lv%50===0?'#ffe08a':'#fff3c4'),w:lv===0?1.6:(lv%50===0?1.6:0.9),runs:runs});
  });
  var gaps=[];
  if(rec.fill){
   var gm=new Float32Array(N*N);for(var gi=0;gi<gm.length;gi++)gm[gi]=(rec.depth[gi]<=0&&rec.fill[gi]>0)?1:0;
   gen.contour(gm,0.5).coordinates.forEach(function(poly){poly.forEach(function(ring){gaps.push(pack(ring));});});
  }
- rec.geom={bands:bands,lines:lines,gaps:gaps};
+ rec.geom={bands:bands,lines:lines,gaps:gaps,pesca:xt};
 }
 var ZONE_FILL='rgba(255,138,0,.42)';
 function zoneOf(r){
