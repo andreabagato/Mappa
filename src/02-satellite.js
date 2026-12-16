@@ -178,24 +178,36 @@ function allLevels(maxD){
 }
 // --- Isobate pesca (strumento rapido): linee in più, solo linee (le fasce colorate restano quelle di prima) ---
 // Nei primi 5 m non si aggiunge nulla. Livelli: ogni 1 m fino a 30, ogni 2 fino a 100, ogni 5 fino a 200, ogni 10 fino a 300, ogni 50 fino a 500, poi ogni 200 (più i multipli di 500).
-// Marcate: solo la 25 m sotto i 50 m, poi ogni 50 m fino a 200 e ogni 500 m sempre. Da zoom PESCA_Z1 compaiono tutte le linee in più; le scritte sulle linee in più da PESCA_ZL.
-var PESCA_Z1=13,PESCA_ZL=15,PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
-function pescaExtra(maxD,base){
+// Marcate: solo la 25 m sotto i 50 m, poi ogni 50 m fino a 200 e ogni 500 m sempre.
+// Zoom: le linee in più da 5 a 300 m (esclusi) compaiono da PESCA_Z1; da 300 m in giù (profonde) restano sempre, fino allo zoom minimo.
+// Scritte sulle linee in più: la 25 m da PESCA_Z1; le altre da PESCA_ZL, a metà densità da 15 (1 ogni 2 livelli) e a un quarto tra 14 e 15 (1 ogni 4 livelli); le profonde come le altre isobate.
+var PESCA_Z1=12,PESCA_ZL=14,PESCA_ZF=15,PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
+// maschera: 1 = linee in più meno profonde di 300 m, 2 = linee profonde (300 m e oltre). Le profonde si calcolano ovunque (anche nei riquadri grossolani), le altre da PESCA_Z1 e non nei riquadri grossolani.
+function pescaMask(rec,z){return quickTools.pesca?(2|((z>=PESCA_Z1&&rec.L!=='C')?1:0)):0;}
+function pescaExtra(maxD,base,pm){
  var set={},out=[],v;base.forEach(function(b){set[b]=1;});
  function add(a,b,s){for(v=a;v<=b&&v<=maxD;v+=s)if(!set[v])out.push(v);}
- add(6,30,1);add(32,100,2);add(105,200,5);add(210,300,10);add(350,500,50);
- for(v=600;v<=maxD;v+=100)if((v%200===0||v%500===0)&&!set[v])out.push(v);
+ if(pm&1){add(6,30,1);add(32,100,2);add(105,200,5);add(210,290,10);}
+ if(pm&2){add(300,300,1);add(350,500,50);for(v=600;v<=maxD;v+=100)if((v%200===0||v%500===0)&&!set[v])out.push(v);}
  return out;
 }
 function pescaMajor(v){return v===25||(v>=50&&v<=200&&v%50===0)||(v>=500&&v%500===0);}
-function pescaVis(ln,z){
- return !ln.x||z>=PESCA_Z1;
-}
+function pescaVis(ln,z){return !ln.x||ln.lv>=300||z>=PESCA_Z1;}
 function pescaStyle(ln,on,z){
  if(!on)return ln.x?null:ln;
  if(ln.lv===0)return ln;
  if(!pescaVis(ln,z))return null;
  return pescaMajor(ln.lv)?PS_MAJ:PS_MIN;
+}
+function pescaStep(v){return v<=30?1:v<=100?2:v<=200?5:10;}
+// classe di etichetta di una linea in più (0 = nessuna scritta)
+function pescaLabel(ln,z){
+ var v=ln.lv;
+ if(v>=300)return lblClass(v);
+ if(z<PESCA_Z1)return 0;
+ if(v===25)return 2;
+ if(z<PESCA_ZL)return 0;
+ return v%(pescaStep(v)*(z>=PESCA_ZF?2:4))===0?4:0;
 }
 function packRing(g,pts){
  var a=new Float64Array(pts.length*2),b=[Infinity,Infinity,-Infinity,-Infinity];
@@ -208,7 +220,7 @@ function buildGeom(rec){
  function pack(pts){return packRing(g,pts);}
  function edge(p){return p[0]<=eps||p[0]>=N-eps||p[1]<=eps||p[1]>=N-eps;}
  function same(a,b){return (a[0]<=eps&&b[0]<=eps)||(a[0]>=N-eps&&b[0]>=N-eps)||(a[1]<=eps&&b[1]<=eps)||(a[1]>=N-eps&&b[1]>=N-eps);}
- var base=allLevels(maxD),xt=!!(typeof quickTools!=='undefined'&&quickTools.pesca&&rec.L!=='C'&&map.getZoom()>=PESCA_Z1),ext=xt?pescaExtra(maxD,base):[],xs={};
+ var base=allLevels(maxD),xt=typeof quickTools!=='undefined'?pescaMask(rec,map.getZoom()):0,ext=xt?pescaExtra(maxD,base,xt):[],xs={};
  ext.forEach(function(v){xs[v]=1;});
  [0].concat(base,ext).forEach(function(lv){
   var mp=gen.contour(d,lv);if(!mp.coordinates.length)return;
