@@ -90,8 +90,8 @@ function devPanel(){
  bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
  // Prova: morbidezza delle isobate. Al cambio si scartano le linee già calcolate e si ridisegna, senza ricaricare i dati.
  bd.appendChild(wpH('p',{style:'margin:12px 0 4px;font-weight:600',text:'Morbidezza isobate'}));
- bd.appendChild(chipRow([['0','Nessuna'],['1','1'],['2','2']],String(SMOOTH),function(v){
-  SMOOTH=(+v===1||+v===2)?+v:0;lsSet('isobate_smooth',String(SMOOTH));
+ bd.appendChild(chipRow([['0','Nessuna'],['1','1'],['2','2'],['3','3']],String(SMOOTH),function(v){
+  SMOOTH=(+v>=1&&+v<=3)?+v:0;lsSet('isobate_smooth',String(SMOOTH));
   for(var k in store){store[k].geom=null;store[k].zone=null;}
   render();
  },'','Morbidezza isobate'));
