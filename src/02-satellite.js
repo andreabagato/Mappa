@@ -210,7 +210,40 @@ function pescaLabel(ln,z){
  if(z<PESCA_ZL)return 0;
  return v%(pescaStep(v)*(z>=PESCA_ZF?2:4))===0?4:0;
 }
-function packRing(g,pts){
+// Morbidezza delle isobate (prova): taglio degli angoli (Chaikin). Ogni punto interno diventa due punti, a 0,75 del punto e 0,25 del vicino prima e dopo.
+// Restano fermi i punti sul bordo del tassello (stessa soglia di buildGeom) e gli estremi delle linee aperte: così i tasselli combaciano senza fessure.
+// Si applica in packRing, uguale per fasce, linee e fascia personalizzata, e non cambia le profondità: sposta solo il disegno (al massimo circa un quarto di cella).
+// 0 = nessuna (come prima), 1 = un passaggio, 2 = due. Il livello C e il livello 0 (costa) non si ammorbidiscono; le linee delle isobate pesca al massimo livello 1.
+var SMOOTH=(function(){var v=lsGet('isobate_smooth');return v==='1'?1:(v==='2'?2:0);})(),SM_EPS=1e-6;
+function smoothEdge(p){return p[0]<=SM_EPS||p[0]>=N-SM_EPS||p[1]<=SM_EPS||p[1]>=N-SM_EPS;}
+function smoothPass(pts){
+ var n=pts.length,out=[],i,V,P,Q;
+ if(n<3)return pts;
+ if(pts[0][0]===pts[n-1][0]&&pts[0][1]===pts[n-1][1]){
+  var m=n-1;
+  if(m<3)return pts;
+  for(i=0;i<m;i++){
+   V=pts[i];
+   if(smoothEdge(V)){out.push(V);continue;}
+   P=pts[(i+m-1)%m];Q=pts[(i+1)%m];
+   out.push([0.75*V[0]+0.25*P[0],0.75*V[1]+0.25*P[1]],[0.75*V[0]+0.25*Q[0],0.75*V[1]+0.25*Q[1]]);
+  }
+  out.push(out[0]);
+  return out;
+ }
+ out.push(pts[0]);
+ for(i=1;i<n-1;i++){
+  V=pts[i];
+  if(smoothEdge(V)){out.push(V);continue;}
+  P=pts[i-1];Q=pts[i+1];
+  out.push([0.75*V[0]+0.25*P[0],0.75*V[1]+0.25*P[1]],[0.75*V[0]+0.25*Q[0],0.75*V[1]+0.25*Q[1]]);
+ }
+ out.push(pts[n-1]);
+ return out;
+}
+function smoothPts(pts,k){for(var i=0;i<k;i++)pts=smoothPass(pts);return pts;}
+function packRing(g,pts,soft){
+ if(soft>0)pts=smoothPts(pts,soft);
  var a=new Float64Array(pts.length*2),b=[Infinity,Infinity,-Infinity,-Infinity];
  pts.forEach(function(p,i){var x=mercX(g.lon0+(p[0]-0.5)*g.d),y=mercY(g.lat0-(p[1]-0.5)*g.d);a[2*i]=x;a[2*i+1]=y;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});
  return {p:a,b:b};
@@ -218,7 +251,8 @@ function packRing(g,pts){
 function buildGeom(rec){
  var g=rec.g,gen=d3.contours().size([N,N]).smooth(true),eps=1e-6,bands=[],lines=[];
  var d=rec.fill||rec.depth,maxD=0;for(var mi=0;mi<d.length;mi++)if(d[mi]>maxD)maxD=d[mi];
- function pack(pts){return packRing(g,pts);}
+ function pack(pts,s){return packRing(g,pts,s);}
+ var sm=(SMOOTH&&rec.L!=='C')?SMOOTH:0;
  function edge(p){return p[0]<=eps||p[0]>=N-eps||p[1]<=eps||p[1]>=N-eps;}
  function same(a,b){return (a[0]<=eps&&b[0]<=eps)||(a[0]>=N-eps&&b[0]>=N-eps)||(a[1]<=eps&&b[1]<=eps)||(a[1]>=N-eps&&b[1]>=N-eps);}
  var base=allLevels(maxD),xt=typeof quickTools!=='undefined'?pescaMask(rec,map.getZoom()):0,ext=xt?pescaExtra(maxD,base,xt):[],xs={};
@@ -227,11 +261,12 @@ function buildGeom(rec){
   var mp=gen.contour(d,lv);if(!mp.coordinates.length)return;
   var rings=[],runs=[],ex=!!xs[lv];
   mp.coordinates.forEach(function(poly){poly.forEach(function(ring){
-   if(!ex)rings.push(pack(ring));var cur=[];
+   var s=lv>0?sm:0,sx=ex?Math.min(s,1):s;
+   if(!ex)rings.push(pack(ring,s));var cur=[];
    for(var i=0;i<ring.length-1;i++){var a=ring[i],b=ring[i+1];
-    if(edge(a)&&edge(b)&&same(a,b)){if(cur.length>1)runs.push(pack(cur));cur=[];continue;}
+    if(edge(a)&&edge(b)&&same(a,b)){if(cur.length>1)runs.push(pack(cur,sx));cur=[];continue;}
     if(!cur.length)cur.push(a);cur.push(b);}
-   if(cur.length>1)runs.push(pack(cur));
+   if(cur.length>1)runs.push(pack(cur,sx));
   });});
   if(!ex){var bo={color:bandColor(lv),rings:rings};Object.defineProperty(bo,'lv',{value:lv});bands.push(bo);}
   if(lv===0&&rec.L==='F'&&coastAvail[Math.floor(rec.ti/4)+'_'+Math.floor(rec.tj/4)])return;
@@ -246,10 +281,10 @@ function buildGeom(rec){
 }
 var ZONE_FILL='rgba(255,138,0,.42)';
 function zoneOf(r){
- var k=depthBand.min+'_'+depthBand.max;
+ var k=depthBand.min+'_'+depthBand.max+'_'+SMOOTH;
  if(!r.zone||r.zone.k!==k){
   var d=r.fill||r.depth,gen=d3.contours().size([N,N]).smooth(true),rings=[];
-  [depthBand.min,depthBand.max].forEach(function(lv){gen.contour(d,lv).coordinates.forEach(function(poly){poly.forEach(function(ring){rings.push(packRing(r.g,ring));});});});
+  [depthBand.min,depthBand.max].forEach(function(lv){gen.contour(d,lv).coordinates.forEach(function(poly){poly.forEach(function(ring){rings.push(packRing(r.g,ring,(lv>0&&SMOOTH&&r.L!=='C')?SMOOTH:0));});});});
   r.zone={k:k,rings:rings};
  }
  return r.zone.rings;
