@@ -212,14 +212,15 @@ function pescaLabel(ln,z){
 }
 // Morbidezza delle isobate (prova): taglio degli angoli (Chaikin). Ogni punto interno diventa due punti, a 0,75 del punto e 0,25 del vicino prima e dopo.
 // Restano fermi i punti sul bordo del tassello (stessa soglia di buildGeom) e gli estremi delle linee aperte: così i tasselli combaciano senza fessure.
+// Lo spostamento cresce piano piano allontanandosi dal bordo (da zero sul bordo al valore pieno a SM_TAPER = 3 celle): al confine tra due tasselli, anche di risoluzione diversa, le linee restano come con «Nessuna» e non si formano scalini.
 // Si applica in packRing, uguale per fasce, linee e fascia personalizzata, e non cambia le profondità: sposta solo il disegno (al massimo circa un quarto di cella).
 // 0 = nessuna (come prima), 1 = un passaggio, 2 = due, 3 = due sui tasselli fini e quattro su quelli medi (hanno tratti più lunghi e restavano a spigoli).
 // Il livello C e il livello 0 (costa) non si ammorbidiscono; le linee delle isobate pesca al massimo livello 1. Lo spostamento resta entro circa un quarto di cella a qualunque numero di passaggi.
-var SMOOTH=(function(){var v=lsGet('isobate_smooth');return v==='1'?1:(v==='2'?2:(v==='3'?3:0));})(),SM_EPS=1e-6;
+var SMOOTH=(function(){var v=lsGet('isobate_smooth');return v==='1'?1:(v==='2'?2:(v==='3'?3:0));})(),SM_EPS=1e-6,SM_TAPER=3;
 function smoothFor(L){return L==='C'?0:(SMOOTH===3?(L==='M'?4:2):SMOOTH);}
 function smoothEdge(p){return p[0]<=SM_EPS||p[0]>=N-SM_EPS||p[1]<=SM_EPS||p[1]>=N-SM_EPS;}
 function smoothPass(pts){
- var n=pts.length,out=[],i,V,P,Q;
+ var n=pts.length,out=[],i,V,P,Q,d,k,a;
  if(n<3)return pts;
  if(pts[0][0]===pts[n-1][0]&&pts[0][1]===pts[n-1][1]){
   var m=n-1;
@@ -228,7 +229,8 @@ function smoothPass(pts){
    V=pts[i];
    if(smoothEdge(V)){out.push(V);continue;}
    P=pts[(i+m-1)%m];Q=pts[(i+1)%m];
-   out.push([0.75*V[0]+0.25*P[0],0.75*V[1]+0.25*P[1]],[0.75*V[0]+0.25*Q[0],0.75*V[1]+0.25*Q[1]]);
+   d=Math.min(V[0],N-V[0],V[1],N-V[1]);k=d>=SM_TAPER?0.25:0.25*d/SM_TAPER;a=1-k;
+   out.push([a*V[0]+k*P[0],a*V[1]+k*P[1]],[a*V[0]+k*Q[0],a*V[1]+k*Q[1]]);
   }
   out.push(out[0]);
   return out;
@@ -238,7 +240,8 @@ function smoothPass(pts){
   V=pts[i];
   if(smoothEdge(V)){out.push(V);continue;}
   P=pts[i-1];Q=pts[i+1];
-  out.push([0.75*V[0]+0.25*P[0],0.75*V[1]+0.25*P[1]],[0.75*V[0]+0.25*Q[0],0.75*V[1]+0.25*Q[1]]);
+  d=Math.min(V[0],N-V[0],V[1],N-V[1]);k=d>=SM_TAPER?0.25:0.25*d/SM_TAPER;a=1-k;
+  out.push([a*V[0]+k*P[0],a*V[1]+k*P[1]],[a*V[0]+k*Q[0],a*V[1]+k*Q[1]]);
  }
  out.push(pts[n-1]);
  return out;
