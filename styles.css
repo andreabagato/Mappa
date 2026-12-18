@@ -37,6 +37,11 @@ h2:first-child{margin-top:0}
 input[type=text],textarea{width:100%;padding:7px;border:1px solid var(--bordo);border-radius:var(--r-m);font:inherit}
 button{margin-top:8px;padding:8px 14px;border:0;border-radius:var(--r-m);background:var(--petrolio);color:var(--bianco);font:inherit;font-weight:600;cursor:pointer}
 label{display:flex;gap:8px;align-items:center;margin:6px 0}
+/* interruttore ON/OFF (stesso aspetto delle righe del menu rapido): è una casella normale con la classe sw, il testo resta a sinistra */
+.sw{-webkit-appearance:none;appearance:none;order:2;margin:0 0 0 auto;flex:none;width:52px;height:28px;border-radius:8px;border:1.5px solid #8a97a0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.sw::before{content:'OFF';font-size:calc(12px*var(--fs));font-weight:800;color:#456}
+.sw:checked{background:#15803d;border-color:#15803d}
+.sw:checked::before{content:'ON';color:#fff}
 #status{margin-top:12px;padding:8px 10px;border-radius:var(--r-m);background:#f3f7f8;border:1px solid var(--bordo);font-size:var(--t13);white-space:pre-line}
 .warn{margin-top:14px;padding:8px 10px;border-radius:var(--r-m);background:#fff4d6;color:#6b4b00;font-size:calc(12.5px*var(--fs))}
 .leaflet-tooltip.d{font-weight:700;background:var(--blu-scuro);color:var(--bianco);border:0}
