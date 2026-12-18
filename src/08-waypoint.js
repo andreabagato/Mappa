@@ -107,7 +107,8 @@ function wpDelete(id){
 
 // vibrazione di conferma (millisecondi). Non va su iPhone, a schermo spento e con il telefono in silenzioso.
 var VIB={corta:150,media:300,due:[150,120,150],tre:[150,120,150,120,150],lunga:700,avviso:[300,150,300]};
-function vibra(k){try{if(navigator.vibrate)navigator.vibrate(VIB[k]);}catch(e){}}
+var vibOn=lsGet('isobate_vib')!=='0'; // interruttore generale in Impostazioni
+function vibra(k){try{if(vibOn&&navigator.vibrate)navigator.vibrate(VIB[k]);}catch(e){}}
 function wpGo(id){
  var w=wpGet(id);if(!w)return;vibra('corta');gps.goto=id;gps.arrived=false;wpCloseP();wpGoUpdate();
  if(gps.last)map.fitBounds([[gps.last.lat,gps.last.lng],[w.lat,w.lon]],{padding:[60,60],maxZoom:16});

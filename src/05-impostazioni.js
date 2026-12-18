@@ -106,6 +106,12 @@ function settingsPanel(){
  var bd=wpFrame('Impostazioni');
  navBtn(bd,'Dimensione del testo',fontPanel);
  navBtn(bd,'Unità di misura e consumi barca',unitsPanel);
+ var sv=wpH('div',{class:'usec'}),cv=wpH('input',{type:'checkbox',class:'sw'});
+ cv.checked=vibOn;
+ cv.addEventListener('change',function(){vibOn=cv.checked;lsSet('isobate_vib',vibOn?'1':'0');vibra('media');});
+ sv.appendChild(wpH('label',null,[cv,' Vibrazioni']));
+ sv.appendChild(wpH('div',{class:'uex',text:'Spegne tutte le vibrazioni, compreso l’avviso di segnale GPS perso.'}));
+ bd.appendChild(sv);
 }
 function fontPanel(){
  var bd=wpFrame('Dimensione del testo');subBack(bd,settingsPanel);
@@ -126,7 +132,7 @@ function quickMark(){
  for(var id in qkSw){var on=id==='rec'?!!trkCur:!!quickTools[id];qkSw[id].textContent=on?'ON':'OFF';qkSw[id].className='qksw'+(on?' on':'');}
 }
 function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringify(quickTools));quickMark();render();}
-function quickCheck(id,text){var cb=wpH('input',{type:'checkbox'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){vibra('media');quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
+function quickCheck(id,text){var cb=wpH('input',{type:'checkbox',class:'sw'});cb.checked=!!quickTools[id];cb.addEventListener('change',function(){vibra('media');quickSet(id,cb.checked);});return wpH('label',{},[cb,' '+text]);}
 // --- Fascia personalizzata: evidenzia le zone tra due profondità (stesse soglie delle isobate, da 5 a 5000 m) ---
 var BAND_LV=allLevels(5000).filter(function(v){return v>=5&&v<=5000;});
 var depthBand={min:10,max:50};

@@ -94,7 +94,7 @@ function wpList(){
  var last=+lsGet('isobate_lastexp')||0;
  bd.appendChild(wpH('small',{style:'display:block;margin:6px 0;color:'+((wp.length&&!last)?'#b45309':'#456'),text:last?'Ultimo file salvato: '+wpFmtDate(last):(wp.length?'Non hai ancora salvato un file: i punti stanno solo in questo telefono. Esporta ogni tanto.':'I punti restano solo in questo telefono: esporta ogni tanto per averne una copia.')}));
  bd.appendChild(wpDefIconBox());
- bd.appendChild(wpH('label',null,[wpH('input',{type:'checkbox',checked:wpShow,on:{change:function(e){vibra('media');wpShow=!!e.target.checked;lsSet('isobate_wpshow',wpShow?'1':'0');wp.forEach(wpDraw);}}}),' Mostra i punti sulla mappa']));
+ bd.appendChild(wpH('label',null,[wpH('input',{type:'checkbox',class:'sw',checked:wpShow,on:{change:function(e){vibra('media');wpShow=!!e.target.checked;lsSet('isobate_wpshow',wpShow?'1':'0');wp.forEach(wpDraw);}}}),' Mostra i punti sulla mappa']));
  if(!wp.length){bd.appendChild(wpH('p',{text:'Nessun punto salvato. Con il GPS acceso usa il pulsante con la bandierina e il + (Nuovo waypoint), oppure tocca la mappa e scegli «Nuovo waypoint qui» (o tieni premuto sulla mappa).'}));return;}
  var rows=wp.map(function(w){return {w:w,d:me?wpDist(me,{lat:w.lat,lng:w.lon}):null};});
  rows.sort(function(a,b){return me?a.d-b.d:(b.w.t||0)-(a.w.t||0);});
@@ -141,7 +141,7 @@ var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},menuOpen=false,m
 var trkLastT=0,TRK_GAP_MS=10000,trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
 function trkUsage(){var n=0;['isobate_tracks','isobate_trk_cur','isobate_wp','isobate_trkshow'].forEach(function(k){var v=lsGet(k);if(v)n+=k.length+v.length;});return n;}
 function trkFmtSize(b){return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
-function trkAlert(msg){wpToast('⚠ '+escHtml(msg),null,15000);try{if(navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
+function trkAlert(msg){wpToast('⚠ '+escHtml(msg),null,15000);try{if(vibOn&&navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
 function trkCheckMem(){
  if(natFiles)return; // nell’APK non c’è il limite di 5 MB
  var u=trkUsage();
