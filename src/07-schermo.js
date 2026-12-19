@@ -85,6 +85,9 @@ function devPanel(){
  var bd=wpFrame('Sviluppatore');
  bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Impostazioni di sviluppo: nell’app rilasciata questa scheda non sarà presente.'}));
  stashPut(bd,'g_lines');stashPut(bd,'g_dev');
+ var cbT=wpH('input',{type:'checkbox',class:'sw'});cbT.checked=tideDemo;
+ cbT.addEventListener('change',function(){tideDemo=cbT.checked;lsSet('isobate_tide_demo',tideDemo?'1':'0');});
+ bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
 }
 // Avviso di sicurezza: al primo avvio e poi richiamabile da «Informazioni e sicurezza». La chiave isobate_avviso ricorda solo che è stato letto.
 function avvShow(){

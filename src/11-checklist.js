@@ -194,7 +194,7 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  item('Personalizza barca e rotta',MNU_SVG.boat,brPanel);
  fine(item('Impostazioni',MNU_SVG.set,settingsPanel));
  item('Informazioni e sicurezza',MNU_SVG.info,srcPanel);
- // la scheda Sviluppatore (devPanel) non compare nella versione per gli amici
+ item('Sviluppatore',MNU_SVG.dev,devPanel);
  mnuB.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuToggle();});
  w.appendChild(mnuB);w.appendChild(mnuD);
  L.DomEvent.disableClickPropagation(w);return w;
