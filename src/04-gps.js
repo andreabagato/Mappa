@@ -59,7 +59,7 @@ function gpsNatStart(pl){
 }
 function gpsStart(){
  var np=gpsNatPlug();
- gps.first=true;gps.follow=true;gpsFReset();gpsMsg(np?'Cerco la posizione… (modalità app)':'Cerco la posizione…');
+ gps.first=true;gps.follow=true;gpsFReset();gpsMsg('Cerco la posizione…');
  if(np)gpsNatStart(np);else gps.watch=gpsWebWatch();
  gpsLock();gpsUI();
 }

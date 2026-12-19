@@ -85,16 +85,6 @@ function devPanel(){
  var bd=wpFrame('Sviluppatore');
  bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Impostazioni di sviluppo: nell’app rilasciata questa scheda non sarà presente.'}));
  stashPut(bd,'g_lines');stashPut(bd,'g_dev');
- var cbT=wpH('input',{type:'checkbox',class:'sw'});cbT.checked=tideDemo;
- cbT.addEventListener('change',function(){tideDemo=cbT.checked;lsSet('isobate_tide_demo',tideDemo?'1':'0');});
- bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
- // Prova: morbidezza delle isobate. Al cambio si scartano le linee già calcolate e si ridisegna, senza ricaricare i dati.
- bd.appendChild(wpH('p',{style:'margin:12px 0 4px;font-weight:600',text:'Morbidezza isobate'}));
- bd.appendChild(chipRow([['0','Nessuna'],['1','1'],['2','2'],['3','3'],['4','Massima']],String(SMOOTH),function(v){
-  SMOOTH=(+v>=1&&+v<=4)?+v:0;lsSet('isobate_smooth',String(SMOOTH));
-  for(var k in store){store[k].geom=null;store[k].zone=null;}
-  render();
- },'','Morbidezza isobate'));
 }
 // Avviso di sicurezza: al primo avvio e poi richiamabile da «Informazioni e sicurezza». La chiave isobate_avviso ricorda solo che è stato letto.
 function avvShow(){

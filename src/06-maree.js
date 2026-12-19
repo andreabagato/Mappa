@@ -102,7 +102,7 @@ var TIDE_DEMO=[
  ['Gabès',33.9076,10.1717,53,11.0],
  ['Gibilterra',36.1483,-5.365,40,2.0],
 ];
-var tideDemo=lsGet('isobate_tide_demo')==='1',tideSel=lsGet('isobate_tide_port')||'auto',tideShown=false,tideTimer=0;
+var tideDemo=false,tideSel=lsGet('isobate_tide_port')||'auto',tideShown=false,tideTimer=0;
 function tideCand(){return tideDemo?TIDE_DEMO:TIDE_PORTS.filter(function(q){return q[3]!=null&&q[4]!=null;});}
 function tideL(st){return ((st-12)%TIDE_T+TIDE_T)%TIDE_T;}
 // parametri della marea in un punto: porto scelto a mano oppure interpolazione sui 3 porti più vicini (pesi 1/distanza², ritardo come media circolare)

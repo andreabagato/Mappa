@@ -194,7 +194,7 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  item('Personalizza barca e rotta',MNU_SVG.boat,brPanel);
  fine(item('Impostazioni',MNU_SVG.set,settingsPanel));
  item('Informazioni e sicurezza',MNU_SVG.info,srcPanel);
- item('Sviluppatore',MNU_SVG.dev,devPanel);
+ // la scheda Sviluppatore (devPanel) non compare nella versione per gli amici
  mnuB.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuToggle();});
  w.appendChild(mnuB);w.appendChild(mnuD);
  L.DomEvent.disableClickPropagation(w);return w;
@@ -240,6 +240,41 @@ map.addControl(new WpBtnCtl());
 map.addControl(new QuickCtl());
 map.addControl(new MenuCtl());
 map.on('click',function(){mnuClose();}); // senza argomento: Leaflet passerebbe l’evento e il passo indietro della cronologia verrebbe saltato
+
+// Tasto o gesto «indietro» nell’APK (plugin @capacitor/app): chiude un livello alla volta (avviso, scelta su mappa, fumetto, scheda interna, scheda, menu)
+// e, a mappa libera, chiede se uscire. Senza il plugin (sito, APK vecchio) resta la gestione con la cronologia di prima, senza domanda di uscita.
+var natApp=null;
+function backPress(){
+ var e=document.getElementById('esc'),a=document.getElementById('avv'),b,i;
+ if(e){document.body.removeChild(e);return;}
+ if(a){document.body.removeChild(a);return;}
+ if(itPicking){itPickEnd(false);return;}
+ if(popOn){map.closePopup();return;}
+ if(wpOpen){
+  if(itInPanel&&itCloseAsk())return;
+  b=wpP.getElementsByTagName('button');
+  for(i=0;i<b.length;i++)if(b[i].textContent==='‹ Indietro'){b[i].click();return;}
+  wpCloseP();return;
+ }
+ if(menuOpen){mnuClose();return;}
+ var d=wpH('div',{id:'esc',role:'dialog','aria-modal':'true','aria-label':'Uscire dall’app?'});
+ d.appendChild(wpH('div',{class:'avvb'},[
+  wpH('h2',{text:'Uscire dall’app?'}),
+  wpH('p',{text:trkCur?'C’è una registrazione in corso: uscendo viene fermata e salvata. Il GPS si ferma e l’app si chiude.':'Il GPS si ferma e l’app si chiude.'}),
+  wpH('button',{type:'button',text:'Resta nell’app',on:{click:function(){if(d.parentNode)document.body.removeChild(d);}}}),
+  wpH('button',{type:'button',text:'Esci',style:'background:#6b7c85',on:{click:function(){
+   try{gpsStop();}catch(x){}
+   setTimeout(function(){try{natApp.exitApp();}catch(x){}},600); // il tempo di finire il salvataggio dei file
+  }}})
+ ]));
+ document.body.appendChild(d);
+}
+(function(){
+ var ap=natPlugin('App');
+ if(!ap||typeof ap.addListener!=='function'||typeof ap.exitApp!=='function')return;
+ natApp=ap;
+ try{ap.addListener('backButton',function(){try{backPress();}catch(x){try{ap.exitApp();}catch(y){}}});}catch(x){natApp=null;}
+})();
 natReady(function(){
 trkLoad();trks.forEach(trkDraw);
 if(trkRecovered)wpToast('La registrazione in corso alla chiusura dell’app è stata fermata e salvata: la trovi nell’elenco tracce.');

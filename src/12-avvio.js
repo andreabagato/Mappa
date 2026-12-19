@@ -118,7 +118,6 @@ function retryNet(){
 window.addEventListener('online',function(){setTimeout(retryNet,1000);});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)retryNet();});
 loadIndex();
-})();
 // Se l'app passa in secondo piano o si chiude durante una registrazione, la traccia in corso viene salvata subito:
 // alla riapertura risulta fermata e salvata (vedi trkLoad), con tutti i punti fino a quel momento.
 function trkSafeSave(){try{if(trkCur&&trkCur.pts.length)trkSaveCur();}catch(e){}}
@@ -150,3 +149,4 @@ try{
  document.addEventListener('pointercancel',rpClear,true);
 }catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
+})(); // fine del blocco aperto in 01-base.js: tutto il codice sta qui dentro, così trkSafeSave vede trkCur

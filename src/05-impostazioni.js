@@ -148,7 +148,7 @@ function bandPanel(){
  var bd=wpFrame('Fascia personalizzata'),sum=wpH('div',{class:'uex'}),sels={};
  subBack(bd,mapPanel);
  bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Evidenzia le zone comprese tra due profondità. Utile per individuare rapidamente aree interessanti senza leggere tutte le isobate.'}));
- var s0=wpH('div',{class:'usec'});s0.appendChild(quickCheck('depthBand','Attiva fascia personalizzata'));s0.appendChild(wpH('br'));s0.appendChild(quickCheck('pesca','Attiva isobate pesca (più isobate, soprattutto sotto costa)'));bd.appendChild(s0);
+ var s0=wpH('div',{class:'usec'});s0.appendChild(quickCheck('depthBand','Attiva fascia personalizzata'));bd.appendChild(s0);
  function sync(){sels.min.value=String(depthBand.min);sels.max.value=String(depthBand.max);sum.textContent='Fascia evidenziata: '+depthBand.min+' – '+depthBand.max+' m (valori in m, come le isobate sulla mappa)';}
  // nel minimo non compare l'ultima soglia, nel massimo non compare la prima: non si possono scegliere
  [['min','Profondità minima',BAND_LV.slice(0,-1)],['max','Profondità massima',BAND_LV.slice(1)]].forEach(function(w){

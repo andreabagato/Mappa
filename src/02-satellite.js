@@ -214,10 +214,10 @@ function pescaLabel(ln,z){
 // Restano fermi i punti sul bordo del tassello (stessa soglia di buildGeom) e gli estremi delle linee aperte: così i tasselli combaciano senza fessure.
 // Lo spostamento cresce piano piano allontanandosi dal bordo (da zero sul bordo al valore pieno a SM_TAPER = 3 celle): al confine tra due tasselli, anche di risoluzione diversa, le linee restano come con «Nessuna» e non si formano scalini.
 // Si applica in packRing, uguale per fasce, linee e fascia personalizzata, e non cambia le profondità: sposta solo il disegno (al massimo circa un quarto di cella).
-// 0 = nessuna (come prima), 1 = un passaggio, 2 = due, 3 = due sui tasselli fini e quattro su quelli medi (hanno tratti più lunghi e restavano a spigoli).
+// Valore fisso 2 = due passaggi (0 = nessuna, 1 = uno: restano possibili cambiando SMOOTH nel codice).
 // Il livello C e il livello 0 (costa) non si ammorbidiscono; le linee delle isobate pesca al massimo livello 1. Lo spostamento resta entro circa un quarto di cella a qualunque numero di passaggi.
-var SMOOTH=(function(){var v=lsGet('isobate_smooth');return v==='1'?1:(v==='2'?2:(v==='3'?3:(v==='4'?4:0)));})(),SM_EPS=1e-6,SM_TAPER=3;
-function smoothFor(L){return L==='C'?0:(SMOOTH>=3?(L==='M'?4:2):SMOOTH);}
+var SMOOTH=2,SM_EPS=1e-6,SM_TAPER=3; // morbidezza fissa a 2 (scelta provata sul telefono)
+function smoothFor(L){return L==='C'?0:SMOOTH;}
 function smoothEdge(p){return p[0]<=SM_EPS||p[0]>=N-SM_EPS||p[1]<=SM_EPS||p[1]>=N-SM_EPS;}
 function smoothPass(pts){
  var n=pts.length,out=[],i,V,P,Q,d,k,a;
@@ -247,25 +247,7 @@ function smoothPass(pts){
  return out;
 }
 function smoothPts(pts,k){for(var i=0;i<k;i++)pts=smoothPass(pts);return pts;}
-// 4 = Massima (prova): prima del taglio degli angoli i punti vengono avvicinati alla media dei due vicini (due volte, a metà strada), poi si procede come la 3.
-// Più passaggi di taglio da soli non danno una curva più liscia (la curva limite è la stessa): questo toglie anche le piccole onde. Sposta le linee fino a circa mezza cella (F ≈ 50 m, M ≈ 200 m). Vale solo dove i passaggi sono almeno 2 (non per le linee pesca in più).
-function smoothRelax(pts){
- var n=pts.length,out=[],i,V,P,Q,d,k,m=n,cl;
- if(n<3)return pts;
- cl=pts[0][0]===pts[n-1][0]&&pts[0][1]===pts[n-1][1];
- if(cl){m=n-1;if(m<3)return pts;}
- for(i=0;i<m;i++){
-  V=pts[i];
-  if(smoothEdge(V)||(!cl&&(i===0||i===n-1))){out.push(V);continue;}
-  P=pts[cl?(i+m-1)%m:i-1];Q=pts[cl?(i+1)%m:i+1];
-  d=Math.min(V[0],N-V[0],V[1],N-V[1]);k=0.5*(d>=SM_TAPER?1:d/SM_TAPER);
-  out.push([V[0]+k*((P[0]+Q[0])/2-V[0]),V[1]+k*((P[1]+Q[1])/2-V[1])]);
- }
- if(cl)out.push(out[0]);
- return out;
-}
 function packRing(g,pts,soft){
- if(SMOOTH===4&&soft>=2)pts=smoothRelax(smoothRelax(pts));
  if(soft>0)pts=smoothPts(pts,soft);
  var a=new Float64Array(pts.length*2),b=[Infinity,Infinity,-Infinity,-Infinity];
  pts.forEach(function(p,i){var x=mercX(g.lon0+(p[0]-0.5)*g.d),y=mercY(g.lat0-(p[1]-0.5)*g.d);a[2*i]=x;a[2*i+1]=y;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});
