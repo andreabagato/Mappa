@@ -162,13 +162,13 @@ function parseLevels(){
 }
 // Ogni tavolozza ha la sua terraferma (land): scura e di tinta diversa dal mare, così stacca dalle acque basse (dove confina davvero) e dalla linea bianca della costa.
 var BAND_PALS=[{n:'Standard',land:'#6a502f',a:'#c9f0f2',b:'#082a5c',deep:[[500,'#0a2350'],[1000,'#1a1b55'],[2000,'#241048'],[4000,'#12082a']]},{n:'Verde mare',land:'#7b5132',a:'#d9f5e3',b:'#0a4a4a',deep:[[500,'#083a40'],[1000,'#0a2a3a'],[2000,'#0a1f30'],[4000,'#06121f']]},{n:'Viola',land:'#496336',a:'#f3e6fa',b:'#4a1a78',deep:[[500,'#3a1264'],[1000,'#2a0f50'],[2000,'#1c0a3a'],[4000,'#10061f']]},{n:'Sabbia',land:'#3e6237',a:'#fff1c9',b:'#7a2e0a',deep:[[500,'#5e220a'],[1000,'#431808'],[2000,'#2d1005'],[4000,'#1a0a03']]},{n:'Grigio',land:'#596534',a:'#f2f2f2',b:'#2b2f36',deep:[[500,'#262a30'],[1000,'#1d2025'],[2000,'#14161a'],[4000,'#0b0c0e']]}];
-var bandPal=0,bandShift=0,bandK=1,bandCache={},bandT=0;
+var bandPal=0,bandShift=0,bandK=1,bandCache={},bandT=0,BAND_MS=80; // BAND_MS: attesa prima di ridisegnare i colori (regolabile da Sviluppatore → Tempi di ridisegno)
 function bandLoad(){var bp=parseInt(lsGet('isobate_bandpal'),10),bs=parseInt(lsGet('isobate_bandshift'),10);bandPal=(bp>=0&&bp<BAND_PALS.length)?bp:0;bandShift=(bs>=-100&&bs<=100)?bs:0;bandK=Math.pow(2,bandShift/100);bandCache={};}
 try{bandLoad();}catch(e){bandPal=0;bandShift=0;bandK=1;bandCache={};}
 function bandColorFor(p,e){if(e<=250)return d3.interpolateRgb(p.a,p.b)(Math.sqrt(e/250));var st=[[250,p.b]].concat(p.deep),c=st[st.length-1][1];for(var i=1;i<st.length;i++)if(e<=st[i][0]){c=d3.interpolateRgb(st[i-1][1],st[i][1])((e-st[i-1][0])/(st[i][0]-st[i-1][0]));break;}return c;}
 function bandColor(d){var k=Math.round(d*10)/10;if(bandCache[k])return bandCache[k];return (bandCache[k]=bandColorFor(BAND_PALS[bandPal],d/bandK));}
 function bandSwatch(p){return 'linear-gradient(90deg,'+p.land+' 0,'+p.land+' 15%,transparent 15%),linear-gradient(90deg,'+[0,4,16,50,120,250,700].map(function(e){return bandColorFor(p,e);}).join(',')+')';} // a sinistra la terraferma abbinata, poi il mare dal basso al profondo
-function bandRedraw(){if(bandT)return;bandT=setTimeout(function(){bandT=0;render();},80);}
+function bandRedraw(){if(bandT)return;bandT=setTimeout(function(){bandT=0;render();},BAND_MS);}
 function bandApply(pal,shift,save){pal=(pal>=0&&pal<BAND_PALS.length)?Math.floor(pal):0;shift=Math.max(-100,Math.min(100,Math.round(+shift||0)));bandPal=pal;bandShift=shift;bandK=Math.pow(2,shift/100);bandCache={};if(save){lsSet('isobate_bandpal',String(pal));lsSet('isobate_bandshift',String(shift));}bandRedraw();}
 function allLevels(maxD){
  var base=parseLevels(),st=parseFloat(document.getElementById('step').value);
