@@ -162,11 +162,13 @@ function render(){
  if(map._animatingZoom)return;
  var size=map.getSize(),mg=rotBig?0.06:0.2,px=Math.round(size.x*mg),py=Math.round(size.y*mg),W=size.x+2*px,H=size.y+2*py;
  var dpr=(window.devicePixelRatio||1)*(lowRes?0.5:1),m2=lowRes?2.25:0.5;
+ // Colori del fondale e fascia personalizzata (riempimenti, senza dettagli fini): disegnati a densità ridotta (al massimo 1,5; 1 mentre si trascina) e con meno punti (soglia 1 px; 2 px in trascinamento). Linee e scritte restano a piena risoluzione. Se i colori sembrano sgranati: alzare 1.5 e 1.
+ var dprF=Math.min(dpr,lowRes?1:1.5),mF=lowRes?4:1;
  var pb=map.getPixelBounds(),ox=Math.round(pb.min.x)-px,oy=Math.round(pb.min.y)-py,zp=256*Math.pow(2,map.getZoom());
  var pos=L.point(ox,oy).subtract(map.getPixelOrigin());
  curZ=map.getZoom();curLL=map.unproject(L.point(ox,oy),curZ);
  var showZ=!!quickTools.depthBand;
- var cx=[cB,cL,cZ].map(function(c,i){var on=i<2||showZ,w=on?W:0,h=on?H:0;c.width=w*dpr;c.height=h*dpr;c.style.width=w+'px';c.style.height=h+'px';L.DomUtil.setPosition(c,pos);var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return x;});
+ var cx=[cB,cL,cZ].map(function(c,i){var on=i<2||showZ,w=on?W:0,h=on?H:0,dd=i===1?dpr:dprF;c.width=w*dd;c.height=h*dd;c.style.width=w+'px';c.style.height=h+'px';L.DomUtil.setPosition(c,pos);var x=c.getContext('2d');x.setTransform(dd,0,0,dd,0,0);return x;});
  var showB=document.getElementById('bands').checked,showL=document.getElementById('lines').checked;
  var tiles=[],pescaOn=!!quickTools.pesca;
  for(var k in store){
@@ -186,12 +188,12 @@ function render(){
   if(holes.length){x.beginPath();x.rect(-5,-5,W+10,H+10);holes.forEach(function(t){x.rect(t.px[0],t.px[1],t.px[2]-t.px[0],t.px[3]-t.px[1]);});x.clip('evenodd');}
  }
  function out(b){return b[2]*zp-ox<0||b[0]*zp-ox>W||b[3]*zp-oy<0||b[1]*zp-oy>H;}
- function fillRings(x,rings){x.beginPath();rings.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,m2);x.closePath();});x.fill('evenodd');}
+ function fillRings(x,rings){x.beginPath();rings.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,mF);x.closePath();});x.fill('evenodd');}
  tiles.forEach(function(r){
   if(showB){
    var x=cx[0];clip(x,r);
-   r.geom.bands.forEach(function(bd){x.fillStyle=bd.lv===undefined?bd.color:bandColor(bd.lv);x.beginPath();bd.rings.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,m2);x.closePath();});x.fill('evenodd');});
-   if(r.geom.gaps.length){x.fillStyle=hatch(x);x.beginPath();r.geom.gaps.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,m2);x.closePath();});x.fill('evenodd');}
+   r.geom.bands.forEach(function(bd){x.fillStyle=bd.lv===undefined?bd.color:bandColor(bd.lv);x.beginPath();bd.rings.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,mF);x.closePath();});x.fill('evenodd');});
+   if(r.geom.gaps.length){x.fillStyle=hatch(x);x.beginPath();r.geom.gaps.forEach(function(g){if(out(g.b))return;trace(x,g.p,zp,ox,oy,mF);x.closePath();});x.fill('evenodd');}
    x.restore();
   }
   if(showL){
