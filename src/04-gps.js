@@ -169,18 +169,26 @@ function lnPrev(l){
  var d=l[6]?' stroke-dasharray="'+l[6]+'"':'';
  return '<svg width="100%" height="34" viewBox="0 0 120 34" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect width="60" height="34" fill="#0a2250"/><rect x="60" width="60" height="34" fill="#d9d2b8"/><line x1="6" y1="17" x2="114" y2="17" stroke="'+l[4]+'" stroke-width="'+l[5]+'" stroke-opacity=".6"'+d+'/><line x1="6" y1="17" x2="114" y2="17" stroke="'+l[2]+'" stroke-width="'+l[3]+'"'+d+'/></svg>';
 }
+var advOpen={line:false,bow:false}; // «Impostazioni avanzate» aperte o chiuse: il pannello si ricostruisce a ogni tocco e deve ricordarlo
 function lnPanelBase(bd,c){
  bd.appendChild(wpH('button',{text:c.name+': '+(c.on?'ON':'OFF'),style:'width:100%;margin:0 0 12px;font-size:calc(16px*var(--fs));background:'+(c.on?'#16a34a':'#6b7c85'),on:{click:function(){vibra('media');c.toggle();}}}));
- bd.appendChild(wpH('div',{style:'margin:6px 0 2px;font-weight:700;font-size:calc(14px*var(--fs))',text:c.thrTitle}));
- bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:c.thrNote}));
- bd.appendChild(stGrid(c.thr,c.thrCur,3,function(){return '';},c.thrPick));
+ if(c.status)bd.appendChild(c.status);
  bd.appendChild(wpH('div',{style:'margin:14px 0 4px;font-weight:700;font-size:calc(14px*var(--fs))',text:'Colore e spessore'}));
  bd.appendChild(stGrid(c.styles,c.styleCur,2,lnPrev,c.stylePick));
+ var dt=wpH('details',{style:'margin-top:16px;border-top:1px solid #cdd8de'}),thrLab=c.thr.filter(function(t){return t[0]===c.thrCur;})[0];
+ dt.appendChild(wpH('summary',{style:'padding:12px 0;font-weight:700;cursor:pointer;font-size:calc(14px*var(--fs))',text:'Impostazioni avanzate · '+c.advSum.replace('{thr}',thrLab?thrLab[1]:'')}));
+ dt.appendChild(wpH('div',{style:'margin:6px 0 2px;font-weight:700;font-size:calc(14px*var(--fs))',text:c.thrTitle}));
+ dt.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:c.thrNote}));
+ dt.appendChild(stGrid(c.thr,c.thrCur,3,function(){return '';},c.thrPick));
+ if(c.extra)c.extra(dt);
+ dt.open=!!advOpen[c.key];
+ dt.addEventListener('toggle',function(){advOpen[c.key]=dt.open;});
+ bd.appendChild(dt);
 }
 function linePanel(){
  var bd=wpFrame('Linea di rotta'),u=unitSpeed()[3];subBack(bd,brPanel);
  lnPanelBase(bd,{
-  name:'Linea di rotta',on:gps.lineOn,
+  key:'line',name:'Linea di rotta',on:gps.lineOn,advSum:'soglia: {thr}',
   toggle:function(){gps.lineOn=!gps.lineOn;lsSet('isobate_lineon',gps.lineOn?'1':'0');gpsRedo();linePanel();},
   thrTitle:'Togli la linea quando la velocità scende sotto',
   thrNote:'«Mai»: la linea resta sempre, anche da fermo. I valori 5, 10 e 15 sono nell’unità di velocità scelta ('+u+'). La freccia resta comunque visibile.',
@@ -192,20 +200,23 @@ function linePanel(){
 }
 function bowPanel(){
  var bd=wpFrame('Linea della prua'),u=unitSpeed()[3],h=bowHeading();subBack(bd,brPanel);
+ var stEl=wpH('small',{style:'display:block;margin:0 0 4px;color:#456',text:!gps.bowOn?'Linea spenta.':(h===null?'Bussola: ancora nessun dato…':'Bussola attiva · prua '+Math.round(h)+'° · correzione '+Math.round(gps.bowOff)+'°'+(bowAutoOff()?' · linea spenta in automatico: sei sopra la soglia':''))});
  lnPanelBase(bd,{
-  name:'Linea della prua',on:gps.bowOn,
+  key:'bow',name:'Linea della prua',on:gps.bowOn,advSum:'soglia: {thr} · correzione '+Math.round(gps.bowOff)+'°',
   toggle:function(){bowSet(!gps.bowOn);bowPanel();},
   thrTitle:'Spegni la linea quando la velocità sale sopra',
   thrNote:'«Mai»: la linea resta sempre accesa. Ad alta velocità prua e rotta coincidono, quindi la linea si spegne da sola e ricompare appena rallenti. I valori sono nell’unità di velocità scelta ('+u+').',
   thr:[['never','Mai'],['2','2 '+u],['5','5 '+u],['10','10 '+u],['20','20 '+u]],thrCur:gps.bowThr,
   thrPick:function(id){gps.bowThr=id;lsSet('isobate_bowthr',id);bowDraw();},
   styles:BOWLINES,styleCur:gps.bowId,
-  stylePick:function(id){gps.bowId=id;lsSet('isobate_bowstyle',id);bowLineRefresh();wpCloseP();}
+  stylePick:function(id){gps.bowId=id;lsSet('isobate_bowstyle',id);bowLineRefresh();wpCloseP();},
+  status:stEl,
+  extra:function(dt){
+   dt.appendChild(wpH('div',{style:'margin:14px 0 4px;font-weight:700;font-size:calc(14px*var(--fs))',text:'Bussola e calibrazione'}));
+   dt.appendChild(wpH('div',null,[wpH('button',{text:'Calibra la prua adesso',on:{click:bowCalibrate}}),wpH('button',{text:'Azzera calibrazione',style:'margin-left:6px;background:#6b7c85',on:{click:function(){bowReset();bowPanel();}}})]));
+   dt.appendChild(wpH('small',{style:'display:block;margin-top:12px;color:#456;line-height:1.4',text:'La linea mostra la direzione in cui punta davvero la barca, letta dalla bussola del telefono: a bassa velocità, con vento o corrente forti è diversa dalla rotta. Fissa il telefono in verticale con il retro verso la prua, oppure piatto con il bordo alto verso la prua, lontano da motori e metalli. La bussola indica il nord magnetico: per correggere l’errore e la posizione del telefono, naviga dritto a più di 3 kn e tocca «Calibra».'}));
+  },
  });
- bd.appendChild(wpH('div',{style:'margin:18px 0 4px;font-weight:700;font-size:calc(14px*var(--fs))',text:'Bussola e calibrazione'}));
- bd.appendChild(wpH('small',{style:'display:block;margin:4px 0 10px;color:#456',text:!gps.bowOn?'Linea spenta.':(h===null?'Bussola: ancora nessun dato…':'Bussola attiva · prua '+Math.round(h)+'° · correzione '+Math.round(gps.bowOff)+'°'+(bowAutoOff()?' · linea spenta in automatico: sei sopra la soglia':''))}));
- bd.appendChild(wpH('div',null,[wpH('button',{text:'Calibra la prua adesso',on:{click:bowCalibrate}}),wpH('button',{text:'Azzera calibrazione',style:'margin-left:6px;background:#6b7c85',on:{click:function(){bowReset();bowPanel();}}})]));
- bd.appendChild(wpH('small',{style:'display:block;margin-top:12px;color:#456;line-height:1.4',text:'La linea mostra la direzione in cui punta davvero la barca, letta dalla bussola del telefono: a bassa velocità, con vento o corrente forti è diversa dalla rotta. Fissa il telefono in verticale con il retro verso la prua, oppure piatto con il bordo alto verso la prua, lontano da motori e metalli. La bussola indica il nord magnetico: per correggere l’errore e la posizione del telefono, naviga dritto a più di 3 kn e tocca «Calibra».'}));
 }
 
 var GPS_MINV=0.1543;

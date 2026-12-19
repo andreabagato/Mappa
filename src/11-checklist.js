@@ -157,10 +157,16 @@ var MNU_SVG={
  dev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7L3 12L8 17M16 7L21 12L16 17M14 5L10 19"/></svg>',
  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11V17"/><circle cx="12" cy="7.5" r="0.6" fill="currentColor"/></svg>'
 };
-function mnuClose(){menuOpen=false;qkOpen=false;if(mnuD)mnuD.style.display='none';if(qkD)qkD.style.display='none';if(mnuB)mnuB.className='';quickMark();}
+// Gesto o tasto «indietro» di Android: con un menu aperto chiude il menu (voce nella cronologia, come per le schede) invece di chiudere l’app.
+// Il passo indietro della cronologia è rimandato di un attimo: se nel frattempo si apre una scheda, questa riusa la stessa voce (vedi wpOpenP).
+var mnuBk=false; // passo indietro della cronologia già richiesto e non ancora eseguito: non va chiesto due volte
+function mnuClose(fromPop){menuOpen=false;qkOpen=false;if(mnuD)mnuD.style.display='none';if(qkD)qkD.style.display='none';if(mnuB)mnuB.className='';quickMark();
+ if(!fromPop)setTimeout(function(){if(!mnuBk&&!menuOpen&&!wpOpen&&history.state&&history.state.mn){mnuBk=true;try{history.back();}catch(e){mnuBk=false;}}},0);}
+window.addEventListener('popstate',function(){mnuBk=false;if(menuOpen)mnuClose(true);});
 function mnuToggle(){
  var era=menuOpen&&!qkOpen;mnuClose();if(era)return;
  menuOpen=true;
+ try{if(!(history.state&&(history.state.mn||history.state.wp)))history.pushState({mn:1},'');}catch(e){}
  var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y,mtop=0;
  try{mtop=mnuB.getBoundingClientRect().bottom-mc.getBoundingClientRect().top+6;}catch(e){}
  if(!(mtop>0))mtop=250;
@@ -207,7 +213,9 @@ var WpBtnCtl=mapBtn('wpnew','Nuovo waypoint','<svg width="22" height="22" viewBo
 var qkD=null,qkCl=null;
 function qkToggle(){
  var era=qkOpen;mnuClose();if(era)return;
- menuOpen=true;qkOpen=true;qkCl.textContent='Checklist ('+CL.length+')';qkD.style.display='block';quickMark();
+ menuOpen=true;qkOpen=true;
+ try{if(!(history.state&&(history.state.mn||history.state.wp)))history.pushState({mn:1},'');}catch(e){}
+ qkCl.textContent='Checklist ('+CL.length+')';qkD.style.display='block';quickMark();
 }
 var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','qkw'),bar=L.DomUtil.create('div','leaflet-bar',w);
@@ -231,7 +239,7 @@ var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
 map.addControl(new WpBtnCtl());
 map.addControl(new QuickCtl());
 map.addControl(new MenuCtl());
-map.on('click',mnuClose);
+map.on('click',function(){mnuClose();}); // senza argomento: Leaflet passerebbe l’evento e il passo indietro della cronologia verrebbe saltato
 natReady(function(){
 trkLoad();trks.forEach(trkDraw);
 if(trkRecovered)wpToast('La registrazione in corso alla chiusura dell’app è stata fermata e salvata: la trovi nell’elenco tracce.');

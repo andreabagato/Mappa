@@ -206,7 +206,7 @@ function render(){
    z.restore();
   }
  });
- if(document.getElementById('lbl').checked&&showL&&!lowRes){
+ if(document.getElementById('lbl').checked&&showL){ // le scritte restano anche mentre si trascina la mappa (a metà risoluzione): servono come riferimento
   var cands=[],zz=map.getZoom();
   tiles.forEach(function(r){labelCands(r,zp,ox,oy,out,zz,W,H,cands);});
   drawLabels(cx[1],cands,holesOf,zp,ox,oy);
@@ -268,7 +268,12 @@ function probe(la,lo){
  ['F','M','C'].some(function(L){
   var s=LV[L].s,st=240*s/960,ti=Math.floor((la-T.lat0)/st),tj=Math.floor((lo-T.lon0)/st),r=store[L+ti+'_'+tj];
   if(!r||r.st!==1)return false;var g=r.g,i=Math.round((lo-g.lon0)/g.d),j=Math.round((g.lat0-la)/g.d);
-  if(i<0||j<0||i>=N||j>=N)return false;res={land:land,d:r.depth[j*N+i],f:r.fill?r.fill[j*N+i]:0,s:s};return true;
+  if(i<0||j<0||i>=N||j>=N)return false;res={land:land,d:r.depth[j*N+i],f:r.fill?r.fill[j*N+i]:0,s:s};
+  // profondità interpolata tra le 4 celle intorno al punto (come le isobate, che sono disegnate interpolando): il valore della sola cella più vicina può distare fino a mezza cella. Se una delle 4 celle non ha dato misurato, resta il valore della cella più vicina.
+  var fi=(lo-g.lon0)/g.d,fj=(g.lat0-la)/g.d,i0=Math.floor(fi),j0=Math.floor(fj),dp=r.depth;
+  if(i0>=0&&j0>=0&&i0+1<N&&j0+1<N){var qa=dp[j0*N+i0],qb=dp[j0*N+i0+1],qc=dp[(j0+1)*N+i0],qd=dp[(j0+1)*N+i0+1];
+   if(qa>0&&qb>0&&qc>0&&qd>0){var tx=fi-i0,ty=fj-j0;res.d=(qa*(1-tx)+qb*tx)*(1-ty)+(qc*(1-tx)+qd*tx)*ty;}}
+  return true;
  });
  return res||{none:true,land:land};
 }

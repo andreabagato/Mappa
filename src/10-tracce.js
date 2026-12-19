@@ -55,7 +55,7 @@ function wpShare(){
 function wpCanShare(){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'x.gpx',{type:'application/gpx+xml'})]}));}catch(e){return false;}}
 
 var wpP=document.createElement('div');wpP.id='wpp';document.body.appendChild(wpP);
-function wpOpenP(){wpP.style.display='flex';if(!wpOpen){wpOpen=true;try{history.pushState({wp:1},'');}catch(e){}}}
+function wpOpenP(){wpP.style.display='flex';if(!wpOpen){wpOpen=true;try{if(history.state&&history.state.mn)history.replaceState({wp:1},'');else history.pushState({wp:1},'');}catch(e){}}} // se si arriva da un menu, la scheda prende il posto della sua voce nella cronologia
 function wpCloseP(fromPop){itInPanel=false;itAsking=false;tideShown=false;wpP.style.display='none';if(wpOpen){wpOpen=false;if(!fromPop){try{if(history.state&&history.state.wp)history.back();}catch(e){}}}}
 window.addEventListener('popstate',function(){if(wpOpen)wpCloseP(true);});
 var STASH=['g_lines','g_iso','g_bands','g_dev','g_src'];
