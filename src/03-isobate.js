@@ -118,13 +118,16 @@ function labelCands(r,zp,ox,oy,out,z,W,H,cands){
    for(i=0;i<n;i++){xs[i]=p[2*i]*zp-ox;ys[i]=p[2*i+1]*zp-oy;if(i)cu[i]=cu[i-1]+Math.hypot(xs[i]-xs[i-1],ys[i]-ys[i-1]);}
    var len=cu[n-1];if(len<LABEL_MIN)return;
    function pt(d){var lo=0,hi=n-1;while(hi-lo>1){var m=(lo+hi)>>1;if(cu[m]<=d)lo=m;else hi=m;}var sl=cu[hi]-cu[lo],t=sl>0?(d-cu[lo])/sl:0;return [xs[lo]+(xs[hi]-xs[lo])*t,ys[lo]+(ys[hi]-ys[lo])*t];}
-   var last=-1e9;
-   for(var D=LABEL_MIN/2;D<=len-LABEL_MIN/2;D+=30){
-    if(D-last<LABEL_GAP)continue;
+   // Posizioni ancorate alla linea e non ai pixel: i punti utili sono a multipli di 30 px «di riferimento» dall'inizio della linea (u), con u→pixel = u*fz,
+   // fz = 2^(zoom−intero): durante lo zoom le scritte restano sullo stesso punto della linea; a ogni zoom intero se ne aggiungono altre in mezzo, senza spostare quelle già presenti.
+   // Una scritta per «fetta» di 240 u (distanza sullo schermo da 240 a 480 px, come prima circa 300).
+   var fz=Math.pow(2,z-Math.floor(z)),slot=-1;
+   for(var u=0;u*fz<=len-LABEL_MIN/2;u+=30){var D=u*fz;
+    if(D<LABEL_MIN/2||Math.floor(u/240)===slot)continue;
     var a=pt(D-22),m=pt(D),b=pt(D+22),a1=Math.atan2(m[1]-a[1],m[0]-a[0]),a2=Math.atan2(b[1]-m[1],b[0]-m[0]),df=Math.abs(a1-a2);
     if(df>Math.PI)df=2*Math.PI-df;
     if(df>0.35)continue;
-    last=D;
+    slot=Math.floor(u/240);
     if(m[0]<10||m[0]>W-10||m[1]<10||m[1]>H-10)continue;
     cands.push({x:m[0],y:m[1],ang:Math.atan2(b[1]-a[1],b[0]-a[0]),lv:ln.lv,c:c,r:r,t:String(ln.lv)});
    }
