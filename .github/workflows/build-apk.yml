@@ -107,7 +107,7 @@ jobs:
         run: |
           cd apk
           npm init -y
-          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8.6.5 @capacitor/filesystem@8 @capacitor/share@8
+          npm install --no-audit --no-fund @capacitor/core@8 @capacitor/cli@8 @capacitor/android@8 @capgo/background-geolocation@8.6.5 @capacitor/filesystem@8 @capacitor/share@8 @capacitor/app@8
           node -e '
           var fs=require("fs");
           var c={appId:process.env.APP_ID,appName:process.env.APP_NOME,webDir:"www",
@@ -118,7 +118,7 @@ jobs:
           cat capacitor.config.json
           npx cap add android
           npx cap sync android
-          npm ls @capacitor/core @capacitor/android @capgo/background-geolocation @capacitor/filesystem @capacitor/share
+          npm ls @capacitor/core @capacitor/android @capgo/background-geolocation @capacitor/filesystem @capacitor/share @capacitor/app
           echo "File nell'app: $(find android/app/src/main/assets/public -type f | wc -l)"
           du -sh android/app/src/main/assets/public
 
