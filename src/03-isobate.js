@@ -244,12 +244,14 @@ map.on('zoomstart',function(){gesture=true;zLast=0;});
 map.on('moveend zoomend resize',function(){gesture=false;lowRes=false;update();});
 function xform(pt,scale){[cB,cL,cZ].forEach(function(c){L.DomUtil.setTransform(c,pt,scale);});}
 map.on('zoomanim',function(e){if(!curLL)return;xform(map._latLngToNewLayerPoint(curLL,e.zoom,e.center),map.getZoomScale(e.zoom,curZ));});
-var zq=0,zLast=0,ZG=120;
-function zFrame(){zq=0;if(!gesture)return;var n=Date.now();if(n-zLast<ZG){zq=requestAnimationFrame(zFrame);return;}zLast=n;lowRes=true;update(true);}
+// Il ridisegno del gesto è sincrono: se dura troppo il dito «va a scatti». L'intervallo si adatta al telefono: almeno 120 ms e almeno 4 volte la durata dell'ultimo ridisegno (al massimo 1 s),
+// così il disegno occupa al più un quarto del tempo e il resto resta alla gestione dei tocchi. Tra un ridisegno e l'altro i disegni seguono il gesto con la trasformazione (scala), come prima.
+var zq=0,zLast=0,ZG=120,zCost=0;
+function zFrame(){zq=0;if(!gesture)return;var n=Date.now();if(n-zLast<Math.min(1000,Math.max(ZG,zCost*4))){zq=requestAnimationFrame(zFrame);return;}zLast=n;lowRes=true;update(true);var c=Date.now()-n;zCost=Math.max(c,(zCost+c)/2);}
 map.on('zoom',function(){if(!curLL||map._animatingZoom)return;xform(map.latLngToLayerPoint(curLL),map.getZoomScale(map.getZoom(),curZ));if(!zq)zq=requestAnimationFrame(zFrame);});
 // Trascinamento lungo: i disegni coprono lo schermo più un margine. Quando il margine sta per finire si ridisegna
 // (a mezza risoluzione, come nello zoom) senza aspettare la fine del gesto; alla fine del movimento resta il disegno completo.
-var mq=0,mLast=0,MG_MIN=0.5,DG=60;
+var mq=0,mLast=0,MG_MIN=0.5,DG=60,mCost=0; // mCost: durata dell'ultimo ridisegno del trascinamento (intervallo adattivo come per lo zoom)
 function mMargin(){
  if(!curLL)return 1;
  var W=parseFloat(cB.style.width)||0,H=parseFloat(cB.style.height)||0,sz=map.getSize();
@@ -262,8 +264,8 @@ function mMargin(){
 function mFrame(){
  mq=0;
  if(gesture||map._animatingZoom||!curLL||mMargin()>MG_MIN)return;
- var n=Date.now();if(n-mLast<DG){mq=requestAnimationFrame(mFrame);return;}
- mLast=n;lowRes=true;update(true);
+ var n=Date.now();if(n-mLast<Math.min(1000,Math.max(DG,mCost*4))){mq=requestAnimationFrame(mFrame);return;}
+ mLast=n;lowRes=true;update(true);var c=Date.now()-n;mCost=Math.max(c,(mCost+c)/2);
 }
 map.on('move',function(){if(!mq)mq=requestAnimationFrame(mFrame);});
 
