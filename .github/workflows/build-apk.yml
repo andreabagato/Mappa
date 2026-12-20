@@ -66,6 +66,8 @@ jobs:
           cp index.html styles.css apk/www/
           # app.js si ricompone dai pezzi in src/ (elenco esplicito: se ne manca uno si ferma tutto)
           cat src/01-base.js src/02-satellite.js src/03-isobate.js src/04-gps.js src/05-impostazioni.js src/06-maree.js src/07-schermo.js src/08-waypoint.js src/09-itinerari.js src/10-tracce.js src/11-checklist.js src/12-avvio.js > apk/www/app.js
+          # versione: al segnaposto di APP_BUILD si sostituiscono data e ora della costruzione (ora italiana)
+          sed -i "s/__BUILD__/$(TZ=Europe/Rome date +%Y%m%d.%H%M)/" apk/www/app.js
           node --check apk/www/app.js
           cp -r tiles-data apk/www/data
           for f in manifest.webmanifest icon-192.png icon-512.png; do
