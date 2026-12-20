@@ -181,9 +181,9 @@ function allLevels(maxD){
 // Nei primi 5 m non si aggiunge nulla. Livelli: ogni 1 m fino a 30, ogni 2 fino a 100, ogni 5 fino a 200, ogni 10 fino a 300, ogni 50 fino a 500, poi ogni 200 (più i multipli di 500).
 // Marcate: solo la 25 m sotto i 50 m, poi ogni 50 m fino a 200 e ogni 500 m sempre.
 // Zoom: le linee in più da 5 a 300 m (esclusi) compaiono a blocchi, per non risultare troppo fitte da lontano (pescaBlock): blocco 1 da zoom 12, blocco 2 da 13, blocco 3 da 14 (PESCA_ZB).
-// Il disegno di tutte le linee in più si prepara già da zoom 11 (PESCA_ZP), un livello prima: al passaggio tra i blocchi non si ricalcola niente, cambia solo ciò che si vede. Da 300 m in giù (profonde) restano sempre, fino allo zoom minimo.
+// Il disegno di tutte le linee in più si prepara appena arriva il tassello (da zoom 8, PESCA_ZP, quando esistono i tasselli medi e fini): al passaggio tra i blocchi e superando zoom 11 non si ricalcola niente, cambia solo ciò che si vede. Costa circa 2–3 volte il resto del tassello; si può alzare PESCA_ZP da Sviluppatore se pesa. Da 300 m in giù (profonde) restano sempre, fino allo zoom minimo.
 // Scritte sulle linee in più: la 25 m da PESCA_Z1; le altre da PESCA_ZL, a metà densità da 15 (1 ogni 2 livelli) e a un quarto tra 14 e 15 (1 ogni 4 livelli); le profonde come le altre isobate.
-var PESCA_Z1=12,PESCA_ZL=14,PESCA_ZF=15,PESCA_ZP=11,PESCA_ZB=[12,13,14],PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
+var PESCA_Z1=12,PESCA_ZL=14,PESCA_ZF=15,PESCA_ZP=8,PESCA_ZB=[12,13,14],PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
 // maschera: 1 = linee in più meno profonde di 300 m, 2 = linee profonde (300 m e oltre). Le profonde si calcolano ovunque (anche nei riquadri grossolani), le altre da PESCA_ZP e non nei riquadri grossolani.
 function pescaMask(rec,z){return quickTools.pesca?(2|((z>=PESCA_ZP&&rec.L!=='C')?1:0)):0;}
 function pescaExtra(maxD,base,pm){

@@ -275,7 +275,8 @@ var TEMPI=[
  ['tmax','Tetto massimo dell’intervallo (zoom e trascinamento)',1000,100,5000,function(){return TMAX;},function(v){TMAX=v;},'ms'],
  ['tmul','Moltiplicatore: intervallo = durata dell’ultimo ridisegno × questo numero (0 = fisso)',4,0,10,function(){return TMUL;},function(v){TMUL=v;},'×'],
  ['band','Attesa prima di ridisegnare i colori (cambio tavolozza o posizione)',80,0,1000,function(){return BAND_MS;},function(v){BAND_MS=v;},'ms'],
- ['splash','Logo all’avvio: durata (vale dal prossimo avvio; 0 = nessun logo)',2000,0,10000,function(){return SPLASH_MS;},function(v){SPLASH_MS=v;},'ms']
+ ['splash','Logo all’avvio: durata (vale dal prossimo avvio; 0 = nessun logo)',2000,0,10000,function(){return SPLASH_MS;},function(v){SPLASH_MS=v;},'ms'],
+ ['pzp','Isobate pesca: zoom da cui si preparano le linee in più (8 = appena arrivano i tasselli; 12 = solo quando servono; vale per i tasselli nuovi)',8,6,14,function(){return PESCA_ZP;},function(v){PESCA_ZP=v;},'zoom']
 ];
 function tempiSave(){var o={};TEMPI.forEach(function(t){if(t[5]()!==t[2])o[t[0]]=t[5]();});if(Object.keys(o).length)lsSet('isobate_tempi',JSON.stringify(o));else lsDel('isobate_tempi');}
 try{var tpj=JSON.parse(lsGet('isobate_tempi')||'null');if(tpj&&typeof tpj==='object')TEMPI.forEach(function(t){var v=tpj[t[0]];if(typeof v==='number'&&isFinite(v)&&v>=t[3]&&v<=t[4])t[6](v);});}catch(e){}

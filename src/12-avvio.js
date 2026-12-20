@@ -149,6 +149,11 @@ try{
  document.addEventListener('pointercancel',rpClear,true);
 }catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
+// Ultima posizione: si salva 1,5 s dopo l'ultimo spostamento e quando l'app va in secondo piano; alla riapertura la mappa riparte da lì (vedi 01-base.js).
+var viewT=0;
+function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom())}));}catch(e){}}
+map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
+try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
 // Logo iniziale: per SPLASH_MS (2 s) si vede solo il logo e sotto proseguono i caricamenti (GPS, tasselli, disegno); poi dissolvenza. Nessuna scritta né indicatore di caricamento.
 (function(){
  var sp=document.getElementById('splash');if(!sp)return;
