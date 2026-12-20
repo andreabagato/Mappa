@@ -168,3 +168,6 @@ body.pick .leaflet-top.leaflet-left .leaflet-control:not(.leaflet-control-zoom){
 #qkd{position:absolute;top:100%;left:0}
 .qksw{margin-left:auto;width:52px;height:28px;border-radius:8px;border:1.5px solid #8a97a0;color:#456;display:flex;align-items:center;justify-content:center;font-size:calc(12px*var(--fs));font-weight:800}
 .qksw.on{background:#15803d;border-color:#15803d;color:#fff}
+#splash{position:fixed;top:0;right:0;bottom:0;left:0;z-index:6000;display:flex;align-items:center;justify-content:center;background:var(--blu-scuro);transition:opacity .6s ease}
+#splash img{width:min(52vw,240px);height:auto;border-radius:22%}
+#splash.out{opacity:0;pointer-events:none}
