@@ -149,4 +149,10 @@ try{
  document.addEventListener('pointercancel',rpClear,true);
 }catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
+// Logo iniziale: per SPLASH_MS (2 s) si vede solo il logo e sotto proseguono i caricamenti (GPS, tasselli, disegno); poi dissolvenza. Nessuna scritta né indicatore di caricamento.
+(function(){
+ var sp=document.getElementById('splash');if(!sp)return;
+ function out(){sp.className='out';setTimeout(function(){try{sp.parentNode.removeChild(sp);}catch(e){}},700);}
+ if(SPLASH_MS>0)setTimeout(out,SPLASH_MS);else try{sp.parentNode.removeChild(sp);}catch(e){}
+}());
 })(); // fine del blocco aperto in 01-base.js: tutto il codice sta qui dentro, così trkSafeSave vede trkCur

@@ -246,6 +246,7 @@ map.on('click',function(){mnuClose();}); // senza argomento: Leaflet passerebbe 
 var natApp=null;
 function backPress(){
  var e=document.getElementById('esc'),a=document.getElementById('avv'),b,i;
+ if(document.getElementById('splash'))return;
  if(e){document.body.removeChild(e);return;}
  if(a){document.body.removeChild(a);return;}
  if(itPicking){itPickEnd(false);return;}
