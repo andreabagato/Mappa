@@ -97,9 +97,6 @@ function devPanel(){
  });
  tsec.appendChild(wpH('button',{type:'button',text:'Ripristina i valori standard',on:{click:function(){TEMPI.forEach(function(t,k){t[6](t[2]);tin[k].value=String(t[2]);});tempiSave();}}}));
  bd.appendChild(tsec);
- var cbT=wpH('input',{type:'checkbox',class:'sw'});cbT.checked=tideDemo;
- cbT.addEventListener('change',function(){tideDemo=cbT.checked;lsSet('isobate_tide_demo',tideDemo?'1':'0');});
- bd.appendChild(wpH('label',{},[cbT,' Maree: usa dati di prova (inventati, non reali)']));
 }
 // Avviso di sicurezza: al primo avvio e poi richiamabile da «Informazioni e sicurezza». La chiave isobate_avviso ricorda solo che è stato letto.
 function avvShow(){
@@ -127,7 +124,7 @@ function srcPanel(){
  });
  bd.appendChild(vr);
  stashPut(bd,'g_src');
- bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));
+ bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));bd.appendChild(wpH('p',{text:TIDE_CREDIT}));
 }
 var verEl=document.createElement('div');verEl.id='ver';verEl.textContent=APP_TAG;map.getContainer().appendChild(verEl);
 cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento della mappa (tocca per cambiare)';
