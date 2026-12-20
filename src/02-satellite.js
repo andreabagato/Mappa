@@ -181,9 +181,9 @@ function allLevels(maxD){
 // Nei primi 5 m non si aggiunge nulla. Livelli: ogni 1 m fino a 30, ogni 2 fino a 100, ogni 5 fino a 200, ogni 10 fino a 300, ogni 50 fino a 500, poi ogni 200 (più i multipli di 500).
 // Marcate: solo la 25 m sotto i 50 m, poi ogni 50 m fino a 200 e ogni 500 m sempre.
 // Zoom: le linee in più da 5 a 300 m (esclusi) compaiono a blocchi, per non risultare troppo fitte da lontano (pescaBlock): blocco 1 da zoom 12, blocco 2 da 13, blocco 3 da 14 (PESCA_ZB).
-// Il disegno di tutte le linee in più si prepara appena arriva il tassello (da zoom 8, PESCA_ZP, quando esistono i tasselli medi e fini): al passaggio tra i blocchi e superando zoom 11 non si ricalcola niente, cambia solo ciò che si vede. Costa circa 2–3 volte il resto del tassello; si può alzare PESCA_ZP da Sviluppatore se pesa. Da 300 m in giù (profonde) restano sempre, fino allo zoom minimo.
+// Il disegno di tutte le linee in più si prepara appena arriva il tassello (da zoom 8, PESCA_ZP, quando esistono i tasselli medi e fini): al passaggio tra i blocchi e superando zoom 11 non si ricalcola niente, cambia solo ciò che si vede. Costa circa 2–3 volte il resto del tassello; si può alzare PESCA_ZP da Sviluppatore se pesa. Anche le linee in più oltre 300 m compaiono a blocchi (da zoom 6, 8 e 10); i livelli di base restano sempre visibili.
 // Scritte sulle linee in più: la 25 m da PESCA_Z1; le altre da PESCA_ZL, a metà densità da 15 (1 ogni 2 livelli) e a un quarto tra 14 e 15 (1 ogni 4 livelli); le profonde come le altre isobate.
-var PESCA_Z1=12,PESCA_ZL=14,PESCA_ZF=15,PESCA_ZP=8,PESCA_ZB=[12,13,14],PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
+var PESCA_Z1=12,PESCA_ZL=14,PESCA_ZF=15,PESCA_ZP=8,PESCA_ZB=[12,13,14],PESCA_ZD=[6,8,10],PS_MAJ={color:'#ffe08a',w:1.6},PS_MIN={color:'#fff3c4',w:0.7};
 // maschera: 1 = linee in più meno profonde di 300 m, 2 = linee profonde (300 m e oltre). Le profonde si calcolano ovunque (anche nei riquadri grossolani), le altre da PESCA_ZP e non nei riquadri grossolani.
 function pescaMask(rec,z){return quickTools.pesca?(2|((z>=PESCA_ZP&&rec.L!=='C')?1:0)):0;}
 function pescaExtra(maxD,base,pm){
@@ -196,13 +196,15 @@ function pescaExtra(maxD,base,pm){
 function pescaMajor(v){return v===25||(v>=50&&v<=200&&v%50===0)||(v>=500&&v%500===0);}
 // Blocco (1, 2 o 3) in cui compare una linea in più sotto i 300 m. Blocco 1: la 25, le decine da 60 a 90, da 110 a 190 (tranne 150) e le centinaia pari da 220 a 280 (20 a 20).
 // Blocco 2: i pari da 6 a 28 e i multipli di 4 da 32 a 96, più 210, 230, 250, 270, 290. Blocco 3: il resto (i dispari da 7 a 29, gli altri pari da 34 a 98 e i multipli di 5 dispari da 105 a 195).
+// Linee in più oltre i 300 m (21): blocco 1 (da zoom 6) i multipli di 400; blocco 2 (da 8) gli altri multipli di 200; blocco 3 (da 10) 350 e 450 (PESCA_ZD).
 function pescaBlock(v){
+ if(v>=300)return v%400===0?1:(v%200===0?2:3);
  if(v<=30)return v===25?1:(v%2===0?2:3);
  if(v<=100)return v%10===0?1:(v%4===0?2:3);
  if(v<=200)return v%10===0?1:3;
  return v%20===0?1:2;
 }
-function pescaVis(ln,z){return !ln.x||ln.lv>=300||z>=PESCA_ZB[pescaBlock(ln.lv)-1];}
+function pescaVis(ln,z){return !ln.x||z>=(ln.lv>=300?PESCA_ZD:PESCA_ZB)[pescaBlock(ln.lv)-1];}
 function pescaStyle(ln,on,z){
  if(!on)return ln.x?null:ln;
  if(ln.lv===0)return ln;
@@ -213,7 +215,7 @@ function pescaStep(v){return v<=30?1:v<=100?2:v<=200?5:10;}
 // classe di etichetta di una linea in più (0 = nessuna scritta)
 function pescaLabel(ln,z){
  var v=ln.lv;
- if(v>=300)return lblClass(v);
+ if(v>=300)return pescaVis(ln,z)?lblClass(v):0; // la scritta solo se la linea è visibile
  if(z<PESCA_Z1)return 0;
  if(v===25)return 2;
  if(z<PESCA_ZL)return 0;
