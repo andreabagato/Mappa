@@ -457,7 +457,7 @@ function gpsOk(p){
  var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;gps.t=p.timestamp;gpsFeed(c);
  if(gps.zooming)gps.pend=true;else gpsLayers();
  trkPoint(c,p.timestamp);
- if(gps.first){gps.first=false;map.setView(ll,Math.max(map.getZoom(),14));}
+ if(gps.first){gps.first=false;if(covB&&!covB.contains(ll))wpToast('Sei fuori dall’area coperta dai dati: la mappa mostra solo la zona preparata.',null,9000);map.setView(ll,Math.max(map.getZoom(),14));}
  else if(gps.follow&&!gps.zooming)map.panTo(ll);
  gpsRender();
 }

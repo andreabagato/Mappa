@@ -95,6 +95,12 @@ function loadIndex(){
  .then(function(r){if(!r.ok)throw 0;return r.json();})
  .then(function(t){
   idxBusy=false;T=t;
+  // Scorrimento limitato all'area dei tasselli medi e fini che abbiamo (da tiles.json): niente giri del mondo; lo zoom minimo è quello che riempie lo schermo (da 6 a 9)
+  var la0=90,la1=-90,lo0=180,lo1=-180;
+  ['M','F'].forEach(function(lv){var st=240*LV[lv].s/960;(t.levels[lv]||[]).forEach(function(k){var p=String(k).split('_'),ti=+p[0],tj=+p[1];if(!isFinite(ti)||!isFinite(tj))return;var a=t.lat0+ti*st,o=t.lon0+tj*st;if(a<la0)la0=a;if(a+st>la1)la1=a+st;if(o<lo0)lo0=o;if(o+st>lo1)lo1=o+st;});});
+  if(la1>la0&&lo1>lo0){
+   try{covB=L.latLngBounds([la0,lo0],[la1,lo1]);map.options.maxBoundsViscosity=1;map.setMaxBounds(covB);map.setMinZoom(Math.max(6,Math.min(9,map.getBoundsZoom(covB,true))));}catch(e){covB=null;}
+  }
   ['C','M','F'].forEach(function(L){avail[L]={};(t.levels[L]||[]).forEach(function(k){avail[L][k]=1;});});
   (t.coast||[]).forEach(function(k){coastAvail[k]=1;});
   update();

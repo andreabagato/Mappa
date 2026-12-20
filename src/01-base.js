@@ -1,4 +1,6 @@
 (function(){
+// Versione mostrata in basso sulla mappa e in «Informazioni e sicurezza». Alzare APP_VER a ogni APK dato agli amici; il segnaposto di APP_BUILD lo sostituisce il workflow con data e ora.
+var APP_VER='0.1.0 alfa 1',APP_BUILD='__BUILD__',APP_TAG='v'+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
 var DEG=Math.PI/180;
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}

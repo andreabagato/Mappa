@@ -65,7 +65,7 @@ function mapPanel(){
  bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Con «Rotta in alto» la mappa ruota e si blocca su di te. Puoi cambiare anche toccando la bussola in alto a destra.'}));
  bd.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},setOrient));
  tit('Sfondo');
- bd.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Sabbia'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
+ bd.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
  tit('Trasparenza dei colori del fondale');
  var cur=Math.round((parseFloat(map.getPane('bands').style.opacity)||0)*100),lab=wpH('span',{style:'float:right;font-weight:700',text:cur+'%'});
  bd.appendChild(wpH('p',{style:'margin:0 0 4px;color:#456;font-size:calc(12px*var(--fs))'},['Verso sinistra i colori sono più trasparenti, verso destra più intensi.',lab]));
@@ -117,9 +117,19 @@ function avvShow(){
 function srcPanel(){
  var bd=wpFrame('Informazioni e sicurezza');
  bd.appendChild(wpH('button',{text:'Avviso di sicurezza',type:'button',style:'margin:0 0 14px',on:{click:avvShow}}));
+ // 5 tocchi di fila sulla versione sbloccano «Sviluppatore» nel menu (resta per sempre, chiave isobate_dev)
+ var vt=0,vn=0,vr=wpH('div',{style:'margin:0 0 14px;color:#456;font-size:calc(13px*var(--fs));user-select:none',text:'Versione '+APP_TAG.slice(1)});
+ vr.addEventListener('click',function(){
+  var n=Date.now();vn=(n-vt<2000)?vn+1:1;vt=n;
+  if(vn<5)return;vn=0;
+  if(lsGet('isobate_dev')==='1'){wpToast('La modalità sviluppatore è già attiva.');return;}
+  lsSet('isobate_dev','1');if(devUnlock)devUnlock();wpToast('Modalità sviluppatore attivata: ora trovi «Sviluppatore» nel menu.');
+ });
+ bd.appendChild(vr);
  stashPut(bd,'g_src');
  bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));
 }
+var verEl=document.createElement('div');verEl.id='ver';verEl.textContent=APP_TAG;map.getContainer().appendChild(verEl);
 cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento della mappa (tocca per cambiare)';
 cmpEl.innerHTML='<svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 3L21 16H9Z" fill="#e11d48"/><path d="M15 27L9 16H21Z" fill="#8a97a0"/><text x="15" y="12.8" text-anchor="middle" font-size="6.5" font-weight="800" font-family="Arial,sans-serif" fill="#ffffff">N</text></svg>';
 map.getContainer().appendChild(cmpEl);L.DomEvent.disableClickPropagation(cmpEl);

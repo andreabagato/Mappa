@@ -172,6 +172,7 @@ function mnuToggle(){
  if(!(mtop>0))mtop=250;
  mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className='open';
 }
+var devUnlock=null; // aggiunge la voce «Sviluppatore» al menu (si sblocca con 5 tocchi sulla versione, vedi srcPanel)
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
  mnuB=wpH('a',{href:'#',id:'mnub',title:'Menu','aria-label':'Menu',role:'button'});
@@ -194,7 +195,8 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  item('Personalizza barca e rotta',MNU_SVG.boat,brPanel);
  fine(item('Impostazioni',MNU_SVG.set,settingsPanel));
  item('Informazioni e sicurezza',MNU_SVG.info,srcPanel);
- item('Sviluppatore',MNU_SVG.dev,devPanel);
+ devUnlock=function(){if(devUnlock.done)return;devUnlock.done=true;item('Sviluppatore',MNU_SVG.dev,devPanel);};
+ if(lsGet('isobate_dev')==='1')devUnlock();
  mnuB.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuToggle();});
  w.appendChild(mnuB);w.appendChild(mnuD);
  L.DomEvent.disableClickPropagation(w);return w;

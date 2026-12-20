@@ -86,7 +86,7 @@ map.getPane('bands').style.opacity=(bandOpSaved!==null&&bandOpSaved!==''&&+bandO
 map.createPane('zone').style.zIndex=420;
 map.createPane('isolines').style.zIndex=450;
 var lineR=L.canvas({pane:'isolines'}),osmG=L.layerGroup().addTo(map);
-var T=null,avail={},coastAvail={},store={},coastLoaded={},coastTiles={},bytes=0,N=241,errN=0,errLast='';
+var T=null,covB=null,avail={},coastAvail={},store={},coastLoaded={},coastTiles={},bytes=0,N=241,errN=0,errLast='';
 var LV={C:{s:16,z:0,o:0},M:{s:4,z:8,o:1},F:{s:1,z:10,o:2}};
 var KIND={rock:'Scoglio',wreck:'Relitto',obstruction:'Ostacolo',reef:'Scogliera/secca',shoal:'Secca'};
 var statusEl=document.getElementById('status');
@@ -161,7 +161,7 @@ function parseLevels(){
  return Array.from(new Set(v)).sort(function(a,b){return a-b;});
 }
 // Ogni tavolozza ha la sua terraferma (land): scura e di tinta diversa dal mare, così stacca dalle acque basse (dove confina davvero) e dalla linea bianca della costa.
-var BAND_PALS=[{n:'Standard',land:'#6a502f',a:'#c9f0f2',b:'#082a5c',deep:[[500,'#0a2350'],[1000,'#1a1b55'],[2000,'#241048'],[4000,'#12082a']]},{n:'Verde mare',land:'#7b5132',a:'#d9f5e3',b:'#0a4a4a',deep:[[500,'#083a40'],[1000,'#0a2a3a'],[2000,'#0a1f30'],[4000,'#06121f']]},{n:'Viola',land:'#496336',a:'#f3e6fa',b:'#4a1a78',deep:[[500,'#3a1264'],[1000,'#2a0f50'],[2000,'#1c0a3a'],[4000,'#10061f']]},{n:'Sabbia',land:'#3e6237',a:'#fff1c9',b:'#7a2e0a',deep:[[500,'#5e220a'],[1000,'#431808'],[2000,'#2d1005'],[4000,'#1a0a03']]},{n:'Grigio',land:'#596534',a:'#f2f2f2',b:'#2b2f36',deep:[[500,'#262a30'],[1000,'#1d2025'],[2000,'#14161a'],[4000,'#0b0c0e']]}];
+var BAND_PALS=[{n:'Blu',land:'#6a502f',a:'#c9f0f2',b:'#082a5c',deep:[[500,'#0a2350'],[1000,'#1a1b55'],[2000,'#241048'],[4000,'#12082a']]},{n:'Verde mare',land:'#7b5132',a:'#d9f5e3',b:'#0a4a4a',deep:[[500,'#083a40'],[1000,'#0a2a3a'],[2000,'#0a1f30'],[4000,'#06121f']]},{n:'Viola',land:'#496336',a:'#f3e6fa',b:'#4a1a78',deep:[[500,'#3a1264'],[1000,'#2a0f50'],[2000,'#1c0a3a'],[4000,'#10061f']]},{n:'Sabbia',land:'#3e6237',a:'#fff1c9',b:'#7a2e0a',deep:[[500,'#5e220a'],[1000,'#431808'],[2000,'#2d1005'],[4000,'#1a0a03']]},{n:'Grigio',land:'#596534',a:'#f2f2f2',b:'#2b2f36',deep:[[500,'#262a30'],[1000,'#1d2025'],[2000,'#14161a'],[4000,'#0b0c0e']]}];
 var bandPal=0,bandShift=0,bandK=1,bandCache={},bandT=0,BAND_MS=80; // BAND_MS: attesa prima di ridisegnare i colori (regolabile da Sviluppatore → Tempi di ridisegno)
 function bandLoad(){var bp=parseInt(lsGet('isobate_bandpal'),10),bs=parseInt(lsGet('isobate_bandshift'),10);bandPal=(bp>=0&&bp<BAND_PALS.length)?bp:0;bandShift=(bs>=-100&&bs<=100)?bs:0;bandK=Math.pow(2,bandShift/100);bandCache={};}
 try{bandLoad();}catch(e){bandPal=0;bandShift=0;bandK=1;bandCache={};}
