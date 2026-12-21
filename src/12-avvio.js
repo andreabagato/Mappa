@@ -160,7 +160,7 @@ var viewT=0;
 function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom())}));}catch(e){}}
 map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
-// Logo iniziale: per SPLASH_MS (2 s) si vede solo il logo e sotto proseguono i caricamenti (GPS, tasselli, disegno); poi dissolvenza. Nessuna scritta né indicatore di caricamento.
+// Schermata iniziale: per SPLASH_MS (5 s) si vedono il logo e l'avviso di sicurezza, a ogni apertura, senza pulsanti; sotto proseguono i caricamenti (GPS, tasselli, disegno); poi dissolvenza. Nessun indicatore di caricamento.
 (function(){
  var sp=document.getElementById('splash');if(!sp)return;
  function out(){sp.className='out';setTimeout(function(){try{sp.parentNode.removeChild(sp);}catch(e){}},700);}

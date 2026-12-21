@@ -287,5 +287,5 @@ if(navigator.geolocation)gpsStart();
 setInterval(gpsSegnale,1000); // controllo del segnale GPS (vibrazione dopo 10 s senza letture)
 if(lsGet('isobate_orient')==='course')setOrient('course',true);
 if(gps.bowOn)bowStart();
-if(lsGet('isobate_avviso')!=='1')avvShow();
+// l'avviso di sicurezza compare a ogni apertura nella schermata iniziale (index.html, 01-base.js, 12-avvio.js)
 

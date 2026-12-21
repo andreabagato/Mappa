@@ -1,6 +1,10 @@
 (function(){
 // Versione mostrata in basso sulla mappa e in «Informazioni e sicurezza». Alzare APP_VER a ogni APK dato agli amici; il segnaposto di APP_BUILD lo sostituisce il workflow con data e ora.
 var APP_VER='0.1.0 alfa 1',APP_BUILD='__BUILD__',APP_TAG='v'+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
+// Testo dell'avviso di sicurezza: unico per la schermata iniziale (a ogni apertura) e per la scheda «Informazioni e sicurezza» (avvShow in 07-schermo.js).
+var AVV_TXT=['Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.','Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.','Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'];
+// il testo si scrive nella schermata iniziale subito, prima del resto dell'avvio
+(function(){var b=document.getElementById('splashtxt');if(!b)return;var h=document.createElement('h2');h.textContent='Avviso di sicurezza';b.appendChild(h);AVV_TXT.forEach(function(t){var p=document.createElement('p');p.textContent=t;b.appendChild(p);});b.className='on';}());
 var DEG=Math.PI/180;
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);return true;}catch(e){return false;}}

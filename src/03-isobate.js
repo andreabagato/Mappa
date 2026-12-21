@@ -246,7 +246,7 @@ function xform(pt,scale){[cB,cL,cZ].forEach(function(c){L.DomUtil.setTransform(c
 map.on('zoomanim',function(e){if(!curLL)return;xform(map._latLngToNewLayerPoint(curLL,e.zoom,e.center),map.getZoomScale(e.zoom,curZ));});
 // Il ridisegno del gesto è sincrono: se dura troppo il dito «va a scatti». L'intervallo si adatta al telefono: almeno 120 ms e almeno 4 volte la durata dell'ultimo ridisegno (al massimo 1 s: valori standard, regolabili),
 // così il disegno occupa al più un quarto del tempo e il resto resta alla gestione dei tocchi. Tra un ridisegno e l'altro i disegni seguono il gesto con la trasformazione (scala), come prima.
-var zq=0,zLast=0,ZG=120,zCost=0,TMAX=1000,TMUL=4,SPLASH_MS=2000; // TMAX e TMUL: tetto e moltiplicatore dell'intervallo adattivo (regolabili da Sviluppatore → Tempi di ridisegno)
+var zq=0,zLast=0,ZG=120,zCost=0,TMAX=1000,TMUL=4,SPLASH_MS=5000; // TMAX e TMUL: tetto e moltiplicatore dell'intervallo adattivo (regolabili da Sviluppatore → Tempi di ridisegno)
 function zFrame(){zq=0;if(!gesture)return;var n=Date.now();if(n-zLast<Math.max(ZG,Math.min(TMAX,zCost*TMUL))){zq=requestAnimationFrame(zFrame);return;}zLast=n;lowRes=true;update(true);var c=Date.now()-n;zCost=Math.max(c,(zCost+c)/2);}
 map.on('zoom',function(){if(!curLL||map._animatingZoom)return;xform(map.latLngToLayerPoint(curLL),map.getZoomScale(map.getZoom(),curZ));if(!zq)zq=requestAnimationFrame(zFrame);});
 // Trascinamento lungo: i disegni coprono lo schermo più un margine. Quando il margine sta per finire si ridisegna
@@ -275,7 +275,7 @@ var TEMPI=[
  ['tmax','Tetto massimo dell’intervallo (zoom e trascinamento)',1000,100,5000,function(){return TMAX;},function(v){TMAX=v;},'ms'],
  ['tmul','Moltiplicatore: intervallo = durata dell’ultimo ridisegno × questo numero (0 = fisso)',4,0,10,function(){return TMUL;},function(v){TMUL=v;},'×'],
  ['band','Attesa prima di ridisegnare i colori (cambio tavolozza o posizione)',80,0,1000,function(){return BAND_MS;},function(v){BAND_MS=v;},'ms'],
- ['splash','Logo all’avvio: durata (vale dal prossimo avvio; 0 = nessun logo)',2000,0,10000,function(){return SPLASH_MS;},function(v){SPLASH_MS=v;},'ms'],
+ ['splash','Schermata iniziale (logo e avviso di sicurezza): durata (vale dal prossimo avvio; 0 = nessuna schermata)',5000,0,15000,function(){return SPLASH_MS;},function(v){SPLASH_MS=v;},'ms'],
  ['pzp','Isobate pesca: zoom da cui si preparano le linee in più (8 = appena arrivano i tasselli; 12 = solo quando servono; vale per i tasselli nuovi)',8,6,14,function(){return PESCA_ZP;},function(v){PESCA_ZP=v;},'zoom']
 ];
 function tempiSave(){var o={};TEMPI.forEach(function(t){if(t[5]()!==t[2])o[t[0]]=t[5]();});if(Object.keys(o).length)lsSet('isobate_tempi',JSON.stringify(o));else lsDel('isobate_tempi');}

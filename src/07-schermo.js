@@ -98,17 +98,15 @@ function devPanel(){
  tsec.appendChild(wpH('button',{type:'button',text:'Ripristina i valori standard',on:{click:function(){TEMPI.forEach(function(t,k){t[6](t[2]);tin[k].value=String(t[2]);});tempiSave();}}}));
  bd.appendChild(tsec);
 }
-// Avviso di sicurezza: al primo avvio e poi richiamabile da «Informazioni e sicurezza». La chiave isobate_avviso ricorda solo che è stato letto.
+// Avviso di sicurezza richiamabile da «Informazioni e sicurezza» (con «Ho capito»). A ogni apertura compare già nella schermata iniziale (index.html, 01-base.js, 12-avvio.js). La chiave isobate_avviso ricorda solo che è stato letto.
 function avvShow(){
  if(document.getElementById('avv'))return;
  var d=wpH('div',{id:'avv',role:'dialog','aria-modal':'true','aria-label':'Avviso di sicurezza'});
  d.appendChild(wpH('div',{class:'avvb'},[
-  wpH('h2',{text:'Mappa isobate – avviso di sicurezza'}),
-  wpH('p',{text:'Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.'}),
-  wpH('p',{text:'Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.'}),
-  wpH('p',{text:'Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'}),
+  wpH('h2',{text:'Mappa isobate – avviso di sicurezza'})
+ ].concat(AVV_TXT.map(function(t){return wpH('p',{text:t});}),[
   wpH('button',{text:'Ho capito',type:'button',on:{click:function(){lsSet('isobate_avviso','1');document.body.removeChild(d);}}})
- ]));
+ ])));
  document.body.appendChild(d);
 }
 function srcPanel(){
