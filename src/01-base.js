@@ -81,4 +81,5 @@ try{viewSaved=JSON.parse(lsGet('isobate_view')||'null');}catch(e){}
 if(!(viewSaved&&typeof viewSaved.lat==='number'&&typeof viewSaved.lng==='number'&&typeof viewSaved.z==='number'&&Math.abs(viewSaved.lat)<=85&&Math.abs(viewSaved.lng)<=180&&viewSaved.z>=6&&viewSaved.z<=20))viewSaved=null;
 var map=L.map('map',{minZoom:6,maxZoom:20}).setView(viewSaved?[viewSaved.lat,viewSaved.lng]:[40.2,12.6],viewSaved?Math.round(viewSaved.z):7);
 var OSM_CRED='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
+if(map.zoomControl&&map.zoomControl.setPosition)map.zoomControl.setPosition('bottomleft'); // zoom in basso a sinistra, in un riquadro (vedi styles.css)
 map.attributionControl.setPrefix(false);map.attributionControl.addAttribution(OSM_CRED);// Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).

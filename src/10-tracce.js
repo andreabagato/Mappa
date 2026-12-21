@@ -123,8 +123,8 @@ function wpEdit(id){
   msel=selectRow(MOON_NAMES.map(function(n,i){return [i,MOON_EMO[i]+' '+n];}),mn,function(v){mn=+v;mic.textContent=MOON_EMO[mn];mic.setAttribute('aria-label',MOON_NAMES[mn]);},'Fase lunare','flex:1;min-width:0;margin:0');
  bd.appendChild(wpH('div',{style:'display:flex;align-items:center;gap:10px;margin-top:6px'},[mic,msel,wpTideIcon(w,26)].filter(Boolean)));
  bd.appendChild(wpH('small',{style:'display:block;margin:8px 0;color:#456',text:coordFmt(w.lat,w.lon)+' · '+wpDepthTxt(w)+' · '+wpFmtDate(w.t)}));
- var del=wpH('button',{text:'Elimina',class:'wpd',style:'margin-left:6px'}),armed=false;
- del.addEventListener('click',function(){if(!armed){armed=true;del.textContent='Tocca ancora per eliminare';return;}wpDelete(id);wpCloseP();});
+ var del=wpH('button',{text:'Elimina',class:'wpd',style:'margin-left:6px'});
+ del.addEventListener('click',function(){askConfirm('Eliminare il waypoint?','«'+((nm.value||'').trim()||w.name||'Punto')+'» verrà eliminato.','Sì, elimina',function(){wpDelete(id);wpCloseP();});});
  bd.appendChild(wpH('div',null,[
   wpH('button',{text:'Salva',on:{click:function(){vibra('corta');w.name=(nm.value||'').trim().slice(0,80)||wpNextName();w.note=(nt.value||'').trim().slice(0,500);w.icon=icon;w.moon=mn;wpSave();wpDraw(w);if(gps.c)gpsRender();wpCloseP();}}}),
   del,wpH('button',{text:'Annulla',style:'margin-left:6px;background:#6b7c85',on:{click:function(){wpCloseP();}}})
@@ -330,7 +330,7 @@ function trkList(){
  var bd=wpFrame('Tracce ('+trks.length+')'),u=trkUsage(),pc=natFiles?0:Math.min(100,Math.round(u/TRK_LIM*100));
  bd.appendChild(wpH('div',{class:'trkbar'},[wpH('div',{class:'trkfill'+(pc>=95?' r':(pc>=80?' o':'')),style:'width:'+pc+'%'})]));
  bd.appendChild(wpH('small',{style:'display:block;margin:4px 0 8px;color:'+(pc>=80?'#b45309':'#456'),text:natFiles?'Spazio usato: '+trkFmtSize(u):'Spazio usato: '+trkFmtSize(u)+' di circa '+trkFmtSize(TRK_LIM)+' ('+pc+'%)'+(pc>=80?' – esporta e cancella le tracce vecchie':'')}));
- if(trkCur){bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:'● In registrazione'}),wpH('small',{text:trkSummary(trkCur)+' · '+trkCur.pts.length+' punti'}),wpH('div',{class:'bt'},[wpH('button',{text:'Ferma e salva',on:{click:function(){vibra('corta');trkStop();trkList();}}})])]));}
+ if(trkCur){bd.appendChild(wpH('div',{class:'wprow'},[wpH('b',{text:'● In registrazione'}),wpH('small',{text:trkSummary(trkCur)+' · '+trkCur.pts.length+' punti'}),wpH('div',{class:'bt'},[wpH('button',{text:'Ferma e salva',on:{click:function(){askConfirm('Fermare la registrazione?','La traccia verrà salvata fin qui.','Ferma e salva',function(){vibra('corta');trkStop();trkList();});}}})])]));}
  var inp=wpH('input',{type:'file',style:'display:none'});
  inp.addEventListener('change',function(){
   var f=inp.files&&inp.files[0];if(!f)return;

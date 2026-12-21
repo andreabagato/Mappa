@@ -81,22 +81,49 @@ function mapPanel(){
  bd.appendChild(wpH('input',{type:'range',min:'-100',max:'100',step:'5',value:String(bandShift),'aria-label':'Posizione delle sfumature',style:'width:100%',on:{input:function(e){bandApply(bandPal,+e.target.value,true);}}}));
  bd.appendChild(wpH('div',{style:'display:flex;justify-content:space-between;color:#456;font-size:calc(12px*var(--fs))'},[wpH('span',{text:'Meno profondo'}),wpH('span',{text:'Più profondo'})]));
 }
+// Righe numeriche regolabili di Sviluppatore. tbl: [id, nome, standard, min, max, leggi, scrivi, unità]; save salva dopo ogni modifica; extra (facoltativa) si esegue al ripristino. Restituisce i campi.
+function devRows(sec,tbl,save,resetLabel,extra){
+ var tin=[];
+ tbl.forEach(function(t){
+  var inp=wpH('input',{type:'number',inputmode:'numeric',min:String(t[3]),max:String(t[4]),step:'1','aria-label':t[1],value:String(t[5]()),style:'width:110px;min-height:44px;padding:8px;border:1px solid var(--bordo-forte);border-radius:var(--r-l);font:inherit'});
+  tin.push(inp);
+  inp.addEventListener('input',function(){var v=Math.round(+inp.value);if(inp.value!==''&&isFinite(v)&&v>=t[3]&&v<=t[4]){t[6](v);save();}});
+  inp.addEventListener('change',function(){var v=Math.round(+inp.value);if(!isFinite(v)||inp.value==='')v=t[5]();v=Math.max(t[3],Math.min(t[4],v));t[6](v);save();inp.value=String(v);});
+  sec.appendChild(wpH('div',{style:'margin:10px 0'},[wpH('div',{style:'font-size:calc(14px*var(--fs));margin-bottom:4px',text:t[1]}),inp,wpH('span',{text:' '+t[7]+'  (standard '+t[2]+'; da '+t[3]+' a '+t[4]+')',style:'color:#456;font-size:calc(12px*var(--fs))'})]));
+ });
+ sec.appendChild(wpH('button',{type:'button',text:resetLabel,on:{click:function(){tbl.forEach(function(t,k){t[6](t[2]);tin[k].value=String(t[2]);});if(extra)extra();save();}}}));
+ return tin;
+}
+// Conferma a schermo intero per le azioni che fanno perdere qualcosa (annullare un itinerario, fermare la registrazione, eliminare un waypoint): due pulsanti grandi e distanziati; «indietro» = annulla.
+function askConfirm(titolo,testo,okLabel,fn){
+ if(document.getElementById('cnf'))return;
+ var d=wpH('div',{id:'cnf',role:'dialog','aria-modal':'true','aria-label':titolo});
+ function close(){if(d.parentNode)document.body.removeChild(d);}
+ d.appendChild(wpH('div',{class:'avvb'},[
+  wpH('h2',{text:titolo}),wpH('p',{text:testo}),
+  wpH('div',{class:'cnfb'},[
+   wpH('button',{type:'button',text:'Annulla',class:'cnfn',on:{click:close}}),
+   wpH('button',{type:'button',text:okLabel,class:'cnfs',on:{click:function(){close();vibra('media');fn();}}})
+  ])
+ ]));
+ document.body.appendChild(d);
+}
 function devPanel(){
  var bd=wpFrame('Sviluppatore');
  bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Impostazioni di sviluppo: nell’app rilasciata questa scheda non sarà presente.'}));
  stashPut(bd,'g_lines');stashPut(bd,'g_dev');
- var tsec=wpH('div',{class:'usec'}),tin=[];
+ var tsec=wpH('div',{class:'usec'});
  tsec.appendChild(wpH('div',{class:'ut',text:'Tempi di ridisegno'}));
  tsec.appendChild(wpH('div',{class:'uex',style:'margin:0 0 6px',text:'Valori che valgono subito e restano salvati. Durante zoom e trascinamento il disegno si rifà dopo un intervallo: il maggiore tra il minimo e (moltiplicatore × durata dell’ultimo ridisegno), non oltre il tetto. Più basso = più fluido nel disegno ma più lavoro; più alto = meno scatti ma disegno più vecchio.'}));
- TEMPI.forEach(function(t,k){
-  var inp=wpH('input',{type:'number',inputmode:'numeric',min:String(t[3]),max:String(t[4]),step:'1','aria-label':t[1],value:String(t[5]()),style:'width:110px;min-height:44px;padding:8px;border:1px solid var(--bordo-forte);border-radius:var(--r-l);font:inherit'});
-  tin.push(inp);
-  inp.addEventListener('input',function(){var v=Math.round(+inp.value);if(inp.value!==''&&isFinite(v)&&v>=t[3]&&v<=t[4]){t[6](v);tempiSave();}});
-  inp.addEventListener('change',function(){var v=Math.round(+inp.value);if(!isFinite(v)||inp.value==='')v=t[5]();v=Math.max(t[3],Math.min(t[4],v));t[6](v);tempiSave();inp.value=String(v);});
-  tsec.appendChild(wpH('div',{style:'margin:10px 0'},[wpH('div',{style:'font-size:calc(14px*var(--fs));margin-bottom:4px',text:t[1]}),inp,wpH('span',{text:' '+t[7]+'  (standard '+t[2]+'; da '+t[3]+' a '+t[4]+')',style:'color:#456;font-size:calc(12px*var(--fs))'})]));
- });
- tsec.appendChild(wpH('button',{type:'button',text:'Ripristina i valori standard',on:{click:function(){TEMPI.forEach(function(t,k){t[6](t[2]);tin[k].value=String(t[2]);});tempiSave();}}}));
+ devRows(tsec,TEMPI,tempiSave,'Ripristina i valori standard');
  bd.appendChild(tsec);
+ var usec=wpH('div',{class:'usec'}),cbU=wpH('input',{type:'checkbox',class:'sw'});
+ usec.appendChild(wpH('div',{class:'ut',text:'Tasti e distanze'}));
+ usec.appendChild(wpH('div',{class:'uex',style:'margin:0 0 6px',text:'Per usare l’app con la barca che si muove: tasti più grandi, più spazio tra loro, più lontani dai bordi (il gesto «indietro» parte dal bordo) e un’area di tocco invisibile attorno a ogni tasto. Valgono subito e restano salvati. Il testo «Piccolo» o «Grande» scelto nelle impostazioni vale anche per i tasti.'}));
+ cbU.checked=uiShow;cbU.addEventListener('change',function(){uiShow=cbU.checked;tastiApply();tastiSave();});
+ usec.appendChild(wpH('label',{},[cbU,' Mostra le aree di tocco (arancio)']));
+ devRows(usec,TASTI,tastiSave,'Ripristina tasti e distanze',function(){uiShow=false;cbU.checked=false;});
+ bd.appendChild(usec);
 }
 // Avviso di sicurezza richiamabile da «Informazioni e sicurezza» (con «Ho capito»). A ogni apertura compare già nella schermata iniziale (index.html, 01-base.js, 12-avvio.js). La chiave isobate_avviso ricorda solo che è stato letto.
 function avvShow(){

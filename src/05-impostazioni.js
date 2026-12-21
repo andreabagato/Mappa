@@ -102,6 +102,18 @@ var fsLevel='2';
 try{var fsq=lsGet('isobate_fs');if(fsq==='1'||fsq==='2'||fsq==='3')fsLevel=fsq;}catch(e){}
 function fsApply(){var f=FS_LEVELS.filter(function(x){return x[0]===fsLevel;})[0];try{document.documentElement.style.setProperty('--fs',String(f[2]));}catch(e){}}
 fsApply();
+// --- Tasti e distanze (Sviluppatore → «Tasti e distanze»): variabili CSS di styles.css. La dimensione del testo scelta sopra vale anche per i tasti (--bs, mai sotto 44 px).
+var uiB=48,uiG=14,uiE=25,uiH=5,uiShow=false;
+var TASTI=[
+ ['tb','Dimensione dei tasti (il testo «Piccolo» o «Grande» scelto nelle impostazioni li riduce o li ingrandisce, mai sotto 44)',48,40,64,function(){return uiB;},function(v){uiB=v;tastiApply();},'px'],
+ ['tg','Spazio tra un tasto e l’altro',14,10,30,function(){return uiG;},function(v){uiG=v;tastiApply();},'px'],
+ ['te','Distanza dai bordi dello schermo',25,10,40,function(){return uiE;},function(v){uiE=v;tastiApply();},'px'],
+ ['th','Area di tocco in più attorno a ogni tasto (al massimo metà dello spazio tra i tasti)',5,0,12,function(){return uiH;},function(v){uiH=v;tastiApply();},'px']
+];
+function tastiApply(){try{var r=document.documentElement.style;r.setProperty('--tasto',uiB+'px');r.setProperty('--spazio',uiG+'px');r.setProperty('--margine',uiE+'px');r.setProperty('--area',uiH+'px');document.body.classList.toggle('areetocco',uiShow);}catch(e){}}
+function tastiSave(){var o={};TASTI.forEach(function(t){if(t[5]()!==t[2])o[t[0]]=t[5]();});if(uiShow)o.show=1;if(Object.keys(o).length)lsSet('isobate_tasti',JSON.stringify(o));else lsDel('isobate_tasti');}
+try{var uij=JSON.parse(lsGet('isobate_tasti')||'null');if(uij&&typeof uij==='object'){TASTI.forEach(function(t){var v=uij[t[0]];if(typeof v==='number'&&isFinite(v)&&v>=t[3]&&v<=t[4])t[6](v);});uiShow=uij.show===1;}}catch(e){}
+tastiApply();
 function settingsPanel(){
  var bd=wpFrame('Impostazioni');
  navBtn(bd,'Dimensione del testo',fontPanel);

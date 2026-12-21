@@ -131,7 +131,10 @@ function itCloseAsk(){
  bd.appendChild(wpH('p',{text:'Che cosa vuoi fare con questo itinerario?'}));
  add('Salva e chiudi',function(){if(itSave(true)){vibra('corta');itDiscard();}},'',!d.stops.length);
  add('Percorri',function(){itStart(d.stops);},'',!d.stops.length);
- add('Cancella itinerario',function(){if(!saved)vibra('lunga');itDiscard();wpToast(saved?'Chiuso. Resta salvato in Itinerari.':'Itinerario cancellato.');},'wpd');
+ add('Cancella itinerario',function(){
+  if(saved){itDiscard();wpToast('Chiuso. Resta salvato in Itinerari.');return;}
+  askConfirm('Cancellare l’itinerario?','Non è salvato: andrà perso.','Sì, cancella',function(){vibra('lunga');itDiscard();wpToast('Itinerario cancellato.');});
+ },'wpd');
  add('Torna alla pianificazione',itPlan,'',false,'#6b7c85');
  if(saved)bd.appendChild(wpH('p',{class:'uex',text:'È già salvato: «Cancella itinerario» lo chiude soltanto, resta in Itinerari.'}));
  if(!d.stops.length)bd.appendChild(wpH('p',{class:'uex',text:'Aggiungi almeno una tappa per salvarlo o percorrerlo.'}));
@@ -139,16 +142,11 @@ function itCloseAsk(){
 }
 window.addEventListener('popstate',function(){if(itInPanel&&wpOpen)setTimeout(itCloseAsk,0);});
 
-// annullare richiede due tocchi, per non perdere il percorso per sbaglio
+// annullare chiede conferma a schermo intero (pulsanti grandi e distanziati), per non perdere il percorso per sbaglio
 function itArmBtn(cls,style,fn){
- var label='✕ Annulla itinerario',armed=0;
- var b=wpH('button',{type:'button',class:cls,text:label});
+ var b=wpH('button',{type:'button',class:cls,text:'✕ Annulla itinerario'});
  if(style)b.setAttribute('style',style);
- b.addEventListener('click',function(){
-  if(armed){clearTimeout(armed);armed=0;b.textContent=label;fn();return;}
-  b.textContent='Tocca ancora per annullare';
-  armed=setTimeout(function(){armed=0;b.textContent=label;},4000);
- });
+ b.addEventListener('click',function(){askConfirm('Annullare l’itinerario?','Il percorso in corso e i punti temporanei andranno persi. Gli itinerari già salvati restano in Itinerari.','Sì, annulla',fn);});
  return b;
 }
 // ferma la navigazione dell’itinerario e toglie i punti temporanei; gli itinerari salvati non si toccano
