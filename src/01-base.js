@@ -1,6 +1,6 @@
 (function(){
-// Versione mostrata in basso sulla mappa e in «Informazioni e sicurezza». Alzare APP_VER a ogni APK dato agli amici; il segnaposto di APP_BUILD lo sostituisce il workflow con data e ora.
-var APP_VER='0.1.0 alfa 1',APP_BUILD='__BUILD__',APP_TAG='v'+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
+// Versione mostrata in basso sulla mappa e in «Informazioni e sicurezza». APP_VER: terzo numero per le piccole modifiche, secondo per quelle grandi, primo solo su richiesta; il segnaposto di APP_BUILD lo sostituisce il workflow con data e ora.
+var APP_VER='0.1.1',APP_BUILD='__BUILD__',APP_TAG='ALFA '+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
 // Testo dell'avviso di sicurezza: unico per la schermata iniziale (a ogni apertura) e per la scheda «Informazioni e sicurezza» (avvShow in 07-schermo.js).
 var AVV_TXT=['Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.','Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.','Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'];
 // il testo si scrive nella schermata iniziale subito, prima del resto dell'avvio
@@ -81,7 +81,10 @@ function pad2(n){return (n<10?'0':'')+n;}
 var viewSaved=null;
 try{viewSaved=JSON.parse(lsGet('isobate_view')||'null');}catch(e){}
 if(!(viewSaved&&typeof viewSaved.lat==='number'&&typeof viewSaved.lng==='number'&&typeof viewSaved.z==='number'&&Math.abs(viewSaved.lat)<=85&&Math.abs(viewSaved.lng)<=180&&viewSaved.z>=6&&viewSaved.z<=20))viewSaved=null;
-var map=L.map('map',{minZoom:6,maxZoom:20}).setView(viewSaved?[viewSaved.lat,viewSaved.lng]:[40.2,12.6],viewSaved?Math.round(viewSaved.z):7);
+var map=L.map('map',{minZoom:6,maxZoom:20,zoomSnap:0}).setView(viewSaved?[viewSaved.lat,viewSaved.lng]:[40.2,12.6],viewSaved?viewSaved.z:7);
+// Con le dita lo zoom è libero (zoomSnap:0); i tasti + e − vanno al mezzo livello successivo (8, 8.5, 9…)
+map.zoomIn=function(){return map.setZoom(Math.floor(map.getZoom()*2+0.01)/2+0.5);};
+map.zoomOut=function(){return map.setZoom(Math.ceil(map.getZoom()*2-0.01)/2-0.5);};
 var OSM_CRED='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 if(map.zoomControl&&map.zoomControl.setPosition)map.zoomControl.setPosition('bottomleft'); // zoom in basso a sinistra, in un riquadro (vedi styles.css)
 map.attributionControl.setPrefix(false);map.attributionControl.addAttribution(OSM_CRED);// Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).

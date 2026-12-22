@@ -140,7 +140,7 @@ function srcPanel(){
  var bd=wpFrame('Informazioni e sicurezza');
  bd.appendChild(wpH('button',{text:'Avviso di sicurezza',type:'button',style:'margin:0 0 14px',on:{click:avvShow}}));
  // 5 tocchi di fila sulla versione sbloccano «Sviluppatore» nel menu (resta per sempre, chiave isobate_dev)
- var vt=0,vn=0,vr=wpH('div',{style:'margin:0 0 14px;color:#456;font-size:calc(13px*var(--fs));user-select:none',text:'Versione '+APP_TAG.slice(1)});
+ var vt=0,vn=0,vr=wpH('div',{style:'margin:0 0 14px;color:#456;font-size:calc(13px*var(--fs));user-select:none',text:'Versione '+APP_TAG});
  vr.addEventListener('click',function(){
   var n=Date.now();vn=(n-vt<2000)?vn+1:1;vt=n;
   if(vn<5)return;vn=0;

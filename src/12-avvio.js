@@ -105,7 +105,7 @@ function loadIndex(){
   (t.coast||[]).forEach(function(k){coastAvail[k]=1;});
   update();
  })
- .catch(function(){idxBusy=false;say('Dati dei tasselli non ancora preparati. Avvia il procedimento con "Prepara tasselli" (vedi istruzioni).\nSe manca la rete, riprovo quando torna.');});
+ .catch(function(){idxBusy=false;say('Non riesco a caricare i dati della mappa.\nSe manca la rete, riprovo quando torna.');});
 }
 // Al ritorno della rete (o tornando nell'app) si riprova solo ciò che non era stato letto.
 var satKo=false,osmKo=false;
@@ -157,7 +157,7 @@ try{
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(function(){});}catch(e){}
 // Ultima posizione: si salva 1,5 s dopo l'ultimo spostamento e quando l'app va in secondo piano; alla riapertura la mappa riparte da lì (vedi 01-base.js).
 var viewT=0;
-function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom())}));}catch(e){}}
+function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom()*100)/100}));}catch(e){}}
 map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
 // Disposizione (dicembre 2026): dati in alto e cinque tasti in basso, fuori dalla mappa. Si spostano gli elementi già creati, con i loro eventi.
