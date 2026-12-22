@@ -4,7 +4,7 @@ name: Crea APK Android (offline)
 # L'APK contiene la pagina, le librerie e TUTTI i dati (cartella tiles-data del repository),
 # quindi isobate e costa funzionano senza rete. Le immagini satellitari/OSM restano online.
 # Include il plugin @capgo/background-geolocation (posizione a schermo spento) e l'icona del repository.
-# Risultato: pagina Releases, voce "apk-test" (file app-debug.apk), piu' una copia in "Artifacts".
+# Risultato: pagina Releases, voce "apk-test" (file SEAQUEST.apk), piu' una copia in "Artifacts".
 # Per aggiornare l'app dopo ogni modifica a index.html, styles.css, ai file in src/ o ai dati: rilancia questo workflow.
 
 on:
@@ -19,7 +19,7 @@ concurrency:
 
 env:
   APP_ID: "it.andreabagato.mappaisobate"
-  APP_NOME: "Mappa isobate"
+  APP_NOME: "SEAQUEST"
 
 jobs:
   apk:
@@ -139,7 +139,7 @@ jobs:
               "    }"])
           nuovo = "\n".join([
               "    public void onTaskRemoved(Intent rootIntent) {",
-              "        // Mappa isobate: app tolta dalle recenti, si fermano GPS e notifica",
+              "        // SEAQUEST: app tolta dalle recenti, si fermano GPS e notifica",
               "        stopWatchdog();",
               "        if (client != null && locationCallback != null) {",
               "            client.removeUpdates(locationCallback);",
@@ -353,11 +353,14 @@ jobs:
           keytool -list -keystore apk-debug.keystore -storepass android 2>/dev/null | grep -E "Certificate fingerprint|SHA-256|Entry|androiddebugkey" || true
           echo "Numero di versione: $(grep -o 'versionCode [0-9]*' apk/android/app/build.gradle | head -1)"
 
+      - name: Dai il nome al file APK
+        run: cp apk/android/app/build/outputs/apk/debug/app-debug.apk SEAQUEST.apk
+
       - name: Conserva l'APK tra gli Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Mappa-isobate-apk
-          path: apk/android/app/build/outputs/apk/debug/app-debug.apk
+          name: SEAQUEST-apk
+          path: SEAQUEST.apk
           retention-days: 1
 
       - name: Pubblica l'APK nelle Releases (scarico diretto dal telefono)
@@ -365,7 +368,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-test --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
-          gh release create apk-test apk/android/app/build/outputs/apk/debug/app-debug.apk \
+          gh release create apk-test SEAQUEST.apk \
             --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "APK di prova (offline)" \
             --notes "APK di prova con tutti i dati dentro (isobate e costa offline). Firma di debug stabile: si aggiorna sopra la versione precedente."
