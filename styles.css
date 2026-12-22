@@ -253,3 +253,8 @@ body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew{visibility:
 #splashcr{flex:none;margin:0;padding:0 18px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 18px);text-align:center;font-weight:700;font-size:calc(var(--t15) + 1px);line-height:1.35;color:#ff6b6b}
 .copyr p{margin:0 0 8px;font-size:var(--t13)}
 #splashcr span{display:block}
+/* Menu a tutto schermo: fascia del titolo più alta, sotto ora e batteria */
+#wpp .bar{min-height:72px;gap:10px;padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 14px) 14px 14px}
+/* Tasti zoom a scelta (Impostazioni → Accessibilità), uno sopra l’altro sopra «Nord» */
+body.zoomon .leaflet-bottom.leaflet-right .leaflet-control-zoom{display:flex!important;flex-direction:column;gap:8px;margin:0 8px 6px 0;border:0;box-shadow:none;background:none}
+body.zoomon div.leaflet-control-zoom a{box-shadow:0 2px 6px rgba(0,0,0,.45)}
