@@ -287,7 +287,7 @@ function itNext(msg){
 }
 function itBadge(){
  var n=itRun.ids.length;
- return '<div class="gpsl">Tappa '+(itRun.i+1)+'/'+n+(itRun.i<n-1?' <span data-n="1" class="gpsx">Salta ›</span>':'')+'</div>';
+ return '<span class="nvc" aria-label="Tappa '+(itRun.i+1)+' di '+n+'">'+(itRun.i+1)+'/'+n+'</span>'+(itRun.i<n-1?'<span data-n="1" class="gpsx" role="button">Salta ›</span>':'');
 }
 L.DomEvent.on(gpsNav,'click',function(ev){
  var t=ev&&ev.target;if(!itRun||!t||!t.getAttribute||!t.getAttribute('data-n'))return;

@@ -146,15 +146,16 @@ function wpNavRender(){
  if(itRun)itStep();
  var w=gps.goto?wpGet(gps.goto):null,me=gps.last;
  if(!w||!me||!gps.c||gps.watch===null){wpEtaReset();gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
- var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x=' <span data-x="1" class="gpsx">✕</span>',h;
- if(d<25){h='<div class="gpsnn"><b>Arrivato</b> · '+escHtml(w.name)+x+'</div>';if(!gps.arrived){gps.arrived=true;vibra('tre');}}
+ var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x='<span data-x="1" class="gpsx nvx" role="button" aria-label="Annulla navigazione">✕</span>',h='',nome='→ <b>'+escHtml(w.name)+'</b>',dist='';
+ if(d<25){nome='<b>Arrivato</b> · '+escHtml(w.name);if(!gps.arrived){gps.arrived=true;vibra('tre');}}
  else{
   if(d>60)gps.arrived=false;
-  var r=wpEta(w,a,b,d);
-  h='<div class="gpsnn">→ <b>'+escHtml(w.name)+'</b>'+x+'</div><div class="gpsnd">'+wpFmtDist(d)+'</div><div class="gpsnb">'+wpDir(wpBrg(a,b))+'</div>'
-   +(r.away?'<div class="gpsl">In allontanamento</div>':'<div class="gpsl">ETA '+(r.s!==null?wpFmtHm(r.s):'--')+'</div><div class="gpsl">Arrivo '+(r.s!==null?wpArrTxt(r.s):'--')+'</div>');
+  var r=wpEta(w,a,b,d),dir=wpDir(wpBrg(a,b)),sp=dir.indexOf(' ');
+  h='<div class="nvr"><div class="nvt">'+(r.away?'<div class="nva">In allontanamento</div>':'<div><small>Arrivo</small><b>'+(r.s!==null?wpArrTxt(r.s):'--')+'</b></div><div><small>Durata</small><b>'+(r.s!==null?wpFmtHm(r.s):'--')+'</b></div>')
+   +'</div><div class="nvb"><small>Da seguire</small><b>'+(sp<0?dir:dir.slice(0,sp)+'<i>'+dir.slice(sp)+'</i>')+'</b></div></div>';
+  dist='<span class="nvd">'+wpFmtDist(d)+'</span>';
  }
- if(itRun)h+=itBadge();
+ h+='<div class="nvf"><span class="nvn">'+nome+'</span>'+dist+(itRun?itBadge():'')+x+'</div>';
  gpsNav.innerHTML=h;gpsNav.style.display='block';gpsInfo.className='nv';
 }
 // Finestra informativa prima di avviare la navigazione (la navigazione parte solo da «Inizia navigazione»: wpGo non cambia)

@@ -160,6 +160,23 @@ var viewT=0;
 function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom())}));}catch(e){}}
 map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
+// Disposizione (dicembre 2026): dati in alto e cinque tasti in basso, fuori dalla mappa. Si spostano gli elementi già creati, con i loro eventi.
+(function(){
+ try{
+  var mc=map.getContainer(),main=mc.parentNode,body=document.body;
+  if(!main||!body||!body.insertBefore)return;
+  var dati=document.createElement('div'),barra=document.createElement('div');dati.id='dati';barra.id='barra';
+  body.insertBefore(dati,main);body.insertBefore(barra,main.nextSibling);
+  dati.appendChild(gpsInfo);dati.appendChild(gpsNav);
+  [mnuB.parentNode,qkBtn.parentNode.parentNode,document.getElementById('wpnew'),gps.rbtn,cmpEl].forEach(function(e){barra.appendChild(e);});
+  // un tocco su un altro tasto chiude il menu aperto
+  barra.addEventListener('click',function(e){var t=e.target;if(menuOpen&&t&&t.closest&&!t.closest('.mnuw,.qkw'))mnuClose();},true);
+  // se cambia l'altezza delle barre la mappa si ridimensiona (mirino sempre al centro della parte visibile)
+  if(window.ResizeObserver)new ResizeObserver(function(){
+   if(gps.cu&&rotBig){cuBig(true);cuApply();}else map.invalidateSize({animate:false});
+  }).observe(mc);
+ }catch(e){if(typeof console!=='undefined')console.warn('barre: '+e.message);}
+}());
 // Schermata iniziale: per SPLASH_MS (5 s) si vedono il logo e l'avviso di sicurezza, a ogni apertura, senza pulsanti; sotto proseguono i caricamenti (GPS, tasselli, disegno); poi dissolvenza. Nessun indicatore di caricamento.
 (function(){
  var sp=document.getElementById('splash');if(!sp)return;

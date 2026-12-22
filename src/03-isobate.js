@@ -344,7 +344,9 @@ var gpsInfo=document.createElement('div');gpsInfo.id='gpsi';map.getContainer().a
 L.DomEvent.disableClickPropagation(gpsInfo);
 var gpsXClick=function(ev){
  if(ev&&ev.stopPropagation)ev.stopPropagation(); // ogni tocco sul riquadro si ferma qui: il riquadro si ridisegna e la mappa non lo riconoscerebbe più
- var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
+ var t=ev&&ev.target;if(t&&t.getAttribute&&t.getAttribute('data-x')){
+  if(typeof itRun!=='undefined'&&itRun){askConfirm('Annullare l’itinerario?','Il percorso in corso e i punti temporanei andranno persi. Gli itinerari già salvati restano in Itinerari.','Sì, annulla',itCancel);return;}
+  gps.goto=null;gps.arrived=false;wpGoUpdate();if(gps.c)gpsRender();return;}
 
 };
 L.DomEvent.on(gpsInfo,'click',gpsXClick);
@@ -442,7 +444,7 @@ function gpsRender(){
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
  var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
  var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
- gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude,'<br>')+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+trkText());
+ gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude)+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+trkText());
 }
 function gpsLayers(){
  var c=gps.c,ll=gps.last,ac=c.accuracy||0;

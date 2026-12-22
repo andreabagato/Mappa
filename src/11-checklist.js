@@ -167,10 +167,8 @@ function mnuToggle(){
  var era=menuOpen&&!qkOpen;mnuClose();if(era)return;
  menuOpen=true;
  try{if(!(history.state&&(history.state.mn||history.state.wp)))history.pushState({mn:1},'');}catch(e){}
- var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y,mtop=0;
- try{mtop=mnuB.getBoundingClientRect().bottom-mc.getBoundingClientRect().top+6;}catch(e){}
- if(!(mtop>0))mtop=250;
- mnuD.style.maxHeight=Math.max(120,Math.round(mh0-mtop-Math.max(90,mh0*0.14)))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className='open';
+ var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y;
+ mnuD.style.maxHeight=Math.max(120,Math.round(mh0*0.9))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className='open';
 }
 var devUnlock=null; // aggiunge la voce «Sviluppatore» al menu (si sblocca con 5 tocchi sulla versione, vedi srcPanel)
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
