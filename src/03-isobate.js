@@ -355,7 +355,7 @@ L.DomEvent.disableClickPropagation(gpsNav);
 L.DomEvent.on(gpsNav,'click',gpsXClick);
 (function(){
  var r=document.createElement('a');
- r.href='#';r.id='gpsrc';r.title='Riposiziona sul cursore';r.setAttribute('role','button');r.setAttribute('aria-label','Riposiziona la mappa sul cursore');
+ r.tabIndex=0;r.id='gpsrc';r.title='Riposiziona sul cursore';r.setAttribute('role','button');r.setAttribute('aria-label','Riposiziona la mappa sul cursore');
  r.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2V5M12 19V22M2 12H5M19 12H22"/></svg>';
  map.getContainer().appendChild(r);L.DomEvent.disableClickPropagation(r);
  L.DomEvent.on(r,'click',function(e){L.DomEvent.preventDefault(e);gpsRecenter();});
@@ -460,7 +460,7 @@ function gpsOk(p){
  if(gps.zooming)gps.pend=true;else gpsLayers();
  trkPoint(c,p.timestamp);
  if(gps.first){gps.first=false;if(covB&&!covB.contains(ll))wpToast('Sei fuori dall’area coperta dai dati: la mappa mostra solo la zona preparata.',null,9000);map.setView(ll,Math.max(map.getZoom(),14));}
- else if(gps.follow&&!gps.zooming)map.panTo(ll);
+ else if(gps.follow&&!gps.zooming&&!(map.dragging&&map.dragging.moving&&map.dragging.moving()))map.panTo(ll);
  gpsRender();
 }
 function gpsErr(e){

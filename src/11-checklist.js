@@ -173,11 +173,11 @@ function mnuToggle(){
 var devUnlock=null; // aggiunge la voce «Sviluppatore» al menu (si sblocca con 5 tocchi sulla versione, vedi srcPanel)
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','mnuw');
- mnuB=wpH('a',{href:'#',id:'mnub',title:'Menu','aria-label':'Menu',role:'button'});
+ mnuB=wpH('a',{tabindex:'0',id:'mnub',title:'Menu','aria-label':'Menu',role:'button'});
  mnuB.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7H20M4 12H20M4 17H20"/></svg>';
  mnuD=wpH('div',{id:'mnud'});
  function item(label,svg,fn){
-  var a=wpH('a',{href:'#',class:'mnui',role:'button'}),lab=wpH('span',{text:label});
+  var a=wpH('a',{tabindex:'0',class:'mnui',role:'button'}),lab=wpH('span',{text:label});
   a.innerHTML=svg;a.appendChild(lab);a._lab=lab;
   a.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuClose();fn();});
   mnuD.appendChild(a);return a;
@@ -202,7 +202,7 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
 function mapBtn(id,title,svg,fn,ref){
  return L.Control.extend({options:{position:'topleft'},onAdd:function(){
   var d=L.DomUtil.create('div','leaflet-bar'),a=L.DomUtil.create('a','',d);
-  a.href='#';a.id=id;a.title=title;a.setAttribute('role','button');a.setAttribute('aria-label',title);a.innerHTML=svg;
+  a.tabIndex=0;a.id=id;a.title=title;a.setAttribute('role','button');a.setAttribute('aria-label',title);a.innerHTML=svg;
   L.DomEvent.disableClickPropagation(d);
   L.DomEvent.on(a,'click',function(e){L.DomEvent.preventDefault(e);fn();});
   if(ref)ref(a);return d;
@@ -219,11 +219,11 @@ function qkToggle(){
 }
 var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','qkw'),bar=L.DomUtil.create('div','leaflet-bar',w);
- qkBtn=wpH('a',{href:'#',id:'qkb',title:'Strumenti rapidi','aria-label':'Strumenti rapidi',role:'button'});
+ qkBtn=wpH('a',{tabindex:'0',id:'qkb',title:'Strumenti rapidi','aria-label':'Strumenti rapidi',role:'button'});
  qkBtn.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11L10 22L19.5 10H13L13 2Z"/></svg>';
  qkD=wpH('div',{id:'qkd'});
  function riga(label,svg,fn,id){
-  var a=wpH('a',{href:'#',class:'mnui',role:'button'}),lab=wpH('span',{text:label});
+  var a=wpH('a',{tabindex:'0',class:'mnui',role:'button'}),lab=wpH('span',{text:label});
   a.innerHTML=svg;a.appendChild(lab);
   if(id){qkSw[id]=wpH('b',{class:'qksw'});a.appendChild(qkSw[id]);}
   a.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();if(id)vibra('corta');fn();});

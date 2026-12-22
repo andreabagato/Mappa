@@ -95,7 +95,14 @@ function gpsRecenter(){
 map.on('zoomstart',function(){gps.zooming=true;clearTimeout(gps.zt);gps.zt=setTimeout(function(){gps.zooming=false;},4000);});
 map.on('zoomend',function(){clearTimeout(gps.zt);setTimeout(gpsAfterZoom,0);});
 map.on('moveend',function(){setTimeout(gpsShaftRefresh,0);});
-map.on('dragstart',function(){if(gps.watch!==null&&gps.follow){gps.follow=false;gpsUI();}});
+// Aggancio alla barca: un piccolo spostamento (tipico del pizzico) non sgancia, al rilascio la mappa torna sulla barca; oltre GPS_SGANCIO pixel si sgancia
+var GPS_SGANCIO=80;
+// agganciati: pizzico e doppio tocco zoomano attorno al centro, cioè alla barca (l’opzione è letta da Leaflet a ogni gesto)
+try{map.getContainer().addEventListener('touchstart',function(){map.options.touchZoom=map.options.doubleClickZoom=(gps.watch!==null&&gps.follow)?'center':true;},true);}catch(e){}
+map.on('drag',function(){if(gps.watch!==null&&gps.follow&&(!gps.last||map.project(map.getCenter()).distanceTo(map.project(gps.last))>GPS_SGANCIO)){gps.follow=false;gpsUI();}});
+// finito un gesto da agganciati, la mappa si rimette esattamente sulla barca
+try{map.getContainer().addEventListener('touchend',function(e){if(e.touches&&e.touches.length)return;setTimeout(function(){if(gps.watch!==null&&gps.follow&&gps.last&&!gps.zooming)map.panTo(gps.last);},350);},true);}catch(e){}
+map.on('dragend',function(){if(gps.watch!==null&&gps.follow&&gps.last)map.panTo(gps.last);});
 
 var BS=' stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"';
 var BOATS=[
