@@ -268,3 +268,11 @@ body.mir #wpt,body.mir #itpick,body.mir #itx{top:calc(var(--t13) * 2.6 + 14px)}
 /* Tutti i tasti: niente alone di sistema al tocco né selezione tenendo premuto; il feedback è solo l’onda dentro il tasto */
 button,[role="button"]{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .nvf .nvx .rpw{left:7px;top:7px;right:auto;bottom:auto;width:30px;height:30px;border-radius:50%}
+/* Zoom libero: i riquadri delle immagini si sovrappongono di 1 px, così non restano righe sottili tra l’uno e l’altro */
+.leaflet-container img.leaflet-tile{mix-blend-mode:normal;width:257px!important;height:257px!important}
+/* Tasti + e − bianco pieno */
+body.zoomon div.leaflet-control-zoom a{background:#fff!important}
+/* Barra dei dati: non si tocca né si seleziona, tranne ✕ (annulla) e «Salta» */
+#dati{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#dati *{pointer-events:none}
+#dati [data-x],#dati [data-n],#dati button{pointer-events:auto}
