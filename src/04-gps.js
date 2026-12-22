@@ -20,7 +20,7 @@ function gpsNatConv(l){
 function gpsNatErr(e){
  if(e&&e.code==='NOT_AUTHORIZED'){
   gpsErr({code:1});
-  gpsMsg('Permesso di posizione negato.<small>Attivalo nelle impostazioni del telefono (App → Mappa isobate → Autorizzazioni), poi tocca la freccia per riprovare.</small>');
+  gpsMsg('Permesso di posizione negato.<small>Attivalo nelle impostazioni del telefono (App → SEAQUEST → Autorizzazioni), poi tocca la freccia per riprovare.</small>');
   return;
  }
  gpsErr({code:2});
@@ -48,7 +48,7 @@ function gpsNatStart(pl){
  var id=++gpsNatN;
  gps.watch=GPS_NAT;gpsNatP=pl;
  try{
-  var pr=pl.start({backgroundTitle:'Mappa isobate',backgroundMessage:gpsNatRec?'Registrazione della posizione in corso':'In funzione',requestPermissions:true,stale:false,distanceFilter:0},function(loc,err){
+  var pr=pl.start({backgroundTitle:'SEAQUEST',backgroundMessage:gpsNatRec?'Registrazione della posizione in corso':'In funzione',requestPermissions:true,stale:false,distanceFilter:0},function(loc,err){
    if(id!==gpsNatN||gps.watch!==GPS_NAT)return;
    if(err){gpsNatErr(err);return;}
    var c=gpsNatConv(loc);

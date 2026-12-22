@@ -297,7 +297,7 @@ L.DomEvent.on(gpsNav,'click',function(ev){
 
 function wpXe(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c];});}
 function wpGpx(){
- var x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mappa isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';
+ var x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SEAQUEST" xmlns="http://www.topografix.com/GPX/1/1">\n';
  wp.forEach(function(w){x+='<wpt lat="'+w.lat.toFixed(6)+'" lon="'+w.lon.toFixed(6)+'">\n <time>'+new Date(w.t||Date.now()).toISOString()+'</time>\n <name>'+wpXe(w.name)+'</name>\n'+(w.note?' <desc>'+wpXe(w.note)+'</desc>\n':'')+' <sym>'+wpXe(w.icon||'flag')+'</sym>\n</wpt>\n';});
  return x+'</gpx>\n';
 }

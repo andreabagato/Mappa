@@ -130,7 +130,7 @@ function avvShow(){
  if(document.getElementById('avv'))return;
  var d=wpH('div',{id:'avv',role:'dialog','aria-modal':'true','aria-label':'Avviso di sicurezza'});
  d.appendChild(wpH('div',{class:'avvb'},[
-  wpH('h2',{text:'Mappa isobate – avviso di sicurezza'})
+  wpH('h2',{text:'SEAQUEST – avviso di sicurezza'})
  ].concat(AVV_TXT.map(function(t){return wpH('p',{text:t});}),[
   wpH('button',{text:'Ho capito',type:'button',on:{click:function(){lsSet('isobate_avviso','1');document.body.removeChild(d);}}})
  ])));
@@ -150,6 +150,15 @@ function srcPanel(){
  bd.appendChild(vr);
  stashPut(bd,'g_src');
  bd.appendChild(wpH('h2',{text:'Maree'}));bd.appendChild(wpH('p',{text:TIDE_NOTE}));bd.appendChild(wpH('p',{text:TIDE_CREDIT}));
+ bd.appendChild(wpH('div',{class:'copyr usec'},[wpH('div',{class:'ut',text:'Copyright'})].concat([
+  'Applicazione: SEAQUEST',
+  'Autore: Andrea Bagato',
+  '© 2026 Andrea Bagato',
+  'Licenza proprietaria. Tutti i diritti riservati.',
+  'L’applicazione, il codice sorgente, la documentazione e gli elementi originali dell’interfaccia sono protetti dalle norme sul diritto d’autore.',
+  'Chi riceve l’app dall’autore può usarla per scopi personali e non commerciali. Senza autorizzazione scritta non è consentito copiare, modificare, distribuire o sfruttare commercialmente l’app o il codice sorgente, salvo quanto previsto dalla legge.',
+  'Mappe, immagini, dati di profondità e maree e librerie di terze parti restano dei rispettivi titolari e sono soggetti alle loro licenze.'
+ ].map(function(t){return wpH('p',{text:t});}))));
 }
 var verEl=document.createElement('div');verEl.id='ver';verEl.textContent=APP_TAG;map.getContainer().appendChild(verEl);
 cmpEl=document.createElement('div');cmpEl.id='cmp';cmpEl.title='Orientamento della mappa (tocca per cambiare)';

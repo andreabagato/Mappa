@@ -22,13 +22,13 @@ function natSaveShare(n,text){
  return true;
 }
 function natCanSave(){return !!natPlugin('Filesystem');}
-// «Salva sul telefono»: scrive il file nella cartella pubblica Documenti/Isobate (Android 11+: l'app può creare i propri file lì, senza permessi)
+// «Salva sul telefono»: scrive il file nella cartella pubblica Documenti/SEAQUEST (Android 11+: l'app può creare i propri file lì, senza permessi)
 function natSaveDevice(n,text){vibra('corta');
  var fs=natPlugin('Filesystem');
  if(!fs||typeof fs.writeFile!=='function'){wpToast('Salvataggio nel telefono non disponibile in questa versione.');return false;}
- function ok(){wpToast('Salvato nel telefono: Documenti/Isobate/'+escHtml(n));}
+ function ok(){wpToast('Salvato nel telefono: Documenti/SEAQUEST/'+escHtml(n));}
  function ko(e){wpToast('Non riesco a salvare nel telefono: '+escHtml(String(e&&e.message?e.message:e)),null,9000);}
- try{fs.writeFile({path:'Isobate/'+n,data:text,directory:'DOCUMENTS',encoding:'utf8',recursive:true}).then(ok,ko);}catch(e){ko(e);return false;}
+ try{fs.writeFile({path:'SEAQUEST/'+n,data:text,directory:'DOCUMENTS',encoding:'utf8',recursive:true}).then(ok,ko);}catch(e){ko(e);return false;}
  return true;
 }
 function saveBlobFile(n,text,toastMsg){
@@ -41,16 +41,16 @@ function saveBlobFile(n,text,toastMsg){
 }
 function wpDownload(){
  if(!wp.length){wpToast('Nessun punto da esportare.');return;}
- var d=new Date(),n='mappa-isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx';
+ var d=new Date(),n='seaquest-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx';
  saveBlobFile(n,wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpSaveDev(){
  if(!wp.length){wpToast('Nessun punto da esportare.');return;}
- var d=new Date();natSaveDevice('mappa-isobate-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
+ var d=new Date();natSaveDevice('seaquest-waypoint-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',wpGpx());lsSet('isobate_lastexp',String(Date.now()));
 }
 function wpShare(){
  vibra('corta');
- try{var f=new File([wpGpx()],'mappa-isobate-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint Mappa isobate'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(e){if(!e||e.name!=='AbortError')wpDownload();});}catch(e){wpDownload();}
+ try{var f=new File([wpGpx()],'seaquest-waypoint.gpx',{type:'application/gpx+xml'});navigator.share({files:[f],title:'Waypoint SEAQUEST'}).then(function(){lsSet('isobate_lastexp',String(Date.now()));}).catch(function(e){if(!e||e.name!=='AbortError')wpDownload();});}catch(e){wpDownload();}
 }
 function wpCanShare(){try{return !!(navigator.canShare&&navigator.share&&navigator.canShare({files:[new File(['x'],'x.gpx',{type:'application/gpx+xml'})]}));}catch(e){return false;}}
 
@@ -261,7 +261,7 @@ function trkStop(){
 function trkGet(id){return trks.filter(function(t){return t.id===id;})[0];}
 function trkDelete(id){vibra('lunga');trks=trks.filter(function(t){return t.id!==id;});trkShowIds=trkShowIds.filter(function(x){return x!==id;});trkUndraw(id);trkSave();}
 
-function trkGpxHead(){return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Mappa isobate" xmlns="http://www.topografix.com/GPX/1/1">\n';}
+function trkGpxHead(){return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SEAQUEST" xmlns="http://www.topografix.com/GPX/1/1">\n';}
 function trkGpxTrk(t){
  var x='<trk>\n <name>'+wpXe(t.name)+'</name>\n <trkseg>\n';
  t.pts.forEach(function(p){x+='  <trkpt lat="'+p[0].toFixed(5)+'" lon="'+p[1].toFixed(5)+'"><time>'+new Date(t.t0+p[2]*1000).toISOString()+'</time></trkpt>\n';});
@@ -295,16 +295,16 @@ function trkImport(list){
  });
  trkSave();return {add:add,skip:skip};
 }
-function trkFileName(t){var d=new Date(t.t0);return 'mappa-isobate-traccia-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.gpx';}
+function trkFileName(t){var d=new Date(t.t0);return 'seaquest-traccia-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'-'+pad2(d.getHours())+pad2(d.getMinutes())+'.gpx';}
 function trkDownload(t){saveBlobFile(trkFileName(t),trkGpx(t));}
 function trkSaveDev(t){natSaveDevice(trkFileName(t),trkGpx(t));}
 function trkSaveDevAll(){
  if(!trks.length){wpToast('Nessuna traccia da esportare.');return;}
- var d=new Date();natSaveDevice('mappa-isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
+ var d=new Date();natSaveDevice('seaquest-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
 }
 function trkDownloadAll(){
  if(!trks.length){wpToast('Nessuna traccia da esportare.');return;}
- var d=new Date();saveBlobFile('mappa-isobate-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
+ var d=new Date();saveBlobFile('seaquest-tracce-'+d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate())+'.gpx',trkGpxAll(trks.slice().sort(function(a,b){return a.t0-b.t0;})));
 }
 function trkShare(t){
  vibra('corta');
