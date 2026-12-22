@@ -114,7 +114,8 @@ jobs:
           var fs=require("fs");
           var c={appId:process.env.APP_ID,appName:process.env.APP_NOME,webDir:"www",
             server:{androidScheme:"https"},
-            android:{useLegacyBridge:true}};
+            android:{useLegacyBridge:true},
+            plugins:{SystemBars:{insetsHandling:"css",style:"DARK"}}};
           fs.writeFileSync("capacitor.config.json",JSON.stringify(c,null,2));
           '
           cat capacitor.config.json
