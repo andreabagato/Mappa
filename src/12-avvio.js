@@ -177,6 +177,26 @@ try{document.addEventListener('visibilitychange',function(){if(document.hidden)v
   }).observe(mc);
  }catch(e){if(typeof console!=='undefined')console.warn('barre: '+e.message);}
 }());
+// Linguetta del mirino: coordinate del centro (e distanza e direzione dalla barca) solo quando la mappa è spostata dalla posizione
+(function(){
+ try{
+  var dati=document.getElementById('dati');if(!dati)return;
+  var el=document.createElement('div');el.id='mir';dati.appendChild(el);
+  var mirUpd=function(){
+   try{
+    var c=map.getCenter(),g=gps.c,me=g&&{lat:g.latitude,lng:g.longitude};
+    var on=!gps.follow&&(!me||map.project([me.lat,me.lng]).distanceTo(map.project(c))>24);
+    if(on)el.innerHTML='<div><i>✛</i> '+coordFmt(c.lat,c.lng)+'</div>'+(me?'<div class="mird">'+wpFmtDist(wpDist(me,c))+' · '+(Math.round(wpBrg(me,c))%360)+'° dalla barca</div>':'');
+    el.style.display=on?'block':'none';document.body.classList.toggle('mir',on);
+   }catch(e){}
+  };
+  var x0=updXh,u0=gpsUI,r0=gpsRender;
+  updXh=function(){x0.apply(this,arguments);mirUpd();};
+  gpsUI=function(){u0.apply(this,arguments);mirUpd();};
+  gpsRender=function(){var r=r0.apply(this,arguments);mirUpd();return r;};
+  mirUpd();
+ }catch(e){if(typeof console!=='undefined')console.warn('mirino: '+e.message);}
+}());
 // Schermata iniziale: per SPLASH_MS (5 s) si vedono il logo e l'avviso di sicurezza, a ogni apertura, senza pulsanti; sotto proseguono i caricamenti (GPS, tasselli, disegno); poi dissolvenza. Nessun indicatore di caricamento.
 (function(){
  var sp=document.getElementById('splash');if(!sp)return;
