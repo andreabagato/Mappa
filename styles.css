@@ -248,3 +248,8 @@ body:has(#gpsi.nv) #itx{display:none!important}
 body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew{visibility:hidden}
 #barra #cmp svg{width:34px!important;height:34px!important;margin:-4px 0}
 #barra #mnub,#barra #qkb,#barra #wpnew,#barra #gpsrc,#barra #cmp{font-size:min(var(--t12),3.4vw);overflow:visible}
+#splash{flex-direction:column}
+#splash .spw{padding-bottom:20px}
+#splashcr{flex:none;margin:0;padding:0 18px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 18px);text-align:center;font-weight:700;font-size:calc(var(--t15) + 1px);line-height:1.35;color:#ff6b6b}
+.copyr p{margin:0 0 8px;font-size:var(--t13)}
+#splashcr span{display:block}

@@ -65,7 +65,7 @@ COAST_SPLIT = 2   # ogni quadrato di 1 grado si chiede a Overpass in 2x2 richies
 PAUSE = 3         # secondi tra una richiesta e l'altra a ERDDAP
 COAST_PAUSE = 4   # secondi tra una richiesta e l'altra a Overpass
 BASE = "https://erddap.emodnet.eu/erddap/griddap/bathymetry_dtm_2024.csv"
-UA = "mappa-isobate-prototipo/0.9 (progetto personale; GitHub Actions)"
+UA = "seaquest-prototipo/0.9 (progetto personale; GitHub Actions)"
 OVERPASS = ["https://overpass-api.de/api/interpreter",
             "https://overpass.private.coffee/api/interpreter",
             "https://overpass.kumi.systems/api/interpreter",
