@@ -5,6 +5,8 @@
  --spazio:14px;
  --margine:25px;
  --area:5px;
+ --safe-area-inset-top:env(safe-area-inset-top,0px);
+ --safe-area-inset-bottom:env(safe-area-inset-bottom,0px);
  --bs:max(44px,calc(var(--tasto)*var(--fs)));
  --hz:min(var(--area),calc(var(--spazio)/2));
  --mare:#061720;
@@ -195,3 +197,54 @@ body.areetocco #cmp::before,body.areetocco #gpsrc::before,body.areetocco #wpnew:
 .cnfb button{flex:1;width:auto;margin:0;min-height:max(52px,var(--bs));font-size:var(--t17)}
 .cnfb .cnfn{background:#6b7c85}
 .cnfb .cnfs{background:var(--rosso)}
+/* Disposizione a barre: dati in alto, cinque tasti in basso; la mappa sta in mezzo, libera */
+header{display:none}
+.leaflet-control-zoom,#xhc{display:none!important}
+#dati,#barra{flex:none;background:#0d2c3c;color:#fff;position:relative;z-index:1000}
+#dati{min-height:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 62px);padding:calc(var(--safe-area-inset-top,env(safe-area-inset-top,0px)) + 2px) 10px 4px;font-variant-numeric:tabular-nums}
+#dati #gpsi,#dati #gpsn{position:static;max-width:none;background:none;border-radius:0;padding:0;line-height:1.2;text-align:center}
+#dati #gpsi{display:none;grid-template-columns:1fr 1fr;align-items:end}
+#dati #gpsi[style*="block"]{display:grid!important}
+#gpsi>*{grid-column:1/-1}
+#dati #gpsv{grid-area:1/1;margin:0;font-size:min(calc(44px*var(--fs)),12vw);line-height:1.1;white-space:nowrap}
+#gpsv small{font-size:calc(18px*var(--fs))}
+#dati #gpsh{grid-area:1/2;margin:0;opacity:1;align-self:stretch;display:flex;flex-direction:column;justify-content:flex-end;border-left:2px solid #31566a;font-size:min(calc(40px*var(--fs)),11vw);font-weight:700;line-height:1.15}
+#dati #gpsh.old{opacity:.55}
+#dati #gpsc{grid-row:2;margin:2px 0 0;font-size:var(--t13);font-weight:400;color:#c5dbe5}
+#dati #gpsi.nv #gpsc{display:none}
+#dati #gpsi.nv #gpsh::before{content:'Rotta attuale';font-size:calc(11px*var(--fs));font-weight:400;color:#c5dbe5}
+.nvr{display:grid;grid-template-columns:1fr 1fr}
+.nvr small{display:block;font-size:calc(11px*var(--fs));font-weight:400;color:#c5dbe5}
+.nvt{display:flex;justify-content:space-evenly;align-items:center;border-top:2px solid #31566a}
+.nvt b{display:block;font-size:var(--t22);white-space:nowrap}
+.nva{font-size:var(--t15);font-weight:700;color:var(--arancio)}
+.nvb{border-left:2px solid #31566a}
+.nvb small{color:#ff9a4d}
+.nvb b{display:block;color:#ff9a4d;font-size:min(calc(40px*var(--fs)),11vw);line-height:1.1;white-space:nowrap}
+.nvb i,#gpsh i{font-style:normal;font-size:.5em}
+.nvf{display:flex;align-items:center;gap:8px;text-align:left;font-size:var(--t15);white-space:nowrap}
+.nvn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.nvc{color:#ff9a4d;font-weight:700}
+.nvd{color:#c5dbe5}
+.nvf .gpsx{flex:none;margin:0;background:#31566a;border-radius:10px;font-weight:600}
+.nvf .nvx{position:relative;width:44px;padding:0;background:none;z-index:0;font-weight:700}
+.nvx::before{content:'';position:absolute;left:7px;top:7px;width:30px;height:30px;border-radius:50%;background:#d32f2f;z-index:-1;pointer-events:none}
+body:has(#gpsi.nv) #itx{display:none!important}
+#itx{top:10px}
+#barra{display:flex;gap:4px;align-items:stretch;padding:4px 6px calc(var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)) + 4px)}
+#barra>*{flex:1;min-width:0}
+#barra .mnuw,#barra .qkw{position:static;margin:0;float:none;display:flex;z-index:auto}
+#barra .leaflet-bar{flex:1;display:flex;margin:0;border:0;box-shadow:none;float:none}
+#barra #mnub,#barra #qkb,#barra #wpnew,#barra #gpsrc,#barra #cmp{position:relative;right:auto;top:auto;flex:1;width:auto;height:max(52px,var(--bs));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;margin:0;border:0;border-radius:12px;background:none;color:#fff;text-decoration:none;line-height:1.1;font-size:var(--t12);font-weight:600;cursor:pointer}
+#barra #wpnew{background:#e8590c}
+#barra #mnub.open,#barra #qkb.on,#barra #gpsrc.on{background:#31566a}
+#barra svg{width:26px!important;height:26px!important;flex:none}
+#barra #cmp::before,#barra #gpsrc::before,#barra #wpnew::before,#barra #mnub::before,#barra #qkb::before{content:none}
+#mnub::after{content:'Menu'}#qkb::after{content:'Rapidi'}#wpnew::after{content:'Waypoint'}#gpsrc::after{content:'Centra'}#cmp::after{content:'Nord'}
+#barra #qkb.rec::after{content:'Rapidi';position:static;width:auto;height:auto;border:0;border-radius:0;background:none}
+#barra #qkb.rec::before{content:'';position:absolute;top:4px;right:calc(50% - 22px);width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid #fff}
+#barra #mnud,#barra #qkd{position:absolute;top:auto;bottom:calc(100% + 6px);left:6px;margin:0;color:var(--testo);max-height:70vh}
+#wpt,#itpick{left:10px;right:10px}
+body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew{visibility:hidden}
+#barra #cmp svg{width:34px!important;height:34px!important;margin:-4px 0}
+#barra #mnub,#barra #qkb,#barra #wpnew,#barra #gpsrc,#barra #cmp{font-size:min(var(--t12),3.4vw);overflow:visible}
