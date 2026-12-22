@@ -127,7 +127,9 @@ function settingsPanel(){
 }
 // Tasti + e − sullo schermo (spenti di serie): stanno nella mappa in basso a destra, sopra «Nord»
 var zoomBtns=lsGet('isobate_zoombtn')==='1';
-function zoomApply(){try{if(map.zoomControl&&map.zoomControl.setPosition)map.zoomControl.setPosition('bottomright');document.body.classList.toggle('zoomon',zoomBtns);}catch(e){}}
+function zoomApply(){try{if(map.zoomControl&&map.zoomControl.setPosition)map.zoomControl.setPosition('bottomright');document.body.classList.toggle('zoomon',zoomBtns);
+ // senza href la pressione lunga non mostra l’indirizzo «http…»; il tocco funziona lo stesso
+ [].forEach.call(map.zoomControl.getContainer().querySelectorAll('a'),function(a){a.removeAttribute('href');a.setAttribute('tabindex','0');});}catch(e){}}
 zoomApply();
 function accPanel(){
  var bd=wpFrame('Accessibilità');subBack(bd,settingsPanel);
