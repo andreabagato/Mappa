@@ -265,3 +265,6 @@ body.zoomon div.leaflet-control-zoom a{box-shadow:0 2px 6px rgba(0,0,0,.45)}
 #mir i{font-style:normal;color:#ffd84d}
 #mir .mird{color:#ffd84d}
 body.mir #wpt,body.mir #itpick,body.mir #itx{top:calc(var(--t13) * 2.6 + 14px)}
+/* Tutti i tasti: niente alone di sistema al tocco né selezione tenendo premuto; il feedback è solo l’onda dentro il tasto */
+button,[role="button"]{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.nvf .nvx .rpw{left:7px;top:7px;right:auto;bottom:auto;width:30px;height:30px;border-radius:50%}
