@@ -116,7 +116,7 @@ try{var uij=JSON.parse(lsGet('isobate_tasti')||'null');if(uij&&typeof uij==='obj
 tastiApply();
 function settingsPanel(){
  var bd=wpFrame('Impostazioni');
- navBtn(bd,'Dimensione del testo',fontPanel);
+ navBtn(bd,'Accessibilità',accPanel);
  navBtn(bd,'Unità di misura e consumi barca',unitsPanel);
  var sv=wpH('div',{class:'usec'}),cv=wpH('input',{type:'checkbox',class:'sw'});
  cv.checked=vibOn;
@@ -125,8 +125,26 @@ function settingsPanel(){
  sv.appendChild(wpH('div',{class:'uex',text:'Spegne tutte le vibrazioni, compreso l’avviso di segnale GPS perso.'}));
  bd.appendChild(sv);
 }
+// Tasti + e − sullo schermo (spenti di serie): stanno nella mappa in basso a destra, sopra «Nord»
+var zoomBtns=lsGet('isobate_zoombtn')==='1';
+function zoomApply(){try{if(map.zoomControl&&map.zoomControl.setPosition)map.zoomControl.setPosition('bottomright');document.body.classList.toggle('zoomon',zoomBtns);}catch(e){}}
+zoomApply();
+function accPanel(){
+ var bd=wpFrame('Accessibilità');subBack(bd,settingsPanel);
+ navBtn(bd,'Dimensione del testo',fontPanel);
+ var sc=wpH('div',{class:'usec'}),cc=wpH('input',{type:'checkbox',class:'sw',disabled:'disabled'});
+ sc.appendChild(wpH('label',null,[cc,' Alto contrasto']));
+ sc.appendChild(wpH('div',{class:'uex',text:'In arrivo: non ancora disponibile.'}));
+ bd.appendChild(sc);
+ var sz=wpH('div',{class:'usec'}),cz=wpH('input',{type:'checkbox',class:'sw'});
+ cz.checked=zoomBtns;
+ cz.addEventListener('change',function(){zoomBtns=cz.checked;lsSet('isobate_zoombtn',zoomBtns?'1':'0');zoomApply();vibra('media');});
+ sz.appendChild(wpH('label',null,[cz,' Tasti zoom + e −']));
+ sz.appendChild(wpH('div',{class:'uex',text:'Mostra i due tasti sulla mappa, sopra il tasto «Nord».'}));
+ bd.appendChild(sz);
+}
 function fontPanel(){
- var bd=wpFrame('Dimensione del testo');subBack(bd,settingsPanel);
+ var bd=wpFrame('Dimensione del testo');subBack(bd,accPanel);
  bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Tocca la misura che preferisci: cambia subito in tutta l’app.'}));
  var sec=wpH('div',{class:'usec'}),seg=chipRow(FS_LEVELS.map(function(f){return [f[0],f[1],'<span style=\"font-size:'+f[3]+'px;line-height:1.2\">Aa</span><small>'+f[1]+'</small>'];}),fsLevel,function(id){fsLevel=id;lsSet('isobate_fs',fsLevel);fsApply();},'big','Dimensione del testo');
  sec.appendChild(seg);
