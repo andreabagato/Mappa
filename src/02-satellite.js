@@ -261,7 +261,8 @@ function smoothPts(pts,k){for(var i=0;i<k;i++)pts=smoothPass(pts);return pts;}
 function packRing(g,pts,soft){
  if(soft>0)pts=smoothPts(pts,soft);
  var a=new Float64Array(pts.length*2),b=[Infinity,Infinity,-Infinity,-Infinity];
- pts.forEach(function(p,i){var x=mercX(g.lon0+(p[0]-0.5)*g.d),y=mercY(g.lat0-(p[1]-0.5)*g.d);a[2*i]=x;a[2*i+1]=y;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});
+ // i punti sul bordo del tassello si portano 8 celle più in fuori (il ritaglio li nasconde): da lontano, saltando i punti vicini, restavano fili e puntini tra i tasselli
+ pts.forEach(function(p,i){var u=p[0]<=SM_EPS?-8:(p[0]>=N-SM_EPS?N+8:p[0]),v=p[1]<=SM_EPS?-8:(p[1]>=N-SM_EPS?N+8:p[1]),x=mercX(g.lon0+(u-0.5)*g.d),y=mercY(g.lat0-(v-0.5)*g.d);a[2*i]=x;a[2*i+1]=y;if(x<b[0])b[0]=x;if(y<b[1])b[1]=y;if(x>b[2])b[2]=x;if(y>b[3])b[3]=y;});
  return {p:a,b:b};
 }
 function buildGeom(rec){
