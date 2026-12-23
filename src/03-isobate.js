@@ -177,7 +177,7 @@ function render(){
  for(var k in store){
   var r=store[k];if(r.st!==1)continue;
   if(!r.geom||(pescaOn&&(pescaMask(r,curZ)&~r.geom.pesca))){try{buildGeom(r);}catch(e){r.st=-1;errN++;errLast=r.L+' '+r.ti+'_'+r.tj+': disegno non riuscito ('+(e&&e.message?e.message:e)+')';report();continue;}}
-  r.px=[mercX(r.g.lon0)*zp-ox,mercY(r.g.lat0)*zp-oy,mercX(r.g.lon0+240*r.g.d)*zp-ox,mercY(r.g.lat0-240*r.g.d)*zp-oy];
+  r.px=[mercX(r.g.lon0)*zp-ox,mercY(r.g.lat0)*zp-oy,mercX(r.g.lon0+240*r.g.d)*zp-ox,mercY(r.g.lat0-240*r.g.d)*zp-oy].map(function(v){return Math.round(v*dprF)/dprF;}); // bordi su pixel interi: a metà pixel, tra due tasselli restava un filo chiaro
   if(r.px[2]>=0&&r.px[0]<=W&&r.px[3]>=0&&r.px[1]<=H)tiles.push(r);
  }
  tiles.sort(function(a,b){return LV[a.L].o-LV[b.L].o;});
