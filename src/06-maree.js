@@ -102,7 +102,7 @@ function tideDayData(now,pr,k){
 }
 // grafico della giornata: asta rossa sull'ora scelta (ts); solo oggi, punto blu fisso su adesso
 function tideChart(day,pr,ts,now){
- var W=360,H=270,L=34,R=12,T=24,B=50,pw=W-L-R,ph=H-T-B,t1=day.t0+day.n*600000,mx=0,i,c;
+ var W=360,H=250,L=34,R=12,T=24,B=50,pw=W-L-R,ph=H-T-B,t1=day.t0+day.n*600000,mx=0,i,c;
  for(i=0;i<=day.n;i++)mx=Math.max(mx,Math.abs(day.v[i])*100);
  var half=Math.max(25,Math.ceil(mx*1.2/5)*5),st=half>40?20:10,f=function(x){return x.toFixed(1);};
  function X(t){return L+(t-day.t0)/(t1-day.t0)*pw;}
@@ -143,22 +143,21 @@ function wpTideIcon(w,sz){
 function tidePos(){var g=gps.last,c=map.getCenter();return g?{lat:g.lat,lng:g.lng,src:'GPS'}:{lat:c.lat,lng:c.lng,src:'centro mappa'};}
 function tidePanel(){
  var bd=wpFrame('Maree'),list=tideCand();tideShown=true;
- bd.appendChild(wpH('p',{style:'margin:0 0 10px;color:#456;font-size:calc(13px*var(--fs))',text:'Altezza e orari della marea nel punto dove ti trovi, calcolati sul telefono.'}));
  var note=wpH('div',{class:'uex',text:TIDE_NOTE});
  if(!list.length){
   var s0=wpH('div',{class:'usec'});s0.appendChild(wpH('div',{text:'Dati di marea non ancora disponibili: la tabella dei porti è in preparazione.'}));bd.appendChild(s0);
   var s9=wpH('div',{class:'usec'});s9.appendChild(note);bd.appendChild(s9);return;
  }
- var zone=wpH('div',{class:'uex'}),selP=selectRow([['auto','Automatico (GPS o centro mappa)']].concat(list.map(function(q){return q[0];}).sort(function(a,b){return a.localeCompare(b,'it');}).map(function(n){return [n,n];})),tideSel,function(v){tideSel=v;lsSet('isobate_tide_port',v);upd();},'Porto');
- var s1=wpH('div',{class:'usec'},[wpH('div',{class:'ut',text:'Porto'}),selP,zone]);bd.appendChild(s1);
+ var zone=wpH('div',{style:'flex:1;min-width:0;font-size:calc(13px*var(--fs));color:#5b6b75'}),selP=selectRow([['auto','Automatico']].concat(list.map(function(q){return q[0];}).sort(function(a,b){return a.localeCompare(b,'it');}).map(function(n){return [n,n];})),tideSel,function(v){tideSel=v;lsSet('isobate_tide_port',v);upd();},'Porto','flex:none;width:11em;max-width:55%;min-height:40px;padding:4px 8px');
+ var s1=wpH('div',{style:'display:flex;align-items:center;gap:10px;margin-bottom:8px'},[selP,zone]);bd.appendChild(s1);
  var GIORNI=['Dom','Lun','Mar','Mer','Gio','Ven','Sab'],dk=0,sel=null,day=null,pr=null,drag=false; // sel: ora scelta in minuti dalla mezzanotte (null = adesso)
  var tabs=wpH('div',{style:'display:flex;gap:6px'}),btn=[0,1,2,3,4].map(function(k){var e=wpH('button',{type:'button',style:''});e.addEventListener('click',function(){dk=k;upd();});tabs.appendChild(e);return e;});
  function tideBox(col,pieno){var t=wpH('div',{style:'font-size:calc(13px*var(--fs));font-weight:700'}),v=wpH('div',{style:'font-size:calc(34px*var(--fs));font-weight:800;line-height:1.15;white-space:nowrap'}),n=wpH('div',{style:'font-size:calc(13px*var(--fs));font-weight:700'});
-  return {t:t,v:v,n:n,e:wpH('div',{style:'flex:1;min-width:0;border-radius:12px;padding:8px 4px;text-align:center;border:2px solid '+col+';background:'+(pieno?col:'#fff')+';color:'+(pieno?'#fff':col)},[t,v,n])};}
- var bn=tideBox('#10245c',true),bs=tideBox('#c62828',false),boxes=wpH('div',{style:'display:flex;gap:8px;margin-top:10px'},[bn.e,bs.e]),
+  return {t:t,v:v,n:n,e:wpH('div',{style:'flex:1;min-width:0;border-radius:12px;padding:5px 4px;text-align:center;border:2px solid '+col+';background:'+(pieno?col:'#fff')+';color:'+(pieno?'#fff':col)},[t,v,n])};}
+ var bn=tideBox('#10245c',true),bs=tideBox('#c62828',false),boxes=wpH('div',{style:'display:flex;gap:8px;margin-top:8px'},[bn.e,bs.e]),
   diff=wpH('div',{style:'margin-top:6px;text-align:center;font-weight:700;color:#12303a'}),chart=wpH('div',{style:'margin-top:6px;touch-action:pan-y;cursor:ew-resize;user-select:none'}),
-  lista=wpH('div',{}),esc=wpH('div',{style:'margin-top:8px;font-weight:700;color:#12303a'}),mn=wpH('div',{style:'margin-top:8px;color:#456'});
- var s2=wpH('div',{class:'usec'},[tabs,boxes,diff,chart,lista,esc,mn]);bd.appendChild(s2);
+  lista=wpH('div',{}),esc=wpH('div',{style:'margin-top:4px;font-weight:700;color:#12303a'}),mn=wpH('div',{style:'margin-top:4px;color:#456'});
+ var s2=wpH('div',{style:'border-bottom:1px solid #dbe5ea;padding-bottom:6px'},[tabs,boxes,diff,chart,lista,esc,mn]);bd.appendChild(s2);
  var s4=wpH('div',{class:'usec'});s4.appendChild(note);bd.appendChild(s4);
  function tideScelta(now){if(sel===null&&dk===0)return now;var m=sel===null?Math.floor((now-new Date(now).setHours(0,0,0,0))/600000)*10:sel,d=new Date(day.t0);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,m).getTime();}
  function tideOra(t){return tideHM(Math.round(t/600000)*600000);}
@@ -180,13 +179,14 @@ function tidePanel(){
  function upd(){
   var ps=tidePos(),now=Date.now();pr=tideAt(ps.lat,ps.lng,tideSel);
   if(!pr||pr.far){zone.textContent=pr?'Nessun porto con dati nelle vicinanze: il più vicino è '+pr.name+' a '+wpFmtDist(pr.d)+'.':'';s2.style.display='none';return;}
-  s2.style.display='';zone.textContent=(pr.manual?'Porto: ':'Zona: ')+pr.name+' · '+wpFmtDist(pr.d)+' · posizione: '+ps.src;
+  s2.style.display='';zone.textContent='Distante '+(ps.src==='GPS'?'da te ':'dal centro mappa ')+wpFmtDist(pr.d);
+  selP.options&&selP.options[0]&&(selP.options[0].text=pr.manual?'Automatico':'Auto: '+pr.name);
   btn.forEach(function(e,k){var d=new Date(now);d.setDate(d.getDate()+k);e.innerHTML=(k?GIORNI[d.getDay()]:'Oggi')+'<br>'+d.getDate();e.setAttribute('aria-pressed',k===dk?'true':'false');
    e.style.cssText='flex:1;min-width:0;min-height:48px;padding:2px 0;border-radius:10px;border:1px solid #0b5d73;font-family:inherit;font-weight:700;font-size:calc(14px*var(--fs));background:'+(k===dk?'#0b5d73':'#fff')+';color:'+(k===dk?'#fff':'#12303a');});
   day=tideDayData(now,pr,dk);
   var h=tideH(now,pr),dir=tideDir(now,pr),m=tideMoon(day.t0+43200000),hh=day.ex.map(function(e){return tideCm(e.h);});
   bn.t.textContent='Adesso '+tideHM(now);bn.v.textContent=tideFmt(h);bn.n.textContent=dir>0?'▲ Sale':(dir<0?'▼ Scende':'● Stanca');
-  lista.innerHTML=day.ex.map(function(e){return '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid #dde6e9;color:#12303a"><span>'+(e.hi?'▲ Alta':'▼ Bassa')+'</span><b>'+tideHM(e.t)+'</b><b style="min-width:4.5em;text-align:right">'+tideFmt(e.h)+'</b></div>';}).join('');
+  lista.innerHTML=day.ex.map(function(e){return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px 0;border-top:1px solid #dde6e9;color:#12303a;font-variant-numeric:tabular-nums"><span>'+(e.hi?'▲ Alta':'▼ Bassa')+'</span><b style="text-align:center">'+tideHM(e.t)+'</b><b style="text-align:right">'+tideFmt(e.h)+'</b></div>';}).join('');
   var vv=day.v.map(tideCm);esc.textContent='Escursione del giorno: '+(Math.max.apply(null,vv)-Math.min.apply(null,vv))+' cm';
   mn.textContent=m.emo+' '+m.name+' · '+m.state;
   tideQuando();
