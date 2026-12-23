@@ -95,11 +95,26 @@ function loadIndex(){
  .then(function(r){if(!r.ok)throw 0;return r.json();})
  .then(function(t){
   idxBusy=false;T=t;
-  // Scorrimento limitato all'area dei tasselli medi e fini che abbiamo (da tiles.json): niente giri del mondo; lo zoom minimo è quello che riempie lo schermo (da 6 a 9)
+  // Il mirino (centro) può arrivare su ogni punto dell'area dei tasselli medi e fini (da tiles.json), a qualsiasi zoom, e non oltre; il confine è tratteggiato; lo zoom minimo va da 6 a 9
   var la0=90,la1=-90,lo0=180,lo1=-180;
   ['M','F'].forEach(function(lv){var st=240*LV[lv].s/960;(t.levels[lv]||[]).forEach(function(k){var p=String(k).split('_'),ti=+p[0],tj=+p[1];if(!isFinite(ti)||!isFinite(tj))return;var a=t.lat0+ti*st,o=t.lon0+tj*st;if(a<la0)la0=a;if(a+st>la1)la1=a+st;if(o<lo0)lo0=o;if(o+st>lo1)lo1=o+st;});});
   if(la1>la0&&lo1>lo0){
-   try{covB=L.latLngBounds([la0,lo0],[la1,lo1]);map.options.maxBoundsViscosity=1;map.setMaxBounds(covB);map.setMinZoom(Math.max(6,Math.min(9,map.getBoundsZoom(covB,true))));}catch(e){covB=null;}
+   try{covB=L.latLngBounds([la0,lo0],[la1,lo1]);map.options.maxBoundsViscosity=1;
+    // Leaflet limita i bordi dello schermo: qui si limita il centro (1 px di tolleranza) e, per il trascinamento, l'area si allarga di mezzo schermo
+    map._limitCenter=function(c,z){
+     var p=map.project(c,z),a=map.project(covB.getNorthWest(),z),b=map.project(covB.getSouthEast(),z),q=L.point(Math.max(a.x,Math.min(b.x,p.x)),Math.max(a.y,Math.min(b.y,p.y)));
+     return p.distanceTo(q)<=1?c:map.unproject(q,z);
+    };
+    var largo=function(){var z=map.getZoom(),h=map.getSize().divideBy(2);return L.latLngBounds(map.unproject(map.project(covB.getNorthWest(),z).subtract(h),z),map.unproject(map.project(covB.getSouthEast(),z).add(h),z));};
+    map.setMaxBounds(largo());map.on('zoomend resize',function(){map.options.maxBounds=largo();});
+    map.setMinZoom(Math.max(6,Math.min(9,map.getBoundsZoom(covB,true))));}catch(e){covB=null;}
+   // confine dei dati: tratteggio bianco su filo scuro, sopra le isobate, non intercetta i tocchi
+   try{
+    map.createPane('limite').style.zIndex=460;map.getPane('limite').style.pointerEvents='none';
+    var lr=L.svg({pane:'limite',padding:0.5});
+    L.rectangle(covB,{renderer:lr,fill:false,color:'#061b38',weight:4,opacity:0.7,interactive:false}).addTo(map);
+    L.rectangle(covB,{renderer:lr,fill:false,color:'#fff',weight:2,dashArray:'8 8',interactive:false}).addTo(map);
+   }catch(e){}
   }
   ['C','M','F'].forEach(function(L){avail[L]={};(t.levels[L]||[]).forEach(function(k){avail[L][k]=1;});});
   (t.coast||[]).forEach(function(k){coastAvail[k]=1;});
