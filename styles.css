@@ -275,9 +275,9 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
 #dati *{pointer-events:none}
 #dati [data-x],#dati [data-n],#dati button{pointer-events:auto}
 /* registrazione in corso: cerchietto «REG» in basso a sinistra, grande come i tasti + e −, e nota informativa */
-#regb{position:absolute;left:8px;bottom:8px;z-index:1001;box-sizing:border-box;width:var(--bs);height:var(--bs);margin:0;padding:0;border-radius:50%;border:3px solid var(--rosso);background:#fff;color:#12303a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(11px*var(--fs));font-weight:800;line-height:1.1;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#regb{position:absolute;left:8px;bottom:8px;z-index:999;box-sizing:border-box;width:var(--bs);height:var(--bs);margin:0;padding:0;border-radius:50%;border:3px solid var(--rosso);background:#fff;color:#12303a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(11px*var(--fs));font-weight:800;line-height:1.1;box-shadow:0 2px 6px rgba(0,0,0,.45)}
 #regb i{width:10px;height:10px;border-radius:50%;background:var(--rosso)}
-#regn{position:absolute;left:8px;bottom:calc(var(--bs) + 16px);z-index:1002;width:250px;max-width:calc(100% - 16px);box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#fff;color:#12303a;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:calc(14px*var(--fs))}
+#regn{position:absolute;left:8px;bottom:calc(var(--bs) + 16px);z-index:999;width:250px;max-width:calc(100% - 16px);box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#fff;color:#12303a;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:calc(14px*var(--fs))}
 #regn .regh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
 #regn .regh button{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:10px;background:#e8eff2;color:#12303a;font-size:calc(22px*var(--fs))}
 #regn .regr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #dbe5ea}
