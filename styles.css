@@ -79,7 +79,6 @@ label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #mnub{display:flex;align-items:center;justify-content:center;width:var(--bs);height:var(--bs);color:var(--petrolio);background:var(--bianco);border:2px solid var(--bordo-mappa);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
 #mnub.open{background:var(--azzurro);color:var(--blu)}
 #qkb{position:relative}
-#qkb.rec::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid var(--bianco)}
 #mnud,#qkd{display:none;margin-top:6px;background:var(--bianco);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
 .mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--testo);font-size:var(--t15);font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
 .mnui.mnus{border-bottom:4px solid #c5d3da}
@@ -241,8 +240,7 @@ body:has(#gpsi.nv) #itx{display:none!important}
 #barra svg{width:26px!important;height:26px!important;flex:none}
 #barra #cmp::before,#barra #gpsrc::before,#barra #wpnew::before,#barra #mnub::before,#barra #qkb::before{content:none}
 #mnub::after{content:'Menu'}#qkb::after{content:'Rapidi'}#wpnew::after{content:'Waypoint'}#gpsrc::after{content:'Centra'}#cmp::after{content:'Nord'}
-#barra #qkb.rec::after{content:'Rapidi';position:static;width:auto;height:auto;border:0;border-radius:0;background:none}
-#barra #qkb.rec::before{content:'';position:absolute;top:4px;right:calc(50% - 22px);width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid #fff}
+#barra #barra #qkb.rec::before{content:'';position:absolute;top:4px;right:calc(50% - 22px);width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid #fff}
 #barra #mnud,#barra #qkd{position:absolute;top:auto;bottom:calc(100% + 6px);left:6px;margin:0;color:var(--testo);max-height:70vh}
 #wpt,#itpick{left:10px;right:10px}
 body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew{visibility:hidden}
@@ -276,3 +274,11 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
 #dati{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #dati *{pointer-events:none}
 #dati [data-x],#dati [data-n],#dati button{pointer-events:auto}
+/* registrazione in corso: cerchietto «REG» in basso a sinistra, grande come i tasti + e −, e nota informativa */
+#regb{position:absolute;left:8px;bottom:8px;z-index:1001;box-sizing:border-box;width:var(--bs);height:var(--bs);margin:0;padding:0;border-radius:50%;border:3px solid var(--rosso);background:#fff;color:#12303a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(11px*var(--fs));font-weight:800;line-height:1.1;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#regb i{width:10px;height:10px;border-radius:50%;background:var(--rosso)}
+#regn{position:absolute;left:8px;bottom:calc(var(--bs) + 16px);z-index:1002;width:250px;max-width:calc(100% - 16px);box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#fff;color:#12303a;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:calc(14px*var(--fs))}
+#regn .regh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+#regn .regh button{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:10px;background:#e8eff2;color:#12303a;font-size:calc(22px*var(--fs))}
+#regn .regr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #dbe5ea}
+#regn .regr b{font-size:calc(17px*var(--fs))}
