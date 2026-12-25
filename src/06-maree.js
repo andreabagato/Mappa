@@ -101,19 +101,18 @@ function tideDayData(now,pr,k){
  return {t0:t0,n:n,v:v,ex:tideExt(t0,pr,n/6).map(function(e){return {t:Math.round(e.t/600000)*600000,h:e.h,hi:e.hi};})};
 }
 // grafico della giornata: asta rossa sull'ora scelta (ts); solo oggi, punto blu fisso su adesso
-// fumetto dentro il grafico: tra le posizioni possibili vicino al punto sceglie quella che copre meno curva, punti e altri fumetti
-function tideFumetto(px,py,w,h,liberi,occupati,lim){
- var best=null,voto=1e9;
- [py-h-16,py+16,py-h-70,py+70,lim.y0,lim.y1-h].forEach(function(y,iy){
-  [px-w/2,px-w-12,px+12].forEach(function(x,ix){
-   var bx=Math.max(lim.x0,Math.min(lim.x1-w,x)),by=Math.max(lim.y0,Math.min(lim.y1-h,y)),v=iy*3+ix;
-   liberi.forEach(function(q){if(q[0]>bx-3&&q[0]<bx+w+3&&q[1]>by-3&&q[1]<by+h+3)v+=q[2];});
-   occupati.forEach(function(o){var a=Math.min(bx+w,o.x+o.w)-Math.max(bx,o.x),b=Math.min(by+h,o.y+o.h)-Math.max(by,o.y);if(a>-4&&b>-4)v+=1000+Math.max(0,a)*Math.max(0,b);});
-   if(v<voto){voto=v;best={x:bx,y:by,w:w,h:h};}
-  });
- });
- return best;
+// riquadro blu «Adesso»: in basso se adesso il livello è nella metà alta, in alto se è nella metà bassa, sempre dentro il grafico;
+// di lato sta dove copre meno curva, il più vicino possibile alla linea di adesso. Non dipende dall’asta rossa.
+function tideFumetto(xn,alta,w,h,curva,lim){
+ var y=alta?lim.y1-h:lim.y0,x,best=lim.x0,voto=1e9;
+ for(x=lim.x0;x<=lim.x1-w;x+=4){
+  var v=Math.abs(x+w/2-xn);
+  curva.forEach(function(q){if(q[0]>x-3&&q[0]<x+w+3&&q[1]>y-3&&q[1]<y+h+3)v+=1000;});
+  if(v<voto){voto=v;best=x;}
+ }
+ return {x:best,y:y,w:w,h:h};
 }
+var tideLato=1; // lato del riquadro rosso rispetto all’asta: 1 a destra, -1 a sinistra
 // ts: ora scelta con l’asta rossa, oppure null (nessuna asta); fs: ingrandimento del testo
 function tideChart(day,pr,ts,now,fs){
  var W=360,H=350,L=34,R=12,T=30,B=46,pw=W-L-R,ph=H-T-B,t1=day.t0+day.n*600000,mx=0,i,c;
@@ -137,20 +136,21 @@ function tideChart(day,pr,ts,now,fs){
  if(oggi)o+='<rect x="'+L+'" y="'+T+'" width="'+f(xn-L)+'" height="'+ph+'" fill="#8aa0a8" opacity=".18"/><path d="M'+f(xn)+' '+T+'V'+(H-B)+'" stroke="#10245c" stroke-width="1.6" stroke-dasharray="5 4"/>';
  o+='<path d="'+d+'" fill="none" stroke="#0b5d73" stroke-width="2.8" stroke-linejoin="round"/>';
  day.ex.forEach(function(e){o+='<circle cx="'+f(X(e.t))+'" cy="'+f(Y(e.h))+'" r="3.5" fill="#0b5d73"/>';});
- var liberi=day.v.map(function(v,k){return [X(day.t0+k*600000),Y(v),4];}),occupati=[],lim={x0:L+2,x1:W-2,y0:2,y1:H-B-2},pn=null,ps=null;
- if(oggi){pn=[xn,Y(tideH(now,pr))];liberi.push([pn[0],pn[1],200]);}
- if(scelta){ps=[X(ts),Y(tideH(ts,pr))];liberi.push([ps[0],ps[1],200]);}
+ var curva=day.v.map(function(v,k){return [X(day.t0+k*600000),Y(v)];}),lim={x0:L+2,x1:W-2,y0:T+2,y1:H-B-2},pn=oggi?[xn,Y(tideH(now,pr))]:null,ps=scelta?[X(ts),Y(tideH(ts,pr))]:null;
  function tideFilo(p,b,col){var x=Math.max(b.x+10,Math.min(b.x+b.w-10,p[0])),y=p[1]<b.y?b.y:(p[1]>b.y+b.h?b.y+b.h:p[1]);return '<path d="M'+f(p[0])+' '+f(p[1])+'L'+f(x)+' '+f(y)+'" stroke="'+col+'" stroke-width="1.5"/>';}
  if(scelta)o+='<path class="tcur" d="M'+f(ps[0])+' '+T+'V'+(H-B)+'" stroke="#c62828" stroke-width="2.6"/>';
  var fum='',punti='';
  if(oggi){
-  var a=tideFumetto(pn[0],pn[1],106*fs,46*fs,liberi,occupati,lim);occupati.push(a);
+  var a=tideFumetto(xn,tideH(now,pr)>0,106*fs,46*fs,curva,lim);
   fum+=tideFilo(pn,a,'#10245c')+'<rect class="tfa" x="'+f(a.x)+'" y="'+f(a.y)+'" width="'+f(a.w)+'" height="'+f(a.h)+'" rx="9" fill="#10245c"/>'+tideTx(a.x+a.w/2,a.y+16*fs,'#fff','Adesso '+tideHM(now),'middle',700,12*fs)+tideTx(a.x+a.w/2,a.y+39*fs,'#fff',tideFmt(tideH(now,pr))+tideFreccia(now),'middle',800,20*fs);
   punti+='<circle class="tnow" cx="'+f(pn[0])+'" cy="'+f(pn[1])+'" r="6" fill="#10245c" stroke="#fff" stroke-width="2"/>';
  }
  if(scelta){
-  var diff=tideCm(tideH(ts,pr))-tideCm(tideH(now,pr)),b=tideFumetto(ps[0],ps[1],112*fs,(oggi?60:46)*fs,liberi,occupati,lim);
-  fum+=tideFilo(ps,b,'#c62828')+'<rect class="tfs" x="'+f(b.x)+'" y="'+f(b.y)+'" width="'+f(b.w)+'" height="'+f(b.h)+'" rx="9" fill="#fff" stroke="#c62828" stroke-width="2"/>'+tideTx(b.x+b.w/2,b.y+16*fs,'#c62828','Ore '+tideHM(ts),'middle',700,12*fs)+tideTx(b.x+b.w/2,b.y+39*fs,'#c62828',tideFmt(tideH(ts,pr))+tideFreccia(ts),'middle',800,20*fs)+(oggi?tideTx(b.x+b.w/2,b.y+54*fs,'#506a74',(diff>0?'+':(diff<0?'−':''))+Math.abs(diff)+' cm da adesso','middle',0,11*fs):'');
+  var diff=tideCm(tideH(ts,pr))-tideCm(tideH(now,pr)),bw=112*fs,bh=(oggi?60:46)*fs,q=(ts-day.t0)/(t1-day.t0);
+  // metà sinistra: riquadro a destra dell’asta, metà destra: a sinistra; vicino al centro resta dov’è (non sfarfalla)
+  if(q>0.55)tideLato=-1;else if(q<0.45)tideLato=1;
+  var b={x:tideLato>0?Math.min(ps[0]+34,lim.x1-bw):Math.max(2,ps[0]-34-bw),y:T+(ph-bh)/2,w:bw,h:bh};
+  fum+='<path d="M'+f(ps[0])+' '+f(ps[1])+'L'+f(tideLato>0?b.x:b.x+b.w)+' '+f(b.y+b.h/2)+'" stroke="#c62828" stroke-width="1.2"/>'+'<rect class="tfs" x="'+f(b.x)+'" y="'+f(b.y)+'" width="'+f(b.w)+'" height="'+f(b.h)+'" rx="9" fill="#fff" fill-opacity=".92" stroke="#c62828" stroke-width="2"/>'+tideTx(b.x+b.w/2,b.y+16*fs,'#c62828','Ore '+tideHM(ts),'middle',700,12*fs)+tideTx(b.x+b.w/2,b.y+39*fs,'#c62828',tideFmt(tideH(ts,pr))+tideFreccia(ts),'middle',800,20*fs)+(oggi?tideTx(b.x+b.w/2,b.y+54*fs,'#506a74',(diff>0?'+':(diff<0?'−':''))+Math.abs(diff)+' cm da adesso','middle',0,11*fs):'');
   punti+='<circle cx="'+f(ps[0])+'" cy="'+f(ps[1])+'" r="6" fill="#fff" stroke="#c62828" stroke-width="3"/>';
  }
  else o+=tideTx(L+pw/2,H-10,'#506a74','Tocca il grafico per scegliere l’ora');
@@ -198,6 +198,12 @@ function tidePanel(){
  function tideScelta(){if(sel===null)return null;var d=new Date(day.t0);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,sel).getTime();}
  function tideFs(){try{return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||1;}catch(e){return 1;}}
  function tideQuando(){chart.innerHTML=tideChart(day,pr,tideScelta(),Date.now(),tideFs());} // parte che cambia mentre si scorre
+ // ora (minuti dalla mezzanotte) di una riga della tabella, entro la giornata mostrata
+ function tideMinuti(t){var d=new Date(Math.min(t,day.t0+(day.n-1)*600000));return d.getHours()*60+d.getMinutes();}
+ // tocco su una riga alta/bassa: l’asta rossa va a quell’ora
+ function tideRiga(e){var el=e.target;while(el&&el!==lista&&!(el.getAttribute&&el.getAttribute('data-m')))el=el.parentNode;if(!el||el===lista)return;e.preventDefault();sel=+el.getAttribute('data-m');tideQuando();}
+ lista.addEventListener('click',tideRiga);
+ lista.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')tideRiga(e);});
  function tideScorri(e){
   if(!day||!pr)return;var r=chart.getBoundingClientRect();if(!r.width)return;
   var i=Math.round(((e.clientX-r.left)/r.width*360-34)/314*day.n),d=new Date(day.t0+Math.max(0,Math.min(day.n-1,i))*600000);
@@ -214,7 +220,7 @@ function tidePanel(){
   btn.forEach(function(e,k){var d=new Date(now);d.setDate(d.getDate()+k);e.innerHTML=(k?GIORNI[d.getDay()]:'Oggi')+'<br>'+d.getDate();e.setAttribute('aria-pressed',k===dk?'true':'false');
    e.style.cssText='flex:1;min-width:0;min-height:48px;padding:2px 0;border-radius:10px;border:1px solid #0b5d73;font-family:inherit;font-weight:700;font-size:calc(14px*var(--fs));background:'+(k===dk?'#0b5d73':'#fff')+';color:'+(k===dk?'#fff':'#12303a');});
   day=tideDayData(now,pr,dk);
-  lista.innerHTML=day.ex.map(function(e){return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px 0;border-top:1px solid #dde6e9;color:#12303a;font-variant-numeric:tabular-nums"><span>'+(e.hi?'▲ Alta':'▼ Bassa')+'</span><b style="text-align:center">'+tideHM(e.t)+'</b><b style="text-align:right">'+tideFmt(e.h)+'</b></div>';}).join('');
+  lista.innerHTML=day.ex.map(function(e){return '<div role="button" tabindex="0" data-m="'+tideMinuti(e.t)+'" style="display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;min-height:40px;cursor:pointer;border-top:1px solid #dde6e9;color:#12303a;font-variant-numeric:tabular-nums"><span>'+(e.hi?'▲ Alta':'▼ Bassa')+'</span><b style="text-align:center">'+tideHM(e.t)+'</b><b style="text-align:right">'+tideFmt(e.h)+'</b></div>';}).join('');
   var vv=day.v.map(tideCm);esc.textContent='Escursione del giorno: '+(Math.max.apply(null,vv)-Math.min.apply(null,vv))+' cm';
   mn.innerHTML=tideLuna(day.t0+43200000);
   tideQuando();
