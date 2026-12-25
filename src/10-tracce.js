@@ -136,12 +136,12 @@ natReady(function(){wpLoad();wp.forEach(wpDraw);});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 
 var trkB=[];
-var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=3;
+var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=5;
 var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},menuOpen=false,mnuB=null,mnuD=null;
 var trkLastT=0,TRK_GAP_MS=10000,trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
 function trkUsage(){var n=0;['isobate_tracks','isobate_trk_cur','isobate_wp','isobate_trkshow'].forEach(function(k){var v=lsGet(k);if(v)n+=k.length+v.length;});return n;}
 function trkFmtSize(b){return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
-function trkAlert(msg){wpToast('⚠ '+escHtml(msg),null,15000);try{if(vibOn&&navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
+function trkAlert(msg){if(trkCur)regUI();wpToast('⚠ '+escHtml(msg),null,15000);try{if(vibOn&&navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
 function trkCheckMem(){
  if(natFiles)return; // nell’APK non c’è il limite di 5 MB
  var u=trkUsage();
@@ -167,7 +167,7 @@ function trkLoad(){
  }catch(e){}
  var before=trkShowIds.length;
  trkShowIds=trkShowIds.filter(function(id){return trks.some(function(t){return t.id===id;});});
- if(trkShowIds.length>TRK_MAXVIS)trkShowIds=trkShowIds.slice(-TRK_MAXVIS);
+ if(trkShowIds.length>TRK_MAXVIS)trkShowIds=trkShowIds.map(trkGet).sort(function(a,b){return a.t0-b.t0;}).slice(-TRK_MAXVIS).map(function(t){return t.id;});
  if(trkShowIds.length!==before)trkSave();
 }
 function trkStats(t){
@@ -179,12 +179,66 @@ function trkStats(t){
 function trkFmtDur(s){s=Math.round(s);if(s<60)return s+' s';var m=Math.floor(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+pad2(m%60)+' min';}
 function trkFmtSpd(v){var us=unitSpeed();return (v*us[2]).toFixed(1).replace('.',',')+' '+us[3];}
 function trkSummary(t){var s=trkStats(t);return wpFmtDist(s.dist)+' · '+trkFmtDur(s.dur)+(s.avg>0?' · media '+trkFmtSpd(s.avg):'')+(s.max>0?' · max '+trkFmtSpd(s.max):'');}
-function trkText(){
- if(!trkCur)return '';
- var s=trkStats(trkCur);
- return '<div class="gpsr">● REC '+wpFmtDist(s.dist)+' · '+trkFmtDur((Date.now()-trkCur.t0)/1000)+((trkWarnP||trkWarnM||trkSaveFail)?' ⚠':'')+'</div>';
+// --- registrazione in corso: coda fino alla barca, cerchietto «REG» sulla mappa e nota informativa ---
+var trkTailL=null,trkTailH=null,regB=null,regN=null,regT1=0,regT2=0,REG_MS=10000;
+// coda: dall’ultimo punto registrato all’icona; solo disegno, non entra nella traccia né nei conti
+function trkTail(){
+ var p=trkCur&&trkCur.pts;
+ if(!p||!p.length||!gps.last){
+  if(trkTailL){map.removeLayer(trkTailL);trkTailL=null;}
+  if(trkTailH){map.removeLayer(trkTailH);trkTailH=null;}
+  return;
+ }
+ if(gps.zooming)return; // la barca si sposta a fine zoom
+ var q=p[p.length-1],ll=[[q[0],q[1]],[gps.last.lat,gps.last.lng]],st=trkStyleOf(null);
+ if(!trkTailL){
+  trkTailH=L.polyline(ll,{renderer:gpsR,interactive:false,color:trkHaloC(st.c),weight:st.w+2.4,opacity:.5}).addTo(map);
+  trkTailL=L.polyline(ll,{renderer:gpsR,interactive:false,color:st.c,weight:st.w,opacity:1}).addTo(map);
+ }else{
+  trkTailH.setLatLngs(ll);trkTailH.setStyle({color:trkHaloC(st.c),weight:st.w+2.4});
+  trkTailL.setLatLngs(ll);trkTailL.setStyle({color:st.c,weight:st.w});
+ }
 }
-function trkUI(){quickMark();}
+function regTxt(){
+ var s=trkStats(trkCur);
+ return [['Lunghezza',wpFmtDist(s.dist)],['Tempo',trkFmtDur((Date.now()-trkCur.t0)/1000)],['Velocità max',s.max>0?trkFmtSpd(s.max):'—']].map(function(r){return '<div class="regr"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';}).join('');
+}
+function regClose(){
+ clearTimeout(regT1);clearTimeout(regT2);regT1=regT2=0;
+ if(regN&&regN.parentNode)regN.parentNode.removeChild(regN);
+ regN=null;
+}
+function regOpen(){
+ if(!trkCur||!regB)return;
+ var corpo=wpH('div',{});
+ regN=wpH('div',{id:'regn',role:'status'},[wpH('div',{class:'regh'},[wpH('span',{text:'Traccia in registrazione'}),wpH('button',{type:'button',text:'×','aria-label':'Chiudi',on:{click:regClose}})]),corpo]);
+ map.getContainer().appendChild(regN);regStop(regN);
+ (function regAgg(){if(!regN||!trkCur)return;corpo.innerHTML=regTxt();regT2=setTimeout(regAgg,1000);}());
+ regT1=setTimeout(regClose,REG_MS);
+}
+// un tocco su cerchietto o nota non deve arrivare alla mappa
+function regStop(e){try{L.DomEvent.disableClickPropagation(e);}catch(x){}}
+function regUI(){
+ if(!trkCur){regClose();if(regB)regB.style.display='none';return;}
+ if(!regB){
+  regB=wpH('button',{id:'regb',type:'button','aria-label':'Registrazione in corso: informazioni sulla traccia',on:{click:function(){if(regN)regClose();else regOpen();}}});
+  map.getContainer().appendChild(regB);regStop(regB);
+ }
+ var w=trkWarnP||trkWarnM||trkSaveFail;
+ regB.innerHTML='<i></i><span>REG'+(w?' ⚠':'')+'</span>';regB.style.display='';
+}
+function trkTick(){trkTail();if(trkCur)regUI();}
+// un tocco in qualsiasi altro punto (mappa, barra dei dati, barra dei tasti) chiude la nota
+try{document.addEventListener('pointerdown',function(e){var t=e.target;if(!regN||(t&&(regN.contains(t)||regB.contains(t))))return;regClose();},true);}catch(e){}
+// mostra una traccia: oltre il massimo si nasconde quella registrata da più tempo (non viene cancellata)
+function trkShow(id){
+ if(trkShowIds.indexOf(id)<0)trkShowIds.push(id);
+ while(trkVisCount()>TRK_MAXVIS){
+  var v=trkShowIds.filter(function(x){return x!==id&&!!trkGet(x);}).sort(function(a,b){return trkGet(a).t0-trkGet(b).t0;})[0];
+  trkShowIds.splice(trkShowIds.indexOf(v),1);trkUndraw(v);
+ }
+}
+function trkUI(){quickMark();regUI();trkTail();}
 function trkLL(t){return t.pts.map(function(p){return [p[0],p[1]];});}
 function trkVisCount(){return trkShowIds.filter(function(id){return !!trkGet(id);}).length;}
 var TRK_COLORS=[['#000000','Nero'],['#ffffff','Bianco'],['#2b7fff','Blu'],['#ff2a2a','Rosso'],['#ffe600','Giallo'],['#ff8a00','Arancione'],['#7dff00','Verde lime'],['#ff2fb3','Magenta'],['#00e5ff','Ciano'],['#9333ea','Viola']];
@@ -194,7 +248,7 @@ function trkDefSave(){lsSet('isobate_trkstyle',JSON.stringify(trkDef));}
 function trkStyleOf(t){var c=t&&t.color,w=t&&t.w;return {c:TRK_COLORS.some(function(x){return x[0]===c;})?c:trkDef.color,w:TRK_WS.indexOf(w)>=0?w:trkDef.w};}
 function trkHaloC(c){var r=parseInt(c.substr(1,2),16),g=parseInt(c.substr(3,2),16),b=parseInt(c.substr(5,2),16);return (0.299*r+0.587*g+0.114*b)<110?'#ffffff':'#0b2a3a';}
 function trkUndraw(id){if(trkLayers[id]){map.removeLayer(trkLayers[id]);delete trkLayers[id];}if(trkHalos[id]){map.removeLayer(trkHalos[id]);delete trkHalos[id];}}
-function trkRestyle(){trks.forEach(trkDraw);if(trkLive){var st=trkStyleOf(null);trkLive.setStyle({color:st.c,weight:st.w});if(trkLiveH)trkLiveH.setStyle({color:trkHaloC(st.c),weight:st.w+2.4});}}
+function trkRestyle(){trks.forEach(trkDraw);if(trkLive){var st=trkStyleOf(null);trkLive.setStyle({color:st.c,weight:st.w});if(trkLiveH)trkLiveH.setStyle({color:trkHaloC(st.c),weight:st.w+2.4});trkTail();}}
 function trkDraw(t){
  trkUndraw(t.id);if(trkShowIds.indexOf(t.id)<0||t.pts.length<2)return;
  var st=trkStyleOf(t),ll=trkLL(t);
@@ -254,9 +308,8 @@ function trkStop(){
  lsDel(TRK_CUR);trkUI();
  if(t.pts.length<2){wpToast('Traccia troppo corta: non salvata.');if(gps.c)gpsRender();return;}
  t.t1=t.t0+t.pts[t.pts.length-1][2]*1000;
- var room=trkVisCount()<TRK_MAXVIS;if(room)trkShowIds.push(t.id);
- trks.push(t);trkSave();trkDraw(t);
- wpToast('Traccia salvata · '+escHtml(trkSummary(t))+(room?'':' · non visibile: massimo '+TRK_MAXVIS+' tracce visibili insieme'));if(gps.c)gpsRender();
+ trks.push(t);trkShow(t.id);trkSave();trkDraw(t);
+ wpToast('Traccia salvata · '+escHtml(trkSummary(t)));if(gps.c)gpsRender();
 }
 function trkGet(id){return trks.filter(function(t){return t.id===id;})[0];}
 function trkDelete(id){vibra('lunga');trks=trks.filter(function(t){return t.id!==id;});trkShowIds=trkShowIds.filter(function(x){return x!==id;});trkUndraw(id);trkSave();}
@@ -346,7 +399,7 @@ function trkList(){
  var visNote=wpH('small',{style:'display:block;margin:6px 0'});
  function visUpdate(warn){
   var n=trkVisCount();
-  visNote.textContent=warn?'Massimo '+TRK_MAXVIS+' tracce visibili insieme: nascondine una per mostrarne un’altra.':'Tracce visibili: '+n+' di '+TRK_MAXVIS+' (massimo '+TRK_MAXVIS+' insieme).';
+  visNote.textContent='Tracce visibili: '+n+' di '+TRK_MAXVIS+'. Oltre '+TRK_MAXVIS+' si nasconde la più vecchia.';
   visNote.setAttribute('style','display:block;margin:6px 0;font-weight:'+(warn?'700':'400')+';color:'+(warn||n>=TRK_MAXVIS?'#b45309':'#456'));
  }
  bd.appendChild(visNote);
@@ -365,8 +418,8 @@ function trkList(){
    var dot=wpH('span',{style:'flex:none;width:28px;height:'+sty.w+'px;background:'+sty.c+';outline:1px solid #7a8a93'});
    var row=wpH('div',{class:'wprow'},[wpH('div',{style:'display:flex;align-items:center;gap:8px'},[dot,wpH('b',{text:t.name})]),wpH('small',{text:wpFmtDate(t.t0)+' · '+trkSummary(t)+' · '+t.pts.length+' punti · '+trkFmtSize(t.pts.length*29)})]);
    var bt=[
-    wpH('button',{text:shown?'Nascondi':'Mostra',on:{click:function(){var i=trkShowIds.indexOf(t.id);if(i>=0)trkShowIds.splice(i,1);else{if(trkVisCount()>=TRK_MAXVIS){visUpdate(true);return;}trkShowIds.push(t.id);}trkSave();trkDraw(t);paint();}}}),
-    wpH('button',{text:'Centra',on:{click:function(){if(trkShowIds.indexOf(t.id)<0){if(trkVisCount()>=TRK_MAXVIS){visUpdate(true);return;}trkShowIds.push(t.id);trkSave();trkDraw(t);}wpCloseP();map.fitBounds(trkLL(t),{padding:[40,40]});}}}),
+    wpH('button',{text:shown?'Nascondi':'Mostra',on:{click:function(){var i=trkShowIds.indexOf(t.id);if(i>=0)trkShowIds.splice(i,1);else trkShow(t.id);trkSave();trkDraw(t);paint();}}}),
+    wpH('button',{text:'Centra',on:{click:function(){if(trkShowIds.indexOf(t.id)<0){trkShow(t.id);trkSave();trkDraw(t);}wpCloseP();map.fitBounds(trkLL(t),{padding:[40,40]});}}}),
     wpH('button',{text:'Stile',on:{click:function(){trkStylePanel(t.id);}}}),
     wpH('button',{text:'Rinomina',on:{click:function(){trkEdit(t.id);}}}),
     wpH('button',{text:'Esporta GPX',on:{click:function(){trkDownload(t);}}})

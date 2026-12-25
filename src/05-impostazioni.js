@@ -160,7 +160,7 @@ var quickTools={depthBand:false,pesca:false},qkBtn=null,qkOpen=false,qkSw={};
 try{var qj=JSON.parse(lsGet('isobate_quick')||'null');if(qj)QUICK_TOOLS.forEach(function(q){if(typeof qj[q[0]]==='boolean')quickTools[q[0]]=qj[q[0]];});}catch(e){}
 function quickMark(){
  if(!qkBtn)return;
- var c=[];if(qkOpen||QUICK_TOOLS.some(function(q){return quickTools[q[0]];}))c.push('on');if(trkCur)c.push('rec');qkBtn.className=c.join(' ');
+ var c=[];if(qkOpen||QUICK_TOOLS.some(function(q){return quickTools[q[0]];}))c.push('on');qkBtn.className=c.join(' ');
  for(var id in qkSw){var on=id==='rec'?!!trkCur:!!quickTools[id];qkSw[id].textContent=on?'ON':'OFF';qkSw[id].className='qksw'+(on?' on':'');}
 }
 function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringify(quickTools));quickMark();render();}

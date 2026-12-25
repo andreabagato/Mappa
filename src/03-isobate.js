@@ -444,7 +444,7 @@ function gpsRender(){
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
  var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
  var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
- gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude)+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+trkText());
+ gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude)+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>');
 }
 function gpsLayers(){
  var c=gps.c,ll=gps.last,ac=c.accuracy||0;
@@ -452,13 +452,13 @@ function gpsLayers(){
   gps.acc=L.circle(ll,{radius:ac,renderer:gpsR,interactive:false,color:'#1a73e8',weight:1,fillColor:'#1a73e8',fillOpacity:.12}).addTo(map);
   gps.dot=L.circleMarker(ll,{radius:8,renderer:gpsR,interactive:false,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);
  }else{gps.dot.setLatLng(ll);gps.acc.setLatLng(ll);gps.acc.setRadius(ac);}
- gpsMove(ll,gpsVec(c).v,gpsF.h);wpGoUpdate();bowDraw();cuApply();
+ gpsMove(ll,gpsVec(c).v,gpsF.h);wpGoUpdate();bowDraw();cuApply();trkTail();
 }
 function gpsAfterZoom(){gps.zooming=false;gps.pend=false;if(gps.last&&gps.c)gpsLayers();}
 function gpsOk(p){
  var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;gps.t=p.timestamp;gpsFeed(c);
  if(gps.zooming)gps.pend=true;else gpsLayers();
- trkPoint(c,p.timestamp);
+ trkPoint(c,p.timestamp);trkTick();
  if(gps.first){gps.first=false;if(covB&&!covB.contains(ll))wpToast('Sei fuori dall’area coperta dai dati: la mappa mostra solo la zona preparata.',null,9000);map.setView(ll,Math.max(map.getZoom(),14));}
  else if(gps.follow&&!gps.zooming&&!(map.dragging&&map.dragging.moving&&map.dragging.moving()))map.panTo(ll);
  gpsRender();
