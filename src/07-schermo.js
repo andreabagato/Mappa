@@ -58,28 +58,61 @@ function baseSet(id){
  else{if(map.hasLayer(osm))map.removeLayer(osm);if(sat.attivo&&!map.hasLayer(sat))sat.addTo(map);}
  lsSet('isobate_base',id);
 }
+// anteprima della scheda Mappa: disegno di esempio (non è la zona vera) con le scelte attuali
+function mapPrevSvg(){
+ var p=BAND_PALS[bandPal],carta=baseNow()==='osm',terra=carta?'#f2efe9':(p.land||'#948d7c'),mare=carta?'#aad3df':'#061720';
+ var colora=document.getElementById('bands'),linee=document.getElementById('lines'),scritte=document.getElementById('lbl');
+ colora=!colora||colora.checked!==false;linee=!linee||linee.checked!==false;scritte=!scritte||scritte.checked!==false;
+ var op=parseFloat(map.getPane('bands').style.opacity);if(!(op>=0))op=0.5;
+ var rotta=gps.cu,S='M118 -30C92 45 160 105 100 190',c=[[S,4,0,10],['M170 -30C145 50 215 105 158 190',14,10,20],['M228 -30C203 55 272 100 214 190',32,20,50],['M292 -30C268 60 330 110 280 190',70,50,100]];
+ function mapArea(d){var n=d.slice(1).split(/[C ]/);return 'M'+n[0]+' -150L'+d.slice(1)+'V300H520V-150Z';}
+ var o='<svg viewBox="0 0 360 160" width="100%" role="img" aria-label="Anteprima di esempio della mappa" style="display:block;border-radius:12px;background:'+mare+';font-family:inherit"><g'+(rotta?' transform="rotate(-25 180 80)"':'')+'>';
+ if(colora)c.forEach(function(z){o+='<path class="mpz" d="'+mapArea(z[0])+'" fill="'+bandColor(z[1])+'" opacity="'+op+'"/>';});
+ if(quickTools.depthBand)c.forEach(function(z,i){if(z[3]>depthBand.min&&z[2]<depthBand.max){var x=z[0].slice(1).split(/[C ]/),y=i<c.length-1?c[i+1][0].slice(1).split(/[C ]/):null;o+='<path class="mpf" d="M'+x[0]+' -150L'+z[0].slice(1)+'L'+x[6]+' 300'+(y?'H'+y[6]+'L'+y[6]+' '+y[7]+'C'+mapRovescia(c[i+1][0])+'L'+y[0]+' -150Z':'H520V-150Z')+'" fill="#ff9d00" opacity=".45"/>';}});
+ if(linee)c.slice(1).forEach(function(z){o+='<path class="mpl" d="'+z[0]+'" fill="none" stroke="#fff" stroke-width="1.4"/>';});
+ if(linee&&scritte)o+='<g class="mps" style="font-size:calc(11px*var(--fs))" font-weight="700" fill="#fff" stroke="#061b38" stroke-width="3" paint-order="stroke"><text x="148" y="45">10 m</text><text x="208" y="100">20 m</text><text x="272" y="70">50 m</text></g>';
+ o+='<path d="M-160 -150H118V-30C92 45 160 105 100 190V300H-160Z" fill="'+terra+'"/></g>';
+ o+='<path d="M180 66L190 92L180 86L170 92Z" fill="#c62828" stroke="#fff" stroke-width="1.5"/>';
+ o+='<g transform="translate(20 20)"><circle r="14" fill="#fff"/><g'+(rotta?' transform="rotate(-25)"':'')+'><path d="M0 -11L4 0H-4Z" fill="#c62828"/><text y="10" style="font-size:calc(10px*var(--fs))" font-weight="800" text-anchor="middle" fill="#123">N</text></g></g>';
+ return o+'</svg>';
+}
+// la stessa curva percorsa al contrario (dal basso verso l’alto), per chiudere una fascia tra due linee
+function mapRovescia(d){var n=d.slice(1).split(/[C ]/).map(Number);return [n[4]+' '+n[5],n[2]+' '+n[3],n[0]+' '+n[1]].join(' ')+'';}
+// riga «nome  −  valore  +»: tasti grandi, comodi con la barca che si muove
+function mapStep(nome,get,set,passo,min,max,testo){
+ var val=wpH('span',{style:'flex:none;min-width:74px;text-align:center;font-weight:700;font-size:calc(14px*var(--fs))',text:testo(get())});
+ function mapTasto(segno,dir){return wpH('button',{type:'button',text:segno,'aria-label':(dir<0?'Meno: ':'Più: ')+nome,style:'flex:none;width:56px;min-height:48px;margin:0;padding:0;font-size:calc(24px*var(--fs))',on:{click:function(){
+  var v=get(),n=dir>0?Math.floor(v/passo+1e-9)*passo+passo:Math.ceil(v/passo-1e-9)*passo-passo;
+  n=Math.max(min,Math.min(max,n));if(n!==v){set(n);vibra('media');}val.textContent=testo(get());
+ }}});}
+ return wpH('div',{style:'display:flex;align-items:center;gap:6px;margin:8px 0'},[wpH('span',{style:'flex:1;min-width:0;font-weight:600;font-size:calc(13px*var(--fs))',text:nome}),mapTasto('−',-1),val,mapTasto('+',1)]);
+}
 function mapPanel(){
  var bd=wpFrame('Mappa');
- function tit(t){bd.appendChild(wpH('div',{style:'margin:10px 0 4px;font-weight:700;font-size:calc(14px*var(--fs))',text:t}));}
- tit('Orientamento');
- bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Con «Rotta in alto» la mappa ruota e si blocca su di te. Puoi cambiare anche toccando la bussola in alto a destra.'}));
- bd.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},setOrient));
- tit('Sfondo');
- bd.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
- tit('Trasparenza dei colori del fondale');
- var cur=Math.round((parseFloat(map.getPane('bands').style.opacity)||0)*100),lab=wpH('span',{style:'float:right;font-weight:700',text:cur+'%'});
- bd.appendChild(wpH('p',{style:'margin:0 0 4px;color:#456;font-size:calc(12px*var(--fs))'},['Verso sinistra i colori sono più trasparenti, verso destra più intensi.',lab]));
- bd.appendChild(wpH('input',{type:'range',min:'0',max:'100',value:String(cur),style:'width:100%',on:{input:function(e){var v=+e.target.value;map.getPane('bands').style.opacity=v/100;lab.textContent=v+'%';lsSet('isobate_bandop',String(v));}}}));
- tit('Linee batimetriche');stashPut(bd,'g_iso');
- tit('Colorazione');stashPut(bd,'g_bands');
- navBtn(bd,'Fascia personalizzata ('+depthBand.min+'–'+depthBand.max+' m)',bandPanel);
- tit('Personalizzazione');
- var nt='margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))';
- bd.appendChild(wpH('p',{style:nt,text:'Tavolozza dei colori: tutte vanno dal chiaro (poco profondo) allo scuro (profondo).'}));
- bd.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);}));
- bd.appendChild(wpH('p',{style:nt+';margin-top:12px',text:'Posizione delle sfumature: verso sinistra i colori scuri arrivano con meno profondità, verso destra più in basso. Al centro è l’impostazione standard.'}));
- bd.appendChild(wpH('input',{type:'range',min:'-100',max:'100',step:'5',value:String(bandShift),'aria-label':'Posizione delle sfumature',style:'width:100%',on:{input:function(e){bandApply(bandPal,+e.target.value,true);}}}));
- bd.appendChild(wpH('div',{style:'display:flex;justify-content:space-between;color:#456;font-size:calc(12px*var(--fs))'},[wpH('span',{text:'Meno profondo'}),wpH('span',{text:'Più profondo'})]));
+ var prev=wpH('div',{style:'position:sticky;top:-12px;z-index:2;background:#f7fafb;margin:-12px 0 10px;padding:12px 0 6px'});
+ function mapRidisegna(){prev.innerHTML=mapPrevSvg();}
+ bd.appendChild(prev);
+ function mapCard(t){
+  var c=wpH('div',{style:'background:#fff;border:1px solid #dbe5ea;border-radius:12px;padding:10px;margin:0 0 10px'},[wpH('div',{style:'margin:0 0 6px;font-weight:700;font-size:calc(15px*var(--fs))',text:t})]);
+  c.addEventListener('change',mapRidisegna);bd.appendChild(c);return c;
+ }
+ function mapSotto(c,t){c.appendChild(wpH('div',{style:'margin:8px 0 2px;font-weight:600;font-size:calc(13px*var(--fs))',text:t}));}
+ var c1=mapCard('1 · Rotta');
+ c1.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},function(o){setOrient(o);mapRidisegna();}));
+ var c2=mapCard('2 · Cartina e colori');
+ c2.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},function(id){baseSet(id);mapRidisegna();}));
+ stashPut(c2,'g_bands');
+ mapSotto(c2,'Tavolozza');
+ c2.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);mapRidisegna();}));
+ c2.appendChild(mapStep('Intensità colori',function(){var v=parseFloat(map.getPane('bands').style.opacity);return Math.round((v>=0?v:0.5)*100);},function(v){map.getPane('bands').style.opacity=v/100;lsSet('isobate_bandop',String(v));mapRidisegna();},10,0,100,function(v){return v+'%';}));
+ c2.appendChild(mapStep('Sfumature',function(){return bandShift;},function(v){bandApply(bandPal,v,true);mapRidisegna();},25,-100,100,function(v){return v?(v>0?'+':'−')+Math.abs(v):'Standard';}));
+ c2.appendChild(wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:'Sfumature: con − i colori scuri arrivano a meno profondità, con + più in basso.'}));
+ var c3=mapCard('3 · Isobate');
+ stashPut(c3,'g_iso');
+ mapSotto(c3,'Fascia evidenziata · '+(quickTools.depthBand?'attiva':'spenta'));
+ function mapLimite(t,v){return wpH('div',{style:'flex:1;min-width:0;border:2px solid #dbe5ea;border-radius:10px;text-align:center;padding:4px'},[wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:t}),wpH('div',{style:'font-weight:800;font-size:calc(19px*var(--fs))',text:v+' m'})]);}
+ c3.appendChild(wpH('div',{style:'display:flex;gap:6px;margin-top:4px'},[mapLimite('da',depthBand.min),mapLimite('a',depthBand.max),wpH('button',{type:'button',text:'Modifica ›','aria-label':'Modifica la fascia personalizzata',style:'flex:none;margin:0;min-height:48px',on:{click:bandPanel}})]));
+ mapRidisegna();
 }
 // Righe numeriche regolabili di Sviluppatore. tbl: [id, nome, standard, min, max, leggi, scrivi, unità]; save salva dopo ogni modifica; extra (facoltativa) si esegue al ripristino. Restituisce i campi.
 function devRows(sec,tbl,save,resetLabel,extra){
