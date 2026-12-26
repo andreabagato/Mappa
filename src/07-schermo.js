@@ -112,6 +112,7 @@ function mapPanel(){
  mapSotto(c3,'Fascia evidenziata · '+(quickTools.depthBand?'attiva':'spenta'));
  function mapLimite(t,v){return wpH('div',{style:'flex:1;min-width:0;border:2px solid #dbe5ea;border-radius:10px;text-align:center;padding:4px'},[wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:t}),wpH('div',{style:'font-weight:800;font-size:calc(19px*var(--fs))',text:v+' m'})]);}
  c3.appendChild(wpH('div',{style:'display:flex;gap:6px;margin-top:4px'},[mapLimite('da',depthBand.min),mapLimite('a',depthBand.max),wpH('button',{type:'button',text:'Modifica ›','aria-label':'Modifica la fascia personalizzata',style:'flex:none;margin:0;min-height:48px',on:{click:bandPanel}})]));
+ if(typeof segCard==='function')segCard(mapCard('4 · Porti e segnali'));
  mapRidisegna();
 }
 // Righe numeriche regolabili di Sviluppatore. tbl: [id, nome, standard, min, max, leggi, scrivi, unità]; save salva dopo ogni modifica; extra (facoltativa) si esegue al ripristino. Restituisce i campi.

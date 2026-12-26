@@ -175,6 +175,49 @@ var viewT=0;
 function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom()*100)/100}));}catch(e){}}
 map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
+// Livelli di porti e segnali (data/segnali.json, da OpenStreetMap), accesi e spenti dalla pagina «Mappa».
+var SEG_LIV=[['P','Porti',1],['A','Aree protette e divieti',1],['n','Nomi di città, isole e capi',1],['B','Boe e mede',0],['F','Fari e fanali',0],['D','Scogli, relitti e carburante',0]];
+var segOn={},segDati=null,segStato=0,segG=L.layerGroup().addTo(map),segAperto=false;
+try{segOn=JSON.parse(lsGet('isobate_layers')||'{}')||{};}catch(e){}
+SEG_LIV.forEach(function(l){if(typeof segOn[l[0]]!=='boolean')segOn[l[0]]=!!l[2];});
+var SEG_ICO={P:['#0b4f9e','#fff','⚓'],F:['#ffd21f','#3a2d00','✱'],B:['#f4b400','#222','◆'],D:['#fff','#b00020','!']};
+function segScheda(v){
+ var c=map.getCenter(),me=gps.last?{lat:gps.last.lat,lng:gps.last.lng}:c,qui={lat:v[1],lng:v[2]};
+ var b=wpH('button',{type:'button',text:'Salva e naviga',style:'min-height:40px;margin-top:8px'});
+ b.addEventListener('click',function(){map.closePopup();var w=wpNew(v[1],v[2],'map',v[3]);wp.push(w);wpSave();wpDraw(w);wpGoAsk(w.id);});
+ return wpH('div',{},[wpH('b',{text:v[3]}),wpH('div',{text:v[4]}),wpH('div',{text:wpFmtDist(wpDist(me,qui))+' · '+(Math.round(wpBrg(me,qui))%360)+'° '+(gps.last?'dalla barca':'dal mirino')}),b]);
+}
+function segDisegna(){
+ if(segAperto)return;segG.clearLayers();if(!segDati)return;
+ var z=map.getZoom(),bb=map.getBounds().pad(0.1),n=0;
+ if(segOn.A&&z>=9)segDati.a.forEach(function(a){
+  var l=L.polyline(a[2],{color:'#c2185b',weight:2,dashArray:'6 5',bubblingMouseEvents:false});
+  if(!bb.intersects(l.getBounds()))return;
+  l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
+ });
+ segDati.p.forEach(function(v){
+  if(n>=250||!segOn[v[0]]||z<v[5]||!bb.contains([v[1],v[2]]))return;n++;
+  var s=SEG_ICO[v[0]];
+  if(!s){L.marker([v[1],v[2]],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:'+(v[5]<9?14:12)+'px;color:#10262e;text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(v[3])+'</span>'})}).addTo(segG);return;}
+  L.marker([v[1],v[2]],{title:v[3],icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<span style="display:block;margin:4px;width:20px;height:20px;border-radius:50%;border:1.5px solid #fff;box-shadow:0 0 2px #000;background:'+s[0]+';color:'+s[1]+';font:700 13px/20px sans-serif;text-align:center">'+s[2]+'</span>'})}).bindPopup(function(){return segScheda(v);}).addTo(segG);
+ });
+}
+function segCarica(){
+ if(segStato)return;segStato=1;
+ fetch('data/segnali.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){segDati=d;segStato=2;segDisegna();}).catch(function(){segStato=0;});
+}
+function segCard(c){
+ SEG_LIV.forEach(function(l){
+  var i=wpH('input',{type:'checkbox',class:'sw'});i.checked=segOn[l[0]];
+  i.addEventListener('change',function(){segOn[l[0]]=i.checked;lsSet('isobate_layers',JSON.stringify(segOn));segCarica();segDisegna();});
+  c.appendChild(wpH('label',{style:'display:block;min-height:40px'},[i,wpH('span',{text:' '+l[1]})]));
+ });
+ c.appendChild(wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:segStato===2?'Dati di volontari (OpenStreetMap), incompleti: una zona vuota non significa libera.':'Dati dei porti e segnali non ancora disponibili.'}));
+}
+// la scheda aperta non va cancellata dal ridisegno
+map.on('popupopen',function(){segAperto=true;});map.on('popupclose',function(){segAperto=false;});
+map.on('moveend',segDisegna);segCarica();
+
 // Disposizione (dicembre 2026): dati in alto e cinque tasti in basso, fuori dalla mappa. Si spostano gli elementi già creati, con i loro eventi.
 (function(){
  try{
