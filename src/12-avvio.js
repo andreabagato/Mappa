@@ -182,6 +182,40 @@ try{segOn=JSON.parse(lsGet('isobate_layers')||'{}')||{};}catch(e){}
 SEG_LIV.forEach(function(l){if(typeof segOn[l[0]]!=='boolean')segOn[l[0]]=!!l[2];});
 var SEG_ICO={P:['#0b4f9e','#fff','⚓'],F:['#ffd21f','#3a2d00','✱'],B:['#f4b400','#222','◆']};
 var SEG_ZONE={A:'riserva integrale',B:'riserva generale',C:'riserva parziale'};
+var SEG_COL={A:'#d32f2f',B:'#f2b600',C:'#2e9d55'},SEG_INCH={A:'#8e1111',B:'#6b4e00',C:'#12522b'};
+// unisce i tratti di un confine in anelli chiusi (quelli che restano aperti si scartano)
+function segAnelli(linee){
+ var resto=linee.map(function(l){return l.slice();}),out=[],r,i,l,unito;
+ function segUguale(p,q){return Math.abs(p[0]-q[0])<0.00005&&Math.abs(p[1]-q[1])<0.00005;}
+ while(resto.length){
+  r=resto.shift();unito=true;
+  while(unito&&!segUguale(r[0],r[r.length-1])){
+   unito=false;
+   for(i=0;i<resto.length;i++){
+    l=resto[i];
+    if(!segUguale(r[r.length-1],l[0])){if(!segUguale(r[r.length-1],l[l.length-1]))continue;l.reverse();}
+    r=r.concat(l.slice(1));resto.splice(i,1);unito=true;break;
+   }
+   if(!unito&&!r.girato){r.reverse();r.girato=true;unito=true;}
+  }
+  if(r.length>3&&segUguale(r[0],r[r.length-1]))out.push(r);
+ }
+ return out;
+}
+// punto per la scritta: dentro l’area e dentro lo schermo, lontano dai bordi e dal mirino; null se l’area non si vede
+function segPosto(anelli,z){
+ var v=map.getPixelBounds(),c=v.getCenter(),w=v.max.x-v.min.x,h=v.max.y-v.min.y,best=null,voto=-1e9;
+ var P=anelli.map(function(r){return r.map(function(q){return map.project(q,z);});});
+ function segDentro(x,y){var d=false;P.forEach(function(r){for(var i=0,j=r.length-1;i<r.length;j=i++)if((r[i].y>y)!==(r[j].y>y)&&x<(r[j].x-r[i].x)*(y-r[i].y)/(r[j].y-r[i].y)+r[i].x)d=!d;});return d;}
+ function segDist(x,y){var m=1e9;P.forEach(function(r){for(var i=1;i<r.length;i++){var a=r[i-1],b=r[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),ex=x-a.x-t*dx,ey=y-a.y-t*dy;m=Math.min(m,ex*ex+ey*ey);}});return Math.sqrt(m);}
+ for(var i=1;i<10;i++)for(var j=1;j<14;j++){
+  var x=v.min.x+w*i/10,y=v.min.y+h*j/14;
+  if(!segDentro(x,y))continue;
+  var s=Math.min(segDist(x,y),70)-(Math.abs(x-c.x)<90&&Math.abs(y-c.y)<80?100:0)-Math.abs(x-c.x)/1000-Math.abs(y-c.y)/1000;
+  if(s>voto){voto=s;best=map.unproject([x,y],z);}
+ }
+ return best;
+}
 function segZonaTxt(nome){
  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
  return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
@@ -214,11 +248,13 @@ function segDisegna(){
   var l=L.polyline(a[2],{color:'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
   l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:segZonaTxt(a[0])}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
-  // zona A, B o C (dal nome): la scritta sta sul confine
-  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]),zl=segVela(z,10);
-  if(!m||zl<=0)return;
-  var k=m[1].toUpperCase(),riga=a[2].reduce(function(x,y){return y.length>x.length?y:x;}),q=riga[riga.length>>1];
-  L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(11px*var(--fs));color:#8e0f45;background:rgba(255,255,255,.85);border-radius:4px;padding:0 4px">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
+  // zona A, B o C (dal nome): colore dentro il confine e scritta in un punto interno visibile
+  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]);if(!m)return;
+  var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
+  L.polygon(an,{stroke:false,fillColor:SEG_COL[k],fillOpacity:0.18*va,interactive:false}).addTo(segG);
+  var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(an,z); // la scritta sfuma prima dei porti (12,5 → 11,5)
+  if(!q)return;
+  L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+SEG_INCH[k]+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
  });
  // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
  segDati.p.slice().sort(function(a,b){return a[5]-b[5];}).forEach(function(v){
