@@ -1,0 +1,31 @@
+name: Prepara porti e segnali
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dati
+  cancel-in-progress: false
+
+jobs:
+  segnali:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scarica porti e segnali
+        run: python prepara_segnali.py
+      - name: Salva nel repository
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add tiles-data/segnali.json
+          git commit -m "Aggiorna porti e segnali" || echo "Nessun cambiamento"
+          git pull --rebase origin main
+          git push
