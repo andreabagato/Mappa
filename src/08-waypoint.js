@@ -165,7 +165,7 @@ function wpGoAsk(id,back){
  var d=wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon}),miss;
  function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
  var bd=wpFrame('Pianificazione viaggio');
- bd.appendChild(wpH('div',{class:'usec'},[row('Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
+ bd.appendChild(wpH('div',{class:'usec'},[row(w.seg?'Destinazione':'Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
  miss=itProfiles(bd,d);
  bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Stima teorica basata sui consumi e sulle velocità inseriti dall’utente.'}));
  if(miss)bd.appendChild(wpH('p',{class:'uex',style:'margin-top:2px',text:'Per completare le stime imposta velocità e consumi barca in Impostazioni.'}));

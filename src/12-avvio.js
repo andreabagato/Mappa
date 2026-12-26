@@ -177,25 +177,48 @@ map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
 // Livelli di porti e segnali (data/segnali.json, da OpenStreetMap), accesi e spenti dalla pagina «Mappa».
 var SEG_LIV=[['P','Porti',1],['A','Aree protette e divieti',1],['n','Nomi di città, isole e capi',1],['B','Boe e mede',0],['F','Fari e fanali',0]];
-var segOn={},segDati=null,segStato=0,segG=L.layerGroup().addTo(map),segAperto=false;
+var segOn={},segMeta=null,segVisti=[],segDati=null,segStato=0,segG=L.layerGroup().addTo(map),segAperto=false;
 try{segOn=JSON.parse(lsGet('isobate_layers')||'{}')||{};}catch(e){}
 SEG_LIV.forEach(function(l){if(typeof segOn[l[0]]!=='boolean')segOn[l[0]]=!!l[2];});
 var SEG_ICO={P:['#0b4f9e','#fff','⚓'],F:['#ffd21f','#3a2d00','✱'],B:['#f4b400','#222','◆']};
+var SEG_ZONE={A:'riserva integrale',B:'riserva generale',C:'riserva parziale'};
+function segZonaTxt(nome){
+ var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
+ return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
+}
+// calamita nella scelta «sulla mappa»: se il mirino si ferma sopra il tondo di un porto, va al suo centro
+function segCalamita(){
+ if(!itPicking)return;
+ var t=itPicking.bar.firstChild,c=map.project(map.getCenter()),i,d;
+ if(!itPicking.testo)itPicking.testo=t.textContent;
+ for(i=0;i<segVisti.length;i++){
+  d=map.project([segVisti[i][1],segVisti[i][2]]).distanceTo(c);
+  if(d<=8){t.textContent='⚓ '+segVisti[i][3];if(d>1){vibra('corta');map.panTo([segVisti[i][1],segVisti[i][2]]);}return;}
+ }
+ t.textContent=itPicking.testo;
+}
+var segGet=wpGet;wpGet=function(id){return id==='seg'?segMeta:segGet(id);};
 function segScheda(v){
  var c=map.getCenter(),me=gps.last?{lat:gps.last.lat,lng:gps.last.lng}:c,qui={lat:v[1],lng:v[2]};
- var b=wpH('button',{type:'button',text:'Salva e naviga',style:'min-height:40px;margin-top:8px'});
- b.addEventListener('click',function(){map.closePopup();var w=wpNew(v[1],v[2],'map',v[3]);wp.push(w);wpSave();wpDraw(w);wpGoAsk(w.id);});
+ var b=wpH('button',{type:'button',text:'Naviga qui',style:'min-height:40px;margin-top:8px'});
+ b.addEventListener('click',function(){map.closePopup();segMeta={id:'seg',seg:true,name:v[3],lat:v[1],lon:v[2]};wpGoAsk('seg');}); // destinazione senza salvare un waypoint
  return wpH('div',{},[wpH('b',{text:v[3]}),wpH('div',{text:v[4]}),wpH('div',{text:wpFmtDist(wpDist(me,qui))+' · '+(Math.round(wpBrg(me,qui))%360)+'° '+(gps.last?'dalla barca':'dal mirino')}),b]);
 }
 // quanto si vede (0–1): compare in modo graduale in un livello di zoom, sempre da 9,5 in su
 function segVela(z,zmin){return Math.max(0,Math.min(1,z-Math.max(9.5,zmin+1)));}
 function segDisegna(){
  if(segAperto)return;segG.clearLayers();if(!segDati)return;
+ segVisti=[];
  var z=map.getZoom(),bb=map.getBounds().pad(0.1),n=0,presi=[],va=segVela(z,9);
  if(segOn.A&&va>0)segDati.a.forEach(function(a){
   var l=L.polyline(a[2],{color:'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
-  l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
+  l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:segZonaTxt(a[0])}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
+  // zona A, B o C (dal nome): la scritta sta sul confine
+  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]),zl=segVela(z,10);
+  if(!m||zl<=0)return;
+  var k=m[1].toUpperCase(),riga=a[2].reduce(function(x,y){return y.length>x.length?y:x;}),q=riga[riga.length>>1];
+  L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(11px*var(--fs));color:#8e0f45;background:rgba(255,255,255,.85);border-radius:4px;padding:0 4px">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
  });
  // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
  segDati.p.slice().sort(function(a,b){return a[5]-b[5];}).forEach(function(v){
@@ -204,6 +227,7 @@ function segDisegna(){
   var s=SEG_ICO[v[0]],p=map.project([v[1],v[2]],z),mx=s?9:v[3].length*3.3+4,my=s?9:8;
   if(presi.some(function(q){return Math.abs(q[0]-p.x)<q[2]+mx&&Math.abs(q[1]-p.y)<q[3]+my;}))return;
   presi.push([p.x,p.y,mx,my]);n++;
+  if(v[0]==='P')segVisti.push(v);
   if(!s){L.marker([v[1],v[2]],{interactive:false,keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600;font-size:calc(11px*var(--fs));color:#10262e;text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(v[3])+'</span>'})}).addTo(segG);return;}
   L.marker([v[1],v[2]],{title:v[3],opacity:op,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<span style="display:block;margin:7px;width:14px;height:14px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 1px #000;background:'+s[0]+';color:'+s[1]+';font-weight:700;font-size:calc(9px*var(--fs));line-height:14px;text-align:center">'+s[2]+'</span>'})}).bindPopup(function(){return segScheda(v);}).addTo(segG);
  });
@@ -222,7 +246,7 @@ function segCard(c){
 }
 // la scheda aperta non va cancellata dal ridisegno
 map.on('popupopen',function(){segAperto=true;});map.on('popupclose',function(){segAperto=false;});
-map.on('moveend',segDisegna);segCarica();
+map.on('moveend',segDisegna);map.on('moveend',segCalamita);segCarica();
 
 // Disposizione (dicembre 2026): dati in alto e cinque tasti in basso, fuori dalla mappa. Si spostano gli elementi già creati, con i loro eventi.
 (function(){

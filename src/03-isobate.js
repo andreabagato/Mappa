@@ -39,11 +39,6 @@ function ensureCoast(ti,tj){
    L.polyline(line,{renderer:lineR,color:'#fff',weight:2,interactive:false}).addTo(osmG);
    ct.ways.push({ll:ll,m:m});
   });
-  (c.points||[]).forEach(function(p){
-   var nm=(KIND[p.kind]||'Segnalazione')+(p.name?' – '+p.name:'');
-   L.circleMarker([p.lat,p.lon],{renderer:lineR,radius:5,color:'#fff',weight:1.5,fillColor:'#e8403a',fillOpacity:1})
-    .bindTooltip(escHtml(nm)+'<br>fonte: OpenStreetMap',{className:'d'}).addTo(osmG);
-  });
   render();
  }).catch(function(e){
   var m=e&&e.message?e.message:String(e);
