@@ -78,7 +78,10 @@ function satRefresh(){
  for(var k in sat._tiles){var t=sat._tiles[k];if(t.coords.z===z)satApply(t.el,t.coords);}
 }
 function satSched(){if(satT)return;satT=setTimeout(function(){satT=0;satRefresh();},200);}
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED});
+// Regole di tile.openstreetmap.org: solo online e solo le tessere che si guardano (niente scaricamento anticipato); la normale memoria temporanea
+// va lasciata (è richiesta). Nell’app Android non si invia il «Referer»: l’app si identifica col nome nello User-Agent (build-apk.yml).
+var apkNativa=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED,referrerPolicy:apkNativa?'no-referrer':false});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
