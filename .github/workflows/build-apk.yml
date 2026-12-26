@@ -114,7 +114,8 @@ jobs:
           var fs=require("fs");
           var c={appId:process.env.APP_ID,appName:process.env.APP_NOME,webDir:"www",
             server:{androidScheme:"https"},
-            android:{useLegacyBridge:true},
+            android:{useLegacyBridge:true,
+              appendUserAgent:"SEAQUEST/"+fs.readFileSync("../src/01-base.js","utf8").match(/APP_VER=.([0-9.]+)/)[1]+" (+https://github.com/"+process.env.GITHUB_REPOSITORY+")"},
             plugins:{SystemBars:{insetsHandling:"css",style:"DARK"}}};
           fs.writeFileSync("capacitor.config.json",JSON.stringify(c,null,2));
           '
@@ -154,6 +155,8 @@ jobs:
               "    }"])
           assert s.count(vecchio) == 1, "plugin diverso dal previsto: modifica NON applicata"
           open(p, "w", encoding="utf-8").write(s.replace(vecchio, nuovo))
+          import shutil
+          shutil.copy(p, "BackgroundGeolocationService.java")  # copia del file modificato (licenza MPL-2.0), allegata alla release
           print("Modifica applicata: il GPS si ferma togliendo l'app dalle recenti")
           PY
 
@@ -368,7 +371,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete apk-test --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
-          gh release create apk-test SEAQUEST.apk \
+          gh release create apk-test SEAQUEST.apk BackgroundGeolocationService.java \
             --repo "$GITHUB_REPOSITORY" --prerelease \
             --title "APK di prova (offline)" \
             --notes "APK di prova con tutti i dati dentro (isobate e costa offline). Firma di debug stabile: si aggiorna sopra la versione precedente."
