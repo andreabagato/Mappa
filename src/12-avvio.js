@@ -216,6 +216,10 @@ function segPosto(anelli,z){
  }
  return best;
 }
+function segConZone(amp){return (segDati.m||[]).some(function(x){return x[0]===amp&&x[4];});}
+function segScritta(q,testo,colore,op){
+ return L.marker(q,{keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+colore+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(testo)+'</span>'})}).addTo(segG);
+}
 function segZonaTxt(nome){
  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
  return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
@@ -249,12 +253,25 @@ function segDisegna(){
   if(!bb.intersects(l.getBounds()))return;
   l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:segZonaTxt(a[0])}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
   // zona A, B o C (dal nome): colore dentro il confine e scritta in un punto interno visibile
-  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]);if(!m)return;
+  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]);
+  if(!m){ // area marina senza zone nei dati: colore neutro e avviso
+   if(!a[3])return;
+   var r=segAnelli(a[2]);if(!r.length)return;
+   L.polygon(r,{stroke:false,fillColor:'#c2185b',fillOpacity:0.12*va,interactive:false}).addTo(segG);
+   var zs=Math.max(0,Math.min(1,z-11.5)),ps=zs>0&&!segConZone(a[3])&&segPosto(r,z);
+   if(ps)segScritta(ps,a[3]+' · zone non disponibili','#8e0f45',zs);
+   return;
+  }
   var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
   L.polygon(an,{stroke:false,fillColor:SEG_COL[k],fillOpacity:0.18*va,interactive:false}).addTo(segG);
   var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(an,z); // la scritta sfuma prima dei porti (12,5 → 11,5)
   if(!q)return;
   L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+SEG_INCH[k]+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
+ });
+ // aree di cui non c’è il confine: un avviso nel punto approssimativo, così compaiono tutte
+ if(segOn.A&&va>0)(segDati.m||[]).forEach(function(x){
+  if(x[3]||!bb.contains([x[1],x[2]]))return;
+  segScritta([x[1],x[2]],'⚠ AMP '+x[0],'#8e0f45',va).bindPopup(wpH('div',{},[wpH('b',{text:'Area marina protetta '+x[0]}),wpH('div',{text:'Confini non disponibili: la posizione è approssimativa. Consulta il decreto o l’ente gestore prima di navigare, ancorare o pescare.'})]));
  });
  // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
  segDati.p.slice().sort(function(a,b){return a[5]-b[5];}).forEach(function(v){
