@@ -1,5 +1,54 @@
 # Scarica da OpenStreetMap porti, fari, boe, nomi costieri e aree protette in Italia e scrive tiles-data/segnali.json (ODbL).
-import json, sys, time, urllib.parse, urllib.request
+import json, os, re, sys, time, urllib.parse, urllib.request
+
+# Aree marine protette e parchi sommersi italiani (elenco del Ministero): nome, parola per riconoscerla, posizione approssimativa.
+AMP = [(n, k, float(a), float(o)) for n, k, a, o in (r.split(";") for r in """Capo Caccia - Isola Piana;caccia;40.57;8.16
+Capo Carbonara;carbonara;39.10;9.52
+Capo Gallo - Isola delle Femmine;capo gallo|delle femmine;38.22;13.31
+Capo Milazzo;milazzo;38.26;15.23
+Capo Rizzuto;rizzuto;38.90;17.09
+Capo Spartivento;spartivento;38.88;8.86
+Capo Testa - Punta Falcone;capo testa;41.24;9.14
+Cinque Terre;cinque terre;44.12;9.70
+Costa degli Infreschi e della Masseta;infreschi|masseta;40.00;15.43
+Isole Egadi;egadi;37.96;12.20
+Asinara;asinara;41.07;8.27
+Isola di Bergeggi;bergeggi;44.24;8.45
+Isola di Ustica;ustica;38.71;13.18
+Ventotene e Santo Stefano;ventotene;40.79;13.43
+Isole Ciclopi;ciclopi;37.56;15.17
+Isole Pelagie;pelagie;35.51;12.60
+Isole Tremiti;tremiti;42.12;15.50
+Miramare;miramare;45.70;13.71
+Penisola del Sinis - Mal di Ventre;sinis|mal di ventre;39.90;8.38
+Plemmirio;plemmirio;37.00;15.31
+Porto Cesareo;porto cesareo;40.25;17.89
+Portofino;portofino;44.31;9.19
+Punta Campanella;campanella;40.59;14.33
+Regno di Nettuno;nettuno;40.73;13.90
+Santa Maria di Castellabate;castellabate;40.27;14.93
+Secche della Meloria;meloria;43.55;10.22
+Secche di Tor Paterno;tor paterno;41.60;12.34
+Tavolara - Punta Coda Cavallo;tavolara|coda cavallo;40.89;9.72
+Torre del Cerrano;cerrano;42.58;14.09
+Torre Guaceto;guaceto;40.72;17.80
+Parco sommerso di Baia;sommerso di baia;40.82;14.09
+Parco sommerso di Gaiola;gaiola;40.79;14.19""".split("\n"))]
+PAROLE = "|".join(k for _, k, _, _ in AMP)
+ESTRANEE = re.compile(r"carsica|gesso|conservazione|strand|kopali|plage|strandbad|ski|wake|natura 2000", re.I)
+ZONA = re.compile(r"zona\s+[abc]\b", re.I)
+
+
+def quale_amp(nome, linee):
+    """Nome ufficiale dell'area marina a cui appartiene un confine, oppure ''."""
+    q = [p for l in linee for p in l]
+    lat, lon = sum(p[0] for p in q) / len(q), sum(p[1] for p in q) / len(q)
+    vicine = sorted((abs(a - lat) + abs(o - lon), n, k) for n, k, a, o in AMP)
+    for d, n, k in vicine:
+        if d < 0.8 and re.search(k, nome, re.I):
+            return n
+    d, n, _ = vicine[0]
+    return n if d < 0.25 and (ZONA.search(nome) or re.search("marin|sommers", nome, re.I)) else ""
 
 SERVER = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter",
           "https://overpass.openstreetmap.fr/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
@@ -14,7 +63,9 @@ def query(b):
             "way[\"natural\"=\"coastline\"]%s->.c;node(around.c:2500)[\"place\"~\"^(city|town|village|island)$\"];out;"
             "node[\"natural\"=\"cape\"]%s;out;"
             "(wr[\"boundary\"=\"protected_area\"][\"name\"~\"marin|sommers|^zona \",i]%s;"
-            "wr[\"seamark:type\"=\"restricted_area\"]%s;);out geom;") % ((b,) * 8)
+            "wr[\"seamark:type\"=\"restricted_area\"]%s;"
+            "wr[\"boundary\"~\"protected_area|national_park\"][\"name\"~\"" + PAROLE + "\",i]%s;"
+            "wr[\"leisure\"=\"nature_reserve\"][\"name\"~\"" + PAROLE + "\",i]%s;);out geom;") % ((b,) * 10)
 
 
 def scarica(b):
@@ -94,8 +145,10 @@ def converti(elementi):
         t = e.get("tags", {})
         if "geometry" in e or "members" in e:
             a = area(e)
-            if a:
-                aree.append(a)
+            if a and not ESTRANEE.search(a[0]):
+                amp = quale_amp(a[0], a[2])
+                if amp or a[1]:  # solo aree marine dell'elenco, o zone con un divieto indicato
+                    aree.append(a + [amp])
             continue
         p = e.get("center", e)
         v = punto(t, p) if "lat" in p else None
@@ -104,7 +157,18 @@ def converti(elementi):
             if k not in visti:
                 visti.add(k)
                 punti.append(v)
-    return {"p": punti, "a": aree}
+    elenco = []
+    for n, _, lat, lon in AMP:
+        sue = [a for a in aree if a[3] == n]
+        zone = sorted({m.group()[-1].upper() for a in sue for m in [ZONA.search(a[0])] if m})
+        elenco.append([n, lat, lon, 1 if sue else 0, "".join(zone)])
+    return {"p": punti, "a": aree, "m": elenco}
+
+
+def resoconto(d):
+    righe = ["| Area marina | Confine | Zone |", "|---|---|---|"]
+    righe += ["| %s | %s | %s |" % (n, "sì" if c else "**MANCA**", z or "**mancano**") for n, _, _, c, z in d["m"]]
+    return "\n".join(righe)
 
 
 if __name__ == "__main__":
@@ -120,4 +184,8 @@ if __name__ == "__main__":
         sys.exit("ERRORE: troppo pochi punti (%d), non salvo." % len(d["p"]))
     with open("tiles-data/segnali.json", "w", encoding="utf-8") as f:
         json.dump(d, f, ensure_ascii=False, separators=(",", ":"))
+    print(resoconto(d))
+    if os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+            f.write(resoconto(d) + "\n")
     print("Salvati %d punti e %d aree" % (len(d["p"]), len(d["a"])))
