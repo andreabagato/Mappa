@@ -91,7 +91,6 @@ label{display:flex;gap:8px;align-items:center;margin:6px 0}
 #mnub{display:flex;align-items:center;justify-content:center;width:var(--bs);height:var(--bs);color:var(--petrolio);background:var(--bianco);border:2px solid var(--bordo-mappa);border-radius:5px;background-clip:padding-box;position:relative;text-decoration:none}
 #mnub.open{background:var(--azzurro);color:var(--blu)}
 #qkb{position:relative}
-#qkb.rec::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid var(--bianco)}
 #mnud,#qkd{display:none;margin-top:6px;background:var(--bianco);border-radius:10px;box-shadow:0 2px 12px rgba(0,0,0,.55);overflow-y:auto;min-width:215px}
 .mnui{display:flex;align-items:center;gap:12px;padding:11px 14px;color:var(--testo);font-size:var(--t15);font-weight:600;text-decoration:none;border-bottom:1px solid #e3eaee;white-space:nowrap;cursor:pointer}
 .mnui.mnus{border-bottom:4px solid #c5d3da}
@@ -253,8 +252,7 @@ body:has(#gpsi.nv) #itx{display:none!important}
 #barra svg{width:26px!important;height:26px!important;flex:none}
 #barra #cmp::before,#barra #gpsrc::before,#barra #wpnew::before,#barra #mnub::before,#barra #qkb::before{content:none}
 #mnub::after{content:'Menu'}#qkb::after{content:'Rapidi'}#wpnew::after{content:'Waypoint'}#gpsrc::after{content:'Centra'}#cmp::after{content:'Nord'}
-#barra #qkb.rec::after{content:'Rapidi';position:static;width:auto;height:auto;border:0;border-radius:0;background:none}
-#barra #qkb.rec::before{content:'';position:absolute;top:4px;right:calc(50% - 22px);width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid #fff}
+#barra #barra #qkb.rec::before{content:'';position:absolute;top:4px;right:calc(50% - 22px);width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid #fff}
 #barra #mnud,#barra #qkd{position:absolute;top:auto;bottom:calc(100% + 6px);left:6px;margin:0;color:var(--testo);max-height:70vh}
 #wpt,#itpick{left:10px;right:10px}
 body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew{visibility:hidden}
@@ -288,6 +286,14 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
 #dati{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #dati *{pointer-events:none}
 #dati [data-x],#dati [data-n],#dati button{pointer-events:auto}
+/* registrazione in corso: cerchietto «REG» in basso a sinistra, grande come i tasti + e −, e nota informativa */
+#regb{position:absolute;left:8px;bottom:8px;z-index:999;box-sizing:border-box;width:var(--bs);height:var(--bs);margin:0;padding:0;border-radius:50%;border:3px solid var(--rosso);background:#fff;color:#12303a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:calc(11px*var(--fs));font-weight:800;line-height:1.1;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+#regb i{width:10px;height:10px;border-radius:50%;background:var(--rosso)}
+#regn{position:absolute;left:8px;bottom:calc(var(--bs) + 16px);z-index:999;width:250px;max-width:calc(100% - 16px);box-sizing:border-box;padding:8px 12px;border-radius:14px;background:#fff;color:#12303a;box-shadow:0 4px 16px rgba(0,0,0,.35);font-size:calc(14px*var(--fs))}
+#regn .regh{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
+#regn .regh button{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:10px;background:#e8eff2;color:#12303a;font-size:calc(22px*var(--fs))}
+#regn .regr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #dbe5ea}
+#regn .regr b{font-size:calc(17px*var(--fs))}
 </style>
 </head>
 <body>
@@ -312,12 +318,16 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
  </div>
  <div id="g_src">
   <h2>Crediti</h2>
-  <p>Batimetria © EMODnet<br>Terra in lontananza: Natural Earth<br>Cartografia e costa © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors<br>Mappa realizzata con <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a></p>
+  <p><b>Batimetria</b> © EMODnet Bathymetry Consortium, DTM 2024. This data product was created by EMODnet (<a href="https://emodnet.ec.europa.eu/en/" target="_blank" rel="noopener">emodnet.ec.europa.eu/en/</a>), and is owned by the EU and licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) license (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">testo della licenza</a>). Dati rielaborati per quest’app: ritagliati, ricampionati e disegnati come isobate. Non usare per la navigazione.</p>
+  <p><b>Costa e cartina geografica</b> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>. Dati disponibili con licenza <a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">Open Database License (ODbL)</a>. La costa, i porti, i segnali, i nomi e le aree protette usati dall’app sono estratti e semplificata da questi dati: copia disponibile gratuitamente su richiesta all’autore. <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Segnala un errore nella cartina</a>.</p>
+  <p><b>Terra in lontananza:</b> Natural Earth (pubblico dominio), tramite world-atlas.<br>Mappa realizzata con <a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>.</p>
   <h2>Livelli di dettaglio</h2>
   <p>Le zone <b>tratteggiate</b> sono vicino alla costa dove EMODnet non ha dati: la profondità è solo ipotizzata dai punti vicini.</p>
   <p>Si caricano da soli in base allo zoom: base su tutto il mare, poi medio (da zoom 8) e fine (da zoom 10), solo dove il fondale è meno profondo.</p>
   <h2>Componenti open source</h2>
   <p><b>Leaflet</b> · licenza BSD-2-Clause · <a href="https://leafletjs.com" target="_blank" rel="noopener">leafletjs.com</a><br><b>d3</b> (solo d3-array, d3-contour, d3-color, d3-interpolate) · licenza ISC · <a href="https://d3js.org" target="_blank" rel="noopener">d3js.org</a><br><b>Capacitor</b> · licenza MIT · <a href="https://capacitorjs.com" target="_blank" rel="noopener">capacitorjs.com</a><br><b>@capgo/background-geolocation</b> · licenza MPL-2.0 · codice sorgente: <a href="https://github.com/Cap-go/capacitor-background-geolocation" target="_blank" rel="noopener">github.com/Cap-go/capacitor-background-geolocation</a></p>
+  <p><b>Solo nell’app Android:</b><br>Plugin Capacitor App, Filesystem, Share e ion-android-filesystem · licenza MIT · Ionic<br>AndroidX, Apache Cordova, Kotlin e kotlinx.coroutines · licenza Apache 2.0<br>Google Play services (posizione) · <a href="https://developer.android.com/studio/terms" target="_blank" rel="noopener">condizioni di Google</a></p>
+  <p><b>Modifica al plugin GPS:</b> il file BackgroundGeolocationService.java è stato modificato per fermare il GPS quando l’app viene tolta dalle recenti. Il file modificato è disponibile con la stessa licenza MPL-2.0, gratuitamente, su richiesta all’autore.</p>
   <p>Capacitor e @capgo/background-geolocation sono usati solo nell'app Android; nel browser lavorano solo Leaflet e d3.</p>
   <details id="lic"><summary>Testi delle licenze e copyright</summary>
 <pre style="white-space:pre-wrap;font:inherit;font-size:calc(11.5px*var(--fs));margin:8px 0">LEAFLET
@@ -358,7 +368,223 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 @CAPGO/BACKGROUND-GEOLOCATION
 Mozilla Public License 2.0 (MPL-2.0)
 Codice sorgente: https://github.com/Cap-go/capacitor-background-geolocation
-Testo della licenza: https://www.mozilla.org/MPL/2.0/</pre></details>
+Testo della licenza: https://www.mozilla.org/MPL/2.0/
+
+PLUGIN CAPACITOR (App, Filesystem, Share)
+MIT License
+Copyright (c) Ionic
+
+ION-ANDROID-FILESYSTEM
+MIT License
+Copyright (c) 2025 Ionic
+
+Per questi componenti vale il testo MIT riportato sopra alla voce CAPACITOR.
+
+APACHE CORDOVA
+This product includes software developed at The Apache Software Foundation (http://www.apache.org/).
+
+ANDROIDX, APACHE CORDOVA, KOTLIN, KOTLINX.COROUTINES
+Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.</pre></details>
   <div class="warn"><b>Solo prova di valutazione.</b> Dati EMODnet, celle fino a ~100 m, quote riferite a LAT. Non usare per la navigazione né per la sicurezza in mare.</div>
  </div>
 </div>
@@ -372,7 +598,7 @@ Testo della licenza: https://www.mozilla.org/MPL/2.0/</pre></details>
 <script>
 (function(){
 // Versione mostrata in basso sulla mappa e in «Informazioni e sicurezza». APP_VER: terzo numero per le piccole modifiche, secondo per quelle grandi, primo solo su richiesta; il segnaposto di APP_BUILD lo sostituisce il workflow con data e ora.
-var APP_VER='0.2.2',APP_BUILD='__BUILD__',APP_TAG='ALFA '+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
+var APP_VER='0.3.3',APP_BUILD='__BUILD__',APP_TAG='ALFA '+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
 // Testo dell'avviso di sicurezza: unico per la schermata iniziale (a ogni apertura) e per la scheda «Informazioni e sicurezza» (avvShow in 07-schermo.js).
 var AVV_TXT=['Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.','Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.','Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'];
 // il testo si scrive nella schermata iniziale subito, prima del resto dell'avvio
@@ -540,7 +766,10 @@ function satRefresh(){
  for(var k in sat._tiles){var t=sat._tiles[k];if(t.coords.z===z)satApply(t.el,t.coords);}
 }
 function satSched(){if(satT)return;satT=setTimeout(function(){satT=0;satRefresh();},200);}
-var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED});
+// Regole di tile.openstreetmap.org: solo online e solo le tessere che si guardano (niente scaricamento anticipato); la normale memoria temporanea
+// va lasciata (è richiesta). Nell’app Android non si invia il «Referer»: l’app si identifica col nome nello User-Agent (build-apk.yml).
+var apkNativa=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED,referrerPolicy:apkNativa?'no-referrer':false});
 if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
@@ -826,11 +1055,6 @@ function ensureCoast(ti,tj){
    for(var i=0;i<n;i++){ll[2*i]=a[2*i];ll[2*i+1]=a[2*i+1];m[2*i]=mercX(a[2*i+1]);m[2*i+1]=mercY(a[2*i]);line.push([a[2*i],a[2*i+1]]);}
    L.polyline(line,{renderer:lineR,color:'#fff',weight:2,interactive:false}).addTo(osmG);
    ct.ways.push({ll:ll,m:m});
-  });
-  (c.points||[]).forEach(function(p){
-   var nm=(KIND[p.kind]||'Segnalazione')+(p.name?' – '+p.name:'');
-   L.circleMarker([p.lat,p.lon],{renderer:lineR,radius:5,color:'#fff',weight:1.5,fillColor:'#e8403a',fillOpacity:1})
-    .bindTooltip(escHtml(nm)+'<br>fonte: OpenStreetMap',{className:'d'}).addTo(osmG);
   });
   render();
  }).catch(function(e){
@@ -1232,7 +1456,7 @@ function gpsRender(){
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
  var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
  var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
- gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude)+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>'+trkText());
+ gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude)+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>');
 }
 function gpsLayers(){
  var c=gps.c,ll=gps.last,ac=c.accuracy||0;
@@ -1240,13 +1464,13 @@ function gpsLayers(){
   gps.acc=L.circle(ll,{radius:ac,renderer:gpsR,interactive:false,color:'#1a73e8',weight:1,fillColor:'#1a73e8',fillOpacity:.12}).addTo(map);
   gps.dot=L.circleMarker(ll,{radius:8,renderer:gpsR,interactive:false,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map);
  }else{gps.dot.setLatLng(ll);gps.acc.setLatLng(ll);gps.acc.setRadius(ac);}
- gpsMove(ll,gpsVec(c).v,gpsF.h);wpGoUpdate();bowDraw();cuApply();
+ gpsMove(ll,gpsVec(c).v,gpsF.h);wpGoUpdate();bowDraw();cuApply();trkTail();
 }
 function gpsAfterZoom(){gps.zooming=false;gps.pend=false;if(gps.last&&gps.c)gpsLayers();}
 function gpsOk(p){
  var c=p.coords,ll=L.latLng(c.latitude,c.longitude);gps.last=ll;gps.c=c;gps.t=p.timestamp;gpsFeed(c);
  if(gps.zooming)gps.pend=true;else gpsLayers();
- trkPoint(c,p.timestamp);
+ trkPoint(c,p.timestamp);trkTick();
  if(gps.first){gps.first=false;if(covB&&!covB.contains(ll))wpToast('Sei fuori dall’area coperta dai dati: la mappa mostra solo la zona preparata.',null,9000);map.setView(ll,Math.max(map.getZoom(),14));}
  else if(gps.follow&&!gps.zooming&&!(map.dragging&&map.dragging.moving&&map.dragging.moving()))map.panTo(ll);
  gpsRender();
@@ -1659,7 +1883,7 @@ var quickTools={depthBand:false,pesca:false},qkBtn=null,qkOpen=false,qkSw={};
 try{var qj=JSON.parse(lsGet('isobate_quick')||'null');if(qj)QUICK_TOOLS.forEach(function(q){if(typeof qj[q[0]]==='boolean')quickTools[q[0]]=qj[q[0]];});}catch(e){}
 function quickMark(){
  if(!qkBtn)return;
- var c=[];if(qkOpen||QUICK_TOOLS.some(function(q){return quickTools[q[0]];}))c.push('on');if(trkCur)c.push('rec');qkBtn.className=c.join(' ');
+ var c=[];if(qkOpen||QUICK_TOOLS.some(function(q){return quickTools[q[0]];}))c.push('on');qkBtn.className=c.join(' ');
  for(var id in qkSw){var on=id==='rec'?!!trkCur:!!quickTools[id];qkSw[id].textContent=on?'ON':'OFF';qkSw[id].className='qksw'+(on?' on':'');}
 }
 function quickSet(id,on){quickTools[id]=!!on;lsSet('isobate_quick',JSON.stringify(quickTools));quickMark();render();}
@@ -1696,7 +1920,7 @@ function bandPanel(){
 // Rispetto alla previsione con tutte le componenti (senza il ciclo stagionale SA/SSA) lo scarto medio è circa 1 cm. Quote riferite al livello medio del mare.
 var TIDE_MAXD=300000;
 var TIDE_NOTE='Previsione astronomica orientativa, calcolata sul telefono con 8 componenti armoniche dei mareografi italiani e riferita al livello medio del mare (non allo zero delle carte). Non comprende vento e pressione, che nel Mediterraneo possono cambiare il livello più della marea, né il ciclo stagionale del livello del mare.';
-var TIDE_CREDIT='Dati di marea: costanti armoniche TICON-4 (Hart-Davis, M., Dettmering, D., Seitz, F., 2025, «TICON-4: TIdal CONstants based on GESLA-4 sea-level records», SEANOE, https://doi.org/10.17882/109129), ricavate dai mareografi della Rete Mareografica Nazionale di ISPRA (Istituto Superiore per la Protezione e la Ricerca Ambientale) e, per Trieste, dall’UHSLC; distribuite dal database Neaps (https://github.com/openwatersio/tide-database) con licenza Creative Commons Attribution 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Modifiche: sono state scelte 34 stazioni e 8 componenti, i valori sono arrotondati e usati in un calcolo semplificato. Gli autori dei dati non approvano quest’app. I dati sono forniti «così come sono», senza garanzie.';
+var TIDE_CREDIT='Dati di marea: costanti armoniche TICON-4 (Hart-Davis, M., Dettmering, D., Seitz, F., 2025, «TICON-4: TIdal CONstants based on GESLA-4 sea-level records», SEANOE, https://doi.org/10.17882/109129), ricavate dai mareografi della Rete Mareografica Nazionale di ISPRA (Istituto Superiore per la Protezione e la Ricerca Ambientale) e, per Trieste, dall’UHSLC; distribuite dal database Neaps (https://github.com/openwatersio/tide-database) con licenza Creative Commons Attribution 4.0 (CC BY 4.0, https://creativecommons.org/licenses/by/4.0/). Modifiche: sono state scelte 34 stazioni e 8 componenti, i valori sono arrotondati e usati in un calcolo semplificato. DOI della Rete Mareografica Nazionale: https://doi.org/10.83182/ispra-rmn. Gli autori dei dati non approvano quest’app. I dati sono forniti «così come sono», senza garanzie.';
 // componenti: nome, numeri di Doodson (τ, s, h, p) e fase fissa in gradi; fattore massimo dei fattori nodali (per la scala dell'icona)
 var TIDE_K=[['M2',2,0,0,0,0],['S2',2,2,-2,0,0],['N2',2,-1,0,1,0],['K2',2,2,0,0,0],['K1',1,1,0,0,-90],['O1',1,-1,0,0,90],['P1',1,1,-2,0,90],['Q1',1,-2,0,1,90]],TIDE_FM=[1.04,1,1.04,1.32,1.12,1.21,1,1.21];
 // nome, lat, lon, [ampiezza (mm), fase di Greenwich (°)] per M2 S2 N2 K2 K1 O1 P1 Q1. Solo le 34 stazioni italiane con licenza CC BY 4.0 (uso commerciale ammesso); generata da tests/maree/genera.mjs
@@ -1793,19 +2017,18 @@ function tideDayData(now,pr,k){
  return {t0:t0,n:n,v:v,ex:tideExt(t0,pr,n/6).map(function(e){return {t:Math.round(e.t/600000)*600000,h:e.h,hi:e.hi};})};
 }
 // grafico della giornata: asta rossa sull'ora scelta (ts); solo oggi, punto blu fisso su adesso
-// fumetto dentro il grafico: tra le posizioni possibili vicino al punto sceglie quella che copre meno curva, punti e altri fumetti
-function tideFumetto(px,py,w,h,liberi,occupati,lim){
- var best=null,voto=1e9;
- [py-h-16,py+16,py-h-70,py+70,lim.y0,lim.y1-h].forEach(function(y,iy){
-  [px-w/2,px-w-12,px+12].forEach(function(x,ix){
-   var bx=Math.max(lim.x0,Math.min(lim.x1-w,x)),by=Math.max(lim.y0,Math.min(lim.y1-h,y)),v=iy*3+ix;
-   liberi.forEach(function(q){if(q[0]>bx-3&&q[0]<bx+w+3&&q[1]>by-3&&q[1]<by+h+3)v+=q[2];});
-   occupati.forEach(function(o){var a=Math.min(bx+w,o.x+o.w)-Math.max(bx,o.x),b=Math.min(by+h,o.y+o.h)-Math.max(by,o.y);if(a>-4&&b>-4)v+=1000+Math.max(0,a)*Math.max(0,b);});
-   if(v<voto){voto=v;best={x:bx,y:by,w:w,h:h};}
-  });
- });
- return best;
+// riquadro blu «Adesso»: in basso se adesso il livello è nella metà alta, in alto se è nella metà bassa, sempre dentro il grafico;
+// di lato sta dove copre meno curva, il più vicino possibile alla linea di adesso. Non dipende dall’asta rossa.
+function tideFumetto(xn,alta,w,h,curva,lim){
+ var y=alta?lim.y1-h:lim.y0,x,best=lim.x0,voto=1e9;
+ for(x=lim.x0;x<=lim.x1-w;x+=4){
+  var v=Math.abs(x+w/2-xn);
+  curva.forEach(function(q){if(q[0]>x-3&&q[0]<x+w+3&&q[1]>y-3&&q[1]<y+h+3)v+=1000;});
+  if(v<voto){voto=v;best=x;}
+ }
+ return {x:best,y:y,w:w,h:h};
 }
+var tideLato=1; // lato del riquadro rosso rispetto all’asta: 1 a destra, -1 a sinistra
 // ts: ora scelta con l’asta rossa, oppure null (nessuna asta); fs: ingrandimento del testo
 function tideChart(day,pr,ts,now,fs){
  var W=360,H=350,L=34,R=12,T=30,B=46,pw=W-L-R,ph=H-T-B,t1=day.t0+day.n*600000,mx=0,i,c;
@@ -1829,20 +2052,21 @@ function tideChart(day,pr,ts,now,fs){
  if(oggi)o+='<rect x="'+L+'" y="'+T+'" width="'+f(xn-L)+'" height="'+ph+'" fill="#8aa0a8" opacity=".18"/><path d="M'+f(xn)+' '+T+'V'+(H-B)+'" stroke="#10245c" stroke-width="1.6" stroke-dasharray="5 4"/>';
  o+='<path d="'+d+'" fill="none" stroke="#0b5d73" stroke-width="2.8" stroke-linejoin="round"/>';
  day.ex.forEach(function(e){o+='<circle cx="'+f(X(e.t))+'" cy="'+f(Y(e.h))+'" r="3.5" fill="#0b5d73"/>';});
- var liberi=day.v.map(function(v,k){return [X(day.t0+k*600000),Y(v),4];}),occupati=[],lim={x0:L+2,x1:W-2,y0:2,y1:H-B-2},pn=null,ps=null;
- if(oggi){pn=[xn,Y(tideH(now,pr))];liberi.push([pn[0],pn[1],200]);}
- if(scelta){ps=[X(ts),Y(tideH(ts,pr))];liberi.push([ps[0],ps[1],200]);}
+ var curva=day.v.map(function(v,k){return [X(day.t0+k*600000),Y(v)];}),lim={x0:L+2,x1:W-2,y0:T+2,y1:H-B-2},pn=oggi?[xn,Y(tideH(now,pr))]:null,ps=scelta?[X(ts),Y(tideH(ts,pr))]:null;
  function tideFilo(p,b,col){var x=Math.max(b.x+10,Math.min(b.x+b.w-10,p[0])),y=p[1]<b.y?b.y:(p[1]>b.y+b.h?b.y+b.h:p[1]);return '<path d="M'+f(p[0])+' '+f(p[1])+'L'+f(x)+' '+f(y)+'" stroke="'+col+'" stroke-width="1.5"/>';}
  if(scelta)o+='<path class="tcur" d="M'+f(ps[0])+' '+T+'V'+(H-B)+'" stroke="#c62828" stroke-width="2.6"/>';
  var fum='',punti='';
  if(oggi){
-  var a=tideFumetto(pn[0],pn[1],106*fs,46*fs,liberi,occupati,lim);occupati.push(a);
+  var a=tideFumetto(xn,tideH(now,pr)>0,106*fs,46*fs,curva,lim);
   fum+=tideFilo(pn,a,'#10245c')+'<rect class="tfa" x="'+f(a.x)+'" y="'+f(a.y)+'" width="'+f(a.w)+'" height="'+f(a.h)+'" rx="9" fill="#10245c"/>'+tideTx(a.x+a.w/2,a.y+16*fs,'#fff','Adesso '+tideHM(now),'middle',700,12*fs)+tideTx(a.x+a.w/2,a.y+39*fs,'#fff',tideFmt(tideH(now,pr))+tideFreccia(now),'middle',800,20*fs);
   punti+='<circle class="tnow" cx="'+f(pn[0])+'" cy="'+f(pn[1])+'" r="6" fill="#10245c" stroke="#fff" stroke-width="2"/>';
  }
  if(scelta){
-  var diff=tideCm(tideH(ts,pr))-tideCm(tideH(now,pr)),b=tideFumetto(ps[0],ps[1],112*fs,(oggi?60:46)*fs,liberi,occupati,lim);
-  fum+=tideFilo(ps,b,'#c62828')+'<rect class="tfs" x="'+f(b.x)+'" y="'+f(b.y)+'" width="'+f(b.w)+'" height="'+f(b.h)+'" rx="9" fill="#fff" stroke="#c62828" stroke-width="2"/>'+tideTx(b.x+b.w/2,b.y+16*fs,'#c62828','Ore '+tideHM(ts),'middle',700,12*fs)+tideTx(b.x+b.w/2,b.y+39*fs,'#c62828',tideFmt(tideH(ts,pr))+tideFreccia(ts),'middle',800,20*fs)+(oggi?tideTx(b.x+b.w/2,b.y+54*fs,'#506a74',(diff>0?'+':(diff<0?'−':''))+Math.abs(diff)+' cm da adesso','middle',0,11*fs):'');
+  var diff=tideCm(tideH(ts,pr))-tideCm(tideH(now,pr)),bw=112*fs,bh=(oggi?60:46)*fs,q=(ts-day.t0)/(t1-day.t0);
+  // metà sinistra: riquadro a destra dell’asta, metà destra: a sinistra; vicino al centro resta dov’è (non sfarfalla)
+  if(q>0.55)tideLato=-1;else if(q<0.45)tideLato=1;
+  var b={x:tideLato>0?Math.min(ps[0]+34,lim.x1-bw):Math.max(2,ps[0]-34-bw),y:T+(ph-bh)/2,w:bw,h:bh};
+  fum+='<path d="M'+f(ps[0])+' '+f(ps[1])+'L'+f(tideLato>0?b.x:b.x+b.w)+' '+f(b.y+b.h/2)+'" stroke="#c62828" stroke-width="1.2"/>'+'<rect class="tfs" x="'+f(b.x)+'" y="'+f(b.y)+'" width="'+f(b.w)+'" height="'+f(b.h)+'" rx="9" fill="#fff" fill-opacity=".92" stroke="#c62828" stroke-width="2"/>'+tideTx(b.x+b.w/2,b.y+16*fs,'#c62828','Ore '+tideHM(ts),'middle',700,12*fs)+tideTx(b.x+b.w/2,b.y+39*fs,'#c62828',tideFmt(tideH(ts,pr))+tideFreccia(ts),'middle',800,20*fs)+(oggi?tideTx(b.x+b.w/2,b.y+54*fs,'#506a74',(diff>0?'+':(diff<0?'−':''))+Math.abs(diff)+' cm da adesso','middle',0,11*fs):'');
   punti+='<circle cx="'+f(ps[0])+'" cy="'+f(ps[1])+'" r="6" fill="#fff" stroke="#c62828" stroke-width="3"/>';
  }
  else o+=tideTx(L+pw/2,H-10,'#506a74','Tocca il grafico per scegliere l’ora');
@@ -1890,6 +2114,12 @@ function tidePanel(){
  function tideScelta(){if(sel===null)return null;var d=new Date(day.t0);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,sel).getTime();}
  function tideFs(){try{return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||1;}catch(e){return 1;}}
  function tideQuando(){chart.innerHTML=tideChart(day,pr,tideScelta(),Date.now(),tideFs());} // parte che cambia mentre si scorre
+ // ora (minuti dalla mezzanotte) di una riga della tabella, entro la giornata mostrata
+ function tideMinuti(t){var d=new Date(Math.min(t,day.t0+(day.n-1)*600000));return d.getHours()*60+d.getMinutes();}
+ // tocco su una riga alta/bassa: l’asta rossa va a quell’ora
+ function tideRiga(e){var el=e.target;while(el&&el!==lista&&!(el.getAttribute&&el.getAttribute('data-m')))el=el.parentNode;if(!el||el===lista)return;e.preventDefault();sel=+el.getAttribute('data-m');tideQuando();}
+ lista.addEventListener('click',tideRiga);
+ lista.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' ')tideRiga(e);});
  function tideScorri(e){
   if(!day||!pr)return;var r=chart.getBoundingClientRect();if(!r.width)return;
   var i=Math.round(((e.clientX-r.left)/r.width*360-34)/314*day.n),d=new Date(day.t0+Math.max(0,Math.min(day.n-1,i))*600000);
@@ -1906,7 +2136,7 @@ function tidePanel(){
   btn.forEach(function(e,k){var d=new Date(now);d.setDate(d.getDate()+k);e.innerHTML=(k?GIORNI[d.getDay()]:'Oggi')+'<br>'+d.getDate();e.setAttribute('aria-pressed',k===dk?'true':'false');
    e.style.cssText='flex:1;min-width:0;min-height:48px;padding:2px 0;border-radius:10px;border:1px solid #0b5d73;font-family:inherit;font-weight:700;font-size:calc(14px*var(--fs));background:'+(k===dk?'#0b5d73':'#fff')+';color:'+(k===dk?'#fff':'#12303a');});
   day=tideDayData(now,pr,dk);
-  lista.innerHTML=day.ex.map(function(e){return '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;padding:3px 0;border-top:1px solid #dde6e9;color:#12303a;font-variant-numeric:tabular-nums"><span>'+(e.hi?'▲ Alta':'▼ Bassa')+'</span><b style="text-align:center">'+tideHM(e.t)+'</b><b style="text-align:right">'+tideFmt(e.h)+'</b></div>';}).join('');
+  lista.innerHTML=day.ex.map(function(e){return '<div role="button" tabindex="0" data-m="'+tideMinuti(e.t)+'" style="display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;min-height:40px;cursor:pointer;border-top:1px solid #dde6e9;color:#12303a;font-variant-numeric:tabular-nums"><span>'+(e.hi?'▲ Alta':'▼ Bassa')+'</span><b style="text-align:center">'+tideHM(e.t)+'</b><b style="text-align:right">'+tideFmt(e.h)+'</b></div>';}).join('');
   var vv=day.v.map(tideCm);esc.textContent='Escursione del giorno: '+(Math.max.apply(null,vv)-Math.min.apply(null,vv))+' cm';
   mn.innerHTML=tideLuna(day.t0+43200000);
   tideQuando();
@@ -1975,28 +2205,62 @@ function baseSet(id){
  else{if(map.hasLayer(osm))map.removeLayer(osm);if(sat.attivo&&!map.hasLayer(sat))sat.addTo(map);}
  lsSet('isobate_base',id);
 }
+// anteprima della scheda Mappa: disegno di esempio (non è la zona vera) con le scelte attuali
+function mapPrevSvg(){
+ var p=BAND_PALS[bandPal],carta=baseNow()==='osm',terra=carta?'#f2efe9':(p.land||'#948d7c'),mare=carta?'#aad3df':'#061720';
+ var colora=document.getElementById('bands'),linee=document.getElementById('lines'),scritte=document.getElementById('lbl');
+ colora=!colora||colora.checked!==false;linee=!linee||linee.checked!==false;scritte=!scritte||scritte.checked!==false;
+ var op=parseFloat(map.getPane('bands').style.opacity);if(!(op>=0))op=0.5;
+ var rotta=gps.cu,S='M118 -30C92 45 160 105 100 190',c=[[S,4,0,10],['M170 -30C145 50 215 105 158 190',14,10,20],['M228 -30C203 55 272 100 214 190',32,20,50],['M292 -30C268 60 330 110 280 190',70,50,100]];
+ function mapArea(d){var n=d.slice(1).split(/[C ]/);return 'M'+n[0]+' -150L'+d.slice(1)+'V300H520V-150Z';}
+ var o='<svg viewBox="0 0 360 160" width="100%" role="img" aria-label="Anteprima di esempio della mappa" style="display:block;border-radius:12px;background:'+mare+';font-family:inherit"><g'+(rotta?' transform="rotate(-25 180 80)"':'')+'>';
+ if(colora)c.forEach(function(z){o+='<path class="mpz" d="'+mapArea(z[0])+'" fill="'+bandColor(z[1])+'" opacity="'+op+'"/>';});
+ if(quickTools.depthBand)c.forEach(function(z,i){if(z[3]>depthBand.min&&z[2]<depthBand.max){var x=z[0].slice(1).split(/[C ]/),y=i<c.length-1?c[i+1][0].slice(1).split(/[C ]/):null;o+='<path class="mpf" d="M'+x[0]+' -150L'+z[0].slice(1)+'L'+x[6]+' 300'+(y?'H'+y[6]+'L'+y[6]+' '+y[7]+'C'+mapRovescia(c[i+1][0])+'L'+y[0]+' -150Z':'H520V-150Z')+'" fill="#ff9d00" opacity=".45"/>';}});
+ if(linee)c.slice(1).forEach(function(z){o+='<path class="mpl" d="'+z[0]+'" fill="none" stroke="#fff" stroke-width="1.4"/>';});
+ if(linee&&scritte)o+='<g class="mps" style="font-size:calc(11px*var(--fs))" font-weight="700" fill="#fff" stroke="#061b38" stroke-width="3" paint-order="stroke"><text x="148" y="45">10 m</text><text x="208" y="100">20 m</text><text x="272" y="70">50 m</text></g>';
+ o+='<path d="M-160 -150H118V-30C92 45 160 105 100 190V300H-160Z" fill="'+terra+'"/></g>';
+ o+='<path d="M180 66L190 92L180 86L170 92Z" fill="#c62828" stroke="#fff" stroke-width="1.5"/>';
+ o+='<g transform="translate(20 20)"><circle r="14" fill="#fff"/><g'+(rotta?' transform="rotate(-25)"':'')+'><path d="M0 -11L4 0H-4Z" fill="#c62828"/><text y="10" style="font-size:calc(10px*var(--fs))" font-weight="800" text-anchor="middle" fill="#123">N</text></g></g>';
+ return o+'</svg>';
+}
+// la stessa curva percorsa al contrario (dal basso verso l’alto), per chiudere una fascia tra due linee
+function mapRovescia(d){var n=d.slice(1).split(/[C ]/).map(Number);return [n[4]+' '+n[5],n[2]+' '+n[3],n[0]+' '+n[1]].join(' ')+'';}
+// riga «nome  −  valore  +»: tasti grandi, comodi con la barca che si muove
+function mapStep(nome,get,set,passo,min,max,testo){
+ var val=wpH('span',{style:'flex:none;min-width:74px;text-align:center;font-weight:700;font-size:calc(14px*var(--fs))',text:testo(get())});
+ function mapTasto(segno,dir){return wpH('button',{type:'button',text:segno,'aria-label':(dir<0?'Meno: ':'Più: ')+nome,style:'flex:none;width:56px;min-height:48px;margin:0;padding:0;font-size:calc(24px*var(--fs))',on:{click:function(){
+  var v=get(),n=dir>0?Math.floor(v/passo+1e-9)*passo+passo:Math.ceil(v/passo-1e-9)*passo-passo;
+  n=Math.max(min,Math.min(max,n));if(n!==v){set(n);vibra('media');}val.textContent=testo(get());
+ }}});}
+ return wpH('div',{style:'display:flex;align-items:center;gap:6px;margin:8px 0'},[wpH('span',{style:'flex:1;min-width:0;font-weight:600;font-size:calc(13px*var(--fs))',text:nome}),mapTasto('−',-1),val,mapTasto('+',1)]);
+}
 function mapPanel(){
  var bd=wpFrame('Mappa');
- function tit(t){bd.appendChild(wpH('div',{style:'margin:10px 0 4px;font-weight:700;font-size:calc(14px*var(--fs))',text:t}));}
- tit('Orientamento');
- bd.appendChild(wpH('p',{style:'margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))',text:'Con «Rotta in alto» la mappa ruota e si blocca su di te. Puoi cambiare anche toccando la bussola in alto a destra.'}));
- bd.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},setOrient));
- tit('Sfondo');
- bd.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},baseSet));
- tit('Trasparenza dei colori del fondale');
- var cur=Math.round((parseFloat(map.getPane('bands').style.opacity)||0)*100),lab=wpH('span',{style:'float:right;font-weight:700',text:cur+'%'});
- bd.appendChild(wpH('p',{style:'margin:0 0 4px;color:#456;font-size:calc(12px*var(--fs))'},['Verso sinistra i colori sono più trasparenti, verso destra più intensi.',lab]));
- bd.appendChild(wpH('input',{type:'range',min:'0',max:'100',value:String(cur),style:'width:100%',on:{input:function(e){var v=+e.target.value;map.getPane('bands').style.opacity=v/100;lab.textContent=v+'%';lsSet('isobate_bandop',String(v));}}}));
- tit('Linee batimetriche');stashPut(bd,'g_iso');
- tit('Colorazione');stashPut(bd,'g_bands');
- navBtn(bd,'Fascia personalizzata ('+depthBand.min+'–'+depthBand.max+' m)',bandPanel);
- tit('Personalizzazione');
- var nt='margin:0 0 6px;color:#456;font-size:calc(12px*var(--fs))';
- bd.appendChild(wpH('p',{style:nt,text:'Tavolozza dei colori: tutte vanno dal chiaro (poco profondo) allo scuro (profondo).'}));
- bd.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);}));
- bd.appendChild(wpH('p',{style:nt+';margin-top:12px',text:'Posizione delle sfumature: verso sinistra i colori scuri arrivano con meno profondità, verso destra più in basso. Al centro è l’impostazione standard.'}));
- bd.appendChild(wpH('input',{type:'range',min:'-100',max:'100',step:'5',value:String(bandShift),'aria-label':'Posizione delle sfumature',style:'width:100%',on:{input:function(e){bandApply(bandPal,+e.target.value,true);}}}));
- bd.appendChild(wpH('div',{style:'display:flex;justify-content:space-between;color:#456;font-size:calc(12px*var(--fs))'},[wpH('span',{text:'Meno profondo'}),wpH('span',{text:'Più profondo'})]));
+ var prev=wpH('div',{style:'margin:0 0 10px'});
+ function mapRidisegna(){prev.innerHTML=mapPrevSvg();}
+ bd.appendChild(prev);
+ function mapCard(t){
+  var c=wpH('div',{style:'background:#fff;border:1px solid #dbe5ea;border-radius:12px;padding:10px;margin:0 0 10px'},[wpH('div',{style:'margin:0 0 6px;font-weight:700;font-size:calc(15px*var(--fs))',text:t})]);
+  c.addEventListener('change',mapRidisegna);bd.appendChild(c);return c;
+ }
+ function mapSotto(c,t){c.appendChild(wpH('div',{style:'margin:8px 0 2px;font-weight:600;font-size:calc(13px*var(--fs))',text:t}));}
+ var c1=mapCard('1 · Rotta');
+ c1.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},function(o){setOrient(o);mapRidisegna();}));
+ var c2=mapCard('2 · Cartina e colori');
+ c2.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},function(id){baseSet(id);mapRidisegna();}));
+ stashPut(c2,'g_bands');
+ mapSotto(c2,'Tavolozza');
+ c2.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);mapRidisegna();}));
+ c2.appendChild(mapStep('Intensità colori',function(){var v=parseFloat(map.getPane('bands').style.opacity);return Math.round((v>=0?v:0.5)*100);},function(v){map.getPane('bands').style.opacity=v/100;lsSet('isobate_bandop',String(v));mapRidisegna();},10,0,100,function(v){return v+'%';}));
+ c2.appendChild(mapStep('Sfumature',function(){return bandShift;},function(v){bandApply(bandPal,v,true);mapRidisegna();},25,-100,100,function(v){return v?(v>0?'+':'−')+Math.abs(v):'Standard';}));
+ c2.appendChild(wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:'Sfumature: con − i colori scuri arrivano a meno profondità, con + più in basso.'}));
+ var c3=mapCard('3 · Isobate');
+ stashPut(c3,'g_iso');
+ mapSotto(c3,'Fascia evidenziata · '+(quickTools.depthBand?'attiva':'spenta'));
+ function mapLimite(t,v){return wpH('div',{style:'flex:1;min-width:0;border:2px solid #dbe5ea;border-radius:10px;text-align:center;padding:4px'},[wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:t}),wpH('div',{style:'font-weight:800;font-size:calc(19px*var(--fs))',text:v+' m'})]);}
+ c3.appendChild(wpH('div',{style:'display:flex;gap:6px;margin-top:4px'},[mapLimite('da',depthBand.min),mapLimite('a',depthBand.max),wpH('button',{type:'button',text:'Modifica ›','aria-label':'Modifica la fascia personalizzata',style:'flex:none;margin:0;min-height:48px',on:{click:bandPanel}})]));
+ if(typeof segCard==='function')segCard(mapCard('4 · Porti e segnali'));
+ mapRidisegna();
 }
 // Righe numeriche regolabili di Sviluppatore. tbl: [id, nome, standard, min, max, leggi, scrivi, unità]; save salva dopo ogni modifica; extra (facoltativa) si esegue al ripristino. Restituisce i campi.
 function devRows(sec,tbl,save,resetLabel,extra){
@@ -2349,7 +2613,7 @@ function wpGoAsk(id,back){
  var d=wpDist({lat:gps.last.lat,lng:gps.last.lng},{lat:w.lat,lng:w.lon}),miss;
  function row(l,v){return wpH('div',{class:'npl'},[wpH('span',{text:l}),wpH('b',{text:v})]);}
  var bd=wpFrame('Pianificazione viaggio');
- bd.appendChild(wpH('div',{class:'usec'},[row('Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
+ bd.appendChild(wpH('div',{class:'usec'},[row(w.seg?'Destinazione':'Waypoint',w.name),row('Distanza',wpFmtDist(d))]));
  miss=itProfiles(bd,d);
  bd.appendChild(wpH('p',{class:'uex',text:'⚠️ Stima teorica basata sui consumi e sulle velocità inseriti dall’utente.'}));
  if(miss)bd.appendChild(wpH('p',{class:'uex',style:'margin-top:2px',text:'Per completare le stime imposta velocità e consumi barca in Impostazioni.'}));
@@ -2835,12 +3099,12 @@ natReady(function(){wpLoad();wp.forEach(wpDraw);});
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});}catch(e){}
 
 var trkB=[];
-var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=3;
+var TRK_KEY='isobate_tracks',TRK_CUR='isobate_trk_cur',TRK_MAX=20000,TRK_LIM=5000000,TRK_MAXVIS=5;
 var trks=[],trkShowIds=[],trkCur=null,trkLive=null,trkLayers={},menuOpen=false,mnuB=null,mnuD=null;
 var trkLastT=0,TRK_GAP_MS=10000,trkRecovered=false,trkWarnP=false,trkWarnM=false,trkWarnM2=false,trkSaveFail=false;
 function trkUsage(){var n=0;['isobate_tracks','isobate_trk_cur','isobate_wp','isobate_trkshow'].forEach(function(k){var v=lsGet(k);if(v)n+=k.length+v.length;});return n;}
 function trkFmtSize(b){return b<1048576?Math.max(1,Math.round(b/1024))+' KB':(b/1048576).toFixed(1).replace('.',',')+' MB';}
-function trkAlert(msg){wpToast('⚠ '+escHtml(msg),null,15000);try{if(vibOn&&navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
+function trkAlert(msg){if(trkCur)regUI();wpToast('⚠ '+escHtml(msg),null,15000);try{if(vibOn&&navigator.vibrate)navigator.vibrate([300,150,300]);}catch(e){}}
 function trkCheckMem(){
  if(natFiles)return; // nell’APK non c’è il limite di 5 MB
  var u=trkUsage();
@@ -2866,7 +3130,7 @@ function trkLoad(){
  }catch(e){}
  var before=trkShowIds.length;
  trkShowIds=trkShowIds.filter(function(id){return trks.some(function(t){return t.id===id;});});
- if(trkShowIds.length>TRK_MAXVIS)trkShowIds=trkShowIds.slice(-TRK_MAXVIS);
+ if(trkShowIds.length>TRK_MAXVIS)trkShowIds=trkShowIds.map(trkGet).sort(function(a,b){return a.t0-b.t0;}).slice(-TRK_MAXVIS).map(function(t){return t.id;});
  if(trkShowIds.length!==before)trkSave();
 }
 function trkStats(t){
@@ -2878,12 +3142,66 @@ function trkStats(t){
 function trkFmtDur(s){s=Math.round(s);if(s<60)return s+' s';var m=Math.floor(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+pad2(m%60)+' min';}
 function trkFmtSpd(v){var us=unitSpeed();return (v*us[2]).toFixed(1).replace('.',',')+' '+us[3];}
 function trkSummary(t){var s=trkStats(t);return wpFmtDist(s.dist)+' · '+trkFmtDur(s.dur)+(s.avg>0?' · media '+trkFmtSpd(s.avg):'')+(s.max>0?' · max '+trkFmtSpd(s.max):'');}
-function trkText(){
- if(!trkCur)return '';
- var s=trkStats(trkCur);
- return '<div class="gpsr">● REC '+wpFmtDist(s.dist)+' · '+trkFmtDur((Date.now()-trkCur.t0)/1000)+((trkWarnP||trkWarnM||trkSaveFail)?' ⚠':'')+'</div>';
+// --- registrazione in corso: coda fino alla barca, cerchietto «REG» sulla mappa e nota informativa ---
+var trkTailL=null,trkTailH=null,regB=null,regN=null,regT1=0,regT2=0,REG_MS=10000;
+// coda: dall’ultimo punto registrato all’icona; solo disegno, non entra nella traccia né nei conti
+function trkTail(){
+ var p=trkCur&&trkCur.pts;
+ if(!p||!p.length||!gps.last){
+  if(trkTailL){map.removeLayer(trkTailL);trkTailL=null;}
+  if(trkTailH){map.removeLayer(trkTailH);trkTailH=null;}
+  return;
+ }
+ if(gps.zooming)return; // la barca si sposta a fine zoom
+ var q=p[p.length-1],ll=[[q[0],q[1]],[gps.last.lat,gps.last.lng]],st=trkStyleOf(null);
+ if(!trkTailL){
+  trkTailH=L.polyline(ll,{renderer:gpsR,interactive:false,color:trkHaloC(st.c),weight:st.w+2.4,opacity:.5}).addTo(map);
+  trkTailL=L.polyline(ll,{renderer:gpsR,interactive:false,color:st.c,weight:st.w,opacity:1}).addTo(map);
+ }else{
+  trkTailH.setLatLngs(ll);trkTailH.setStyle({color:trkHaloC(st.c),weight:st.w+2.4});
+  trkTailL.setLatLngs(ll);trkTailL.setStyle({color:st.c,weight:st.w});
+ }
 }
-function trkUI(){quickMark();}
+function regTxt(){
+ var s=trkStats(trkCur);
+ return [['Lunghezza',wpFmtDist(s.dist)],['Tempo',trkFmtDur((Date.now()-trkCur.t0)/1000)],['Velocità max',s.max>0?trkFmtSpd(s.max):'—']].map(function(r){return '<div class="regr"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>';}).join('');
+}
+function regClose(){
+ clearTimeout(regT1);clearTimeout(regT2);regT1=regT2=0;
+ if(regN&&regN.parentNode)regN.parentNode.removeChild(regN);
+ regN=null;
+}
+function regOpen(){
+ if(!trkCur||!regB)return;
+ var corpo=wpH('div',{});
+ regN=wpH('div',{id:'regn',role:'status'},[wpH('div',{class:'regh'},[wpH('span',{text:'Traccia in registrazione'}),wpH('button',{type:'button',text:'×','aria-label':'Chiudi',on:{click:regClose}})]),corpo]);
+ map.getContainer().appendChild(regN);regStop(regN);
+ (function regAgg(){if(!regN||!trkCur)return;corpo.innerHTML=regTxt();regT2=setTimeout(regAgg,1000);}());
+ regT1=setTimeout(regClose,REG_MS);
+}
+// un tocco su cerchietto o nota non deve arrivare alla mappa
+function regStop(e){try{L.DomEvent.disableClickPropagation(e);}catch(x){}}
+function regUI(){
+ if(!trkCur){regClose();if(regB)regB.style.display='none';return;}
+ if(!regB){
+  regB=wpH('button',{id:'regb',type:'button','aria-label':'Registrazione in corso: informazioni sulla traccia',on:{click:function(){if(regN)regClose();else regOpen();}}});
+  map.getContainer().appendChild(regB);regStop(regB);
+ }
+ var w=trkWarnP||trkWarnM||trkSaveFail;
+ regB.innerHTML='<i></i><span>REG'+(w?' ⚠':'')+'</span>';regB.style.display='';
+}
+function trkTick(){trkTail();if(trkCur)regUI();}
+// un tocco in qualsiasi altro punto (mappa, barra dei dati, barra dei tasti) chiude la nota
+try{document.addEventListener('pointerdown',function(e){var t=e.target;if(!regN||(t&&(regN.contains(t)||regB.contains(t))))return;regClose();},true);}catch(e){}
+// mostra una traccia: oltre il massimo si nasconde quella registrata da più tempo (non viene cancellata)
+function trkShow(id){
+ if(trkShowIds.indexOf(id)<0)trkShowIds.push(id);
+ while(trkVisCount()>TRK_MAXVIS){
+  var v=trkShowIds.filter(function(x){return x!==id&&!!trkGet(x);}).sort(function(a,b){return trkGet(a).t0-trkGet(b).t0;})[0];
+  trkShowIds.splice(trkShowIds.indexOf(v),1);trkUndraw(v);
+ }
+}
+function trkUI(){quickMark();regUI();trkTail();}
 function trkLL(t){return t.pts.map(function(p){return [p[0],p[1]];});}
 function trkVisCount(){return trkShowIds.filter(function(id){return !!trkGet(id);}).length;}
 var TRK_COLORS=[['#000000','Nero'],['#ffffff','Bianco'],['#2b7fff','Blu'],['#ff2a2a','Rosso'],['#ffe600','Giallo'],['#ff8a00','Arancione'],['#7dff00','Verde lime'],['#ff2fb3','Magenta'],['#00e5ff','Ciano'],['#9333ea','Viola']];
@@ -2893,7 +3211,7 @@ function trkDefSave(){lsSet('isobate_trkstyle',JSON.stringify(trkDef));}
 function trkStyleOf(t){var c=t&&t.color,w=t&&t.w;return {c:TRK_COLORS.some(function(x){return x[0]===c;})?c:trkDef.color,w:TRK_WS.indexOf(w)>=0?w:trkDef.w};}
 function trkHaloC(c){var r=parseInt(c.substr(1,2),16),g=parseInt(c.substr(3,2),16),b=parseInt(c.substr(5,2),16);return (0.299*r+0.587*g+0.114*b)<110?'#ffffff':'#0b2a3a';}
 function trkUndraw(id){if(trkLayers[id]){map.removeLayer(trkLayers[id]);delete trkLayers[id];}if(trkHalos[id]){map.removeLayer(trkHalos[id]);delete trkHalos[id];}}
-function trkRestyle(){trks.forEach(trkDraw);if(trkLive){var st=trkStyleOf(null);trkLive.setStyle({color:st.c,weight:st.w});if(trkLiveH)trkLiveH.setStyle({color:trkHaloC(st.c),weight:st.w+2.4});}}
+function trkRestyle(){trks.forEach(trkDraw);if(trkLive){var st=trkStyleOf(null);trkLive.setStyle({color:st.c,weight:st.w});if(trkLiveH)trkLiveH.setStyle({color:trkHaloC(st.c),weight:st.w+2.4});trkTail();}}
 function trkDraw(t){
  trkUndraw(t.id);if(trkShowIds.indexOf(t.id)<0||t.pts.length<2)return;
  var st=trkStyleOf(t),ll=trkLL(t);
@@ -2953,9 +3271,8 @@ function trkStop(){
  lsDel(TRK_CUR);trkUI();
  if(t.pts.length<2){wpToast('Traccia troppo corta: non salvata.');if(gps.c)gpsRender();return;}
  t.t1=t.t0+t.pts[t.pts.length-1][2]*1000;
- var room=trkVisCount()<TRK_MAXVIS;if(room)trkShowIds.push(t.id);
- trks.push(t);trkSave();trkDraw(t);
- wpToast('Traccia salvata · '+escHtml(trkSummary(t))+(room?'':' · non visibile: massimo '+TRK_MAXVIS+' tracce visibili insieme'));if(gps.c)gpsRender();
+ trks.push(t);trkShow(t.id);trkSave();trkDraw(t);
+ wpToast('Traccia salvata · '+escHtml(trkSummary(t)));if(gps.c)gpsRender();
 }
 function trkGet(id){return trks.filter(function(t){return t.id===id;})[0];}
 function trkDelete(id){vibra('lunga');trks=trks.filter(function(t){return t.id!==id;});trkShowIds=trkShowIds.filter(function(x){return x!==id;});trkUndraw(id);trkSave();}
@@ -3045,7 +3362,7 @@ function trkList(){
  var visNote=wpH('small',{style:'display:block;margin:6px 0'});
  function visUpdate(warn){
   var n=trkVisCount();
-  visNote.textContent=warn?'Massimo '+TRK_MAXVIS+' tracce visibili insieme: nascondine una per mostrarne un’altra.':'Tracce visibili: '+n+' di '+TRK_MAXVIS+' (massimo '+TRK_MAXVIS+' insieme).';
+  visNote.textContent='Tracce visibili: '+n+' di '+TRK_MAXVIS+'. Oltre '+TRK_MAXVIS+' si nasconde la più vecchia.';
   visNote.setAttribute('style','display:block;margin:6px 0;font-weight:'+(warn?'700':'400')+';color:'+(warn||n>=TRK_MAXVIS?'#b45309':'#456'));
  }
  bd.appendChild(visNote);
@@ -3064,8 +3381,8 @@ function trkList(){
    var dot=wpH('span',{style:'flex:none;width:28px;height:'+sty.w+'px;background:'+sty.c+';outline:1px solid #7a8a93'});
    var row=wpH('div',{class:'wprow'},[wpH('div',{style:'display:flex;align-items:center;gap:8px'},[dot,wpH('b',{text:t.name})]),wpH('small',{text:wpFmtDate(t.t0)+' · '+trkSummary(t)+' · '+t.pts.length+' punti · '+trkFmtSize(t.pts.length*29)})]);
    var bt=[
-    wpH('button',{text:shown?'Nascondi':'Mostra',on:{click:function(){var i=trkShowIds.indexOf(t.id);if(i>=0)trkShowIds.splice(i,1);else{if(trkVisCount()>=TRK_MAXVIS){visUpdate(true);return;}trkShowIds.push(t.id);}trkSave();trkDraw(t);paint();}}}),
-    wpH('button',{text:'Centra',on:{click:function(){if(trkShowIds.indexOf(t.id)<0){if(trkVisCount()>=TRK_MAXVIS){visUpdate(true);return;}trkShowIds.push(t.id);trkSave();trkDraw(t);}wpCloseP();map.fitBounds(trkLL(t),{padding:[40,40]});}}}),
+    wpH('button',{text:shown?'Nascondi':'Mostra',on:{click:function(){var i=trkShowIds.indexOf(t.id);if(i>=0)trkShowIds.splice(i,1);else trkShow(t.id);trkSave();trkDraw(t);paint();}}}),
+    wpH('button',{text:'Centra',on:{click:function(){if(trkShowIds.indexOf(t.id)<0){trkShow(t.id);trkSave();trkDraw(t);}wpCloseP();map.fitBounds(trkLL(t),{padding:[40,40]});}}}),
     wpH('button',{text:'Stile',on:{click:function(){trkStylePanel(t.id);}}}),
     wpH('button',{text:'Rinomina',on:{click:function(){trkEdit(t.id);}}}),
     wpH('button',{text:'Esporta GPX',on:{click:function(){trkDownload(t);}}})
@@ -3557,6 +3874,115 @@ var viewT=0;
 function viewSave(){clearTimeout(viewT);viewT=0;try{var c=map.getCenter();if(!isFinite(c.lat)||!isFinite(c.lng))return;lsSet('isobate_view',JSON.stringify({lat:Math.round(c.lat*1e5)/1e5,lng:Math.round(c.lng*1e5)/1e5,z:Math.round(map.getZoom()*100)/100}));}catch(e){}}
 map.on('moveend',function(){if(!viewT)viewT=setTimeout(viewSave,1500);});
 try{document.addEventListener('visibilitychange',function(){if(document.hidden)viewSave();});window.addEventListener('pagehide',viewSave);}catch(e){}
+// Livelli di porti e segnali (data/segnali.json, da OpenStreetMap), accesi e spenti dalla pagina «Mappa».
+var SEG_LIV=[['P','Porti',1],['A','Aree protette e divieti',1],['n','Nomi di città, isole e capi',1],['B','Boe e mede',0],['F','Fari e fanali',0]];
+var segOn={},segMeta=null,segVisti=[],segDati=null,segStato=0,segG=L.layerGroup().addTo(map),segAperto=false;
+try{segOn=JSON.parse(lsGet('isobate_layers')||'{}')||{};}catch(e){}
+SEG_LIV.forEach(function(l){if(typeof segOn[l[0]]!=='boolean')segOn[l[0]]=!!l[2];});
+var SEG_ICO={P:['#0b4f9e','#fff','⚓'],F:['#ffd21f','#3a2d00','✱'],B:['#f4b400','#222','◆']};
+var SEG_ZONE={A:'riserva integrale',B:'riserva generale',C:'riserva parziale'};
+var SEG_COL={A:'#d32f2f',B:'#f2b600',C:'#2e9d55'},SEG_INCH={A:'#8e1111',B:'#6b4e00',C:'#12522b'};
+// unisce i tratti di un confine in anelli chiusi (quelli che restano aperti si scartano)
+function segAnelli(linee){
+ var resto=linee.map(function(l){return l.slice();}),out=[],r,i,l,unito;
+ function segUguale(p,q){return Math.abs(p[0]-q[0])<0.00005&&Math.abs(p[1]-q[1])<0.00005;}
+ while(resto.length){
+  r=resto.shift();unito=true;
+  while(unito&&!segUguale(r[0],r[r.length-1])){
+   unito=false;
+   for(i=0;i<resto.length;i++){
+    l=resto[i];
+    if(!segUguale(r[r.length-1],l[0])){if(!segUguale(r[r.length-1],l[l.length-1]))continue;l.reverse();}
+    r=r.concat(l.slice(1));resto.splice(i,1);unito=true;break;
+   }
+   if(!unito&&!r.girato){r.reverse();r.girato=true;unito=true;}
+  }
+  if(r.length>3&&segUguale(r[0],r[r.length-1]))out.push(r);
+ }
+ return out;
+}
+// punto per la scritta: dentro l’area e dentro lo schermo, lontano dai bordi e dal mirino; null se l’area non si vede
+function segPosto(anelli,z){
+ var v=map.getPixelBounds(),c=v.getCenter(),w=v.max.x-v.min.x,h=v.max.y-v.min.y,best=null,voto=-1e9;
+ var P=anelli.map(function(r){return r.map(function(q){return map.project(q,z);});});
+ function segDentro(x,y){var d=false;P.forEach(function(r){for(var i=0,j=r.length-1;i<r.length;j=i++)if((r[i].y>y)!==(r[j].y>y)&&x<(r[j].x-r[i].x)*(y-r[i].y)/(r[j].y-r[i].y)+r[i].x)d=!d;});return d;}
+ function segDist(x,y){var m=1e9;P.forEach(function(r){for(var i=1;i<r.length;i++){var a=r[i-1],b=r[i],dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy||1))),ex=x-a.x-t*dx,ey=y-a.y-t*dy;m=Math.min(m,ex*ex+ey*ey);}});return Math.sqrt(m);}
+ for(var i=1;i<10;i++)for(var j=1;j<14;j++){
+  var x=v.min.x+w*i/10,y=v.min.y+h*j/14;
+  if(!segDentro(x,y))continue;
+  var s=Math.min(segDist(x,y),70)-(Math.abs(x-c.x)<90&&Math.abs(y-c.y)<80?100:0)-Math.abs(x-c.x)/1000-Math.abs(y-c.y)/1000;
+  if(s>voto){voto=s;best=map.unproject([x,y],z);}
+ }
+ return best;
+}
+function segZonaTxt(nome){
+ var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
+ return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
+}
+// calamita nella scelta «sulla mappa»: se il mirino si ferma sopra il tondo di un porto, va al suo centro
+function segCalamita(){
+ if(!itPicking)return;
+ var t=itPicking.bar.firstChild,c=map.project(map.getCenter()),i,d;
+ if(!itPicking.testo)itPicking.testo=t.textContent;
+ for(i=0;i<segVisti.length;i++){
+  d=map.project([segVisti[i][1],segVisti[i][2]]).distanceTo(c);
+  if(d<=8){t.textContent='⚓ '+segVisti[i][3];if(d>1){vibra('corta');map.panTo([segVisti[i][1],segVisti[i][2]]);}return;}
+ }
+ t.textContent=itPicking.testo;
+}
+var segGet=wpGet;wpGet=function(id){return id==='seg'?segMeta:segGet(id);};
+function segScheda(v){
+ var c=map.getCenter(),me=gps.last?{lat:gps.last.lat,lng:gps.last.lng}:c,qui={lat:v[1],lng:v[2]};
+ var b=wpH('button',{type:'button',text:'Naviga qui',style:'min-height:40px;margin-top:8px'});
+ b.addEventListener('click',function(){map.closePopup();segMeta={id:'seg',seg:true,name:v[3],lat:v[1],lon:v[2]};wpGoAsk('seg');}); // destinazione senza salvare un waypoint
+ return wpH('div',{},[wpH('b',{text:v[3]}),wpH('div',{text:v[4]}),wpH('div',{text:wpFmtDist(wpDist(me,qui))+' · '+(Math.round(wpBrg(me,qui))%360)+'° '+(gps.last?'dalla barca':'dal mirino')}),b]);
+}
+// quanto si vede (0–1): compare in modo graduale in un livello di zoom, sempre da 9,5 in su
+function segVela(z,zmin){return Math.max(0,Math.min(1,z-Math.max(9.5,zmin+1)));}
+function segDisegna(){
+ if(segAperto)return;segG.clearLayers();if(!segDati)return;
+ segVisti=[];
+ var z=map.getZoom(),bb=map.getBounds().pad(0.1),n=0,presi=[],va=segVela(z,9);
+ if(segOn.A&&va>0)segDati.a.forEach(function(a){
+  var l=L.polyline(a[2],{color:'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
+  if(!bb.intersects(l.getBounds()))return;
+  l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:segZonaTxt(a[0])}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
+  // zona A, B o C (dal nome): colore dentro il confine e scritta in un punto interno visibile
+  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]);if(!m)return;
+  var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
+  L.polygon(an,{stroke:false,fillColor:SEG_COL[k],fillOpacity:0.18*va,interactive:false}).addTo(segG);
+  var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(an,z); // la scritta sfuma prima dei porti (12,5 → 11,5)
+  if(!q)return;
+  L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+SEG_INCH[k]+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
+ });
+ // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
+ segDati.p.slice().sort(function(a,b){return a[5]-b[5];}).forEach(function(v){
+  var op=segVela(z,v[5]);
+  if(n>=150||!segOn[v[0]]||op<=0||!bb.contains([v[1],v[2]]))return;
+  var s=SEG_ICO[v[0]],p=map.project([v[1],v[2]],z),mx=s?9:v[3].length*3.3+4,my=s?9:8;
+  if(presi.some(function(q){return Math.abs(q[0]-p.x)<q[2]+mx&&Math.abs(q[1]-p.y)<q[3]+my;}))return;
+  presi.push([p.x,p.y,mx,my]);n++;
+  if(v[0]==='P')segVisti.push(v);
+  if(!s){L.marker([v[1],v[2]],{interactive:false,keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600;font-size:calc(11px*var(--fs));color:#10262e;text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(v[3])+'</span>'})}).addTo(segG);return;}
+  L.marker([v[1],v[2]],{title:v[3],opacity:op,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<span style="display:block;margin:7px;width:14px;height:14px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 1px #000;background:'+s[0]+';color:'+s[1]+';font-weight:700;font-size:calc(9px*var(--fs));line-height:14px;text-align:center">'+s[2]+'</span>'})}).bindPopup(function(){return segScheda(v);}).addTo(segG);
+ });
+}
+function segCarica(){
+ if(segStato)return;segStato=1;
+ fetch('data/segnali.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){segDati=d;segStato=2;segDisegna();}).catch(function(){segStato=0;});
+}
+function segCard(c){
+ SEG_LIV.forEach(function(l){
+  var i=wpH('input',{type:'checkbox',class:'sw'});i.checked=segOn[l[0]];
+  i.addEventListener('change',function(){segOn[l[0]]=i.checked;lsSet('isobate_layers',JSON.stringify(segOn));segCarica();segDisegna();});
+  c.appendChild(wpH('label',{style:'min-height:40px'},[i,wpH('span',{text:l[1]})]));
+ });
+ c.appendChild(wpH('div',{style:'color:#456;font-size:calc(12px*var(--fs))',text:segStato===2?'Dati di volontari (OpenStreetMap), incompleti: una zona vuota non significa libera.':'Dati dei porti e segnali non ancora disponibili.'}));
+}
+// la scheda aperta non va cancellata dal ridisegno
+map.on('popupopen',function(){segAperto=true;});map.on('popupclose',function(){segAperto=false;});
+map.on('moveend',segDisegna);map.on('moveend',segCalamita);segCarica();
+
 // Disposizione (dicembre 2026): dati in alto e cinque tasti in basso, fuori dalla mappa. Si spostano gli elementi già creati, con i loro eventi.
 (function(){
  try{
