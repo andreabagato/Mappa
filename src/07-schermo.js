@@ -89,7 +89,7 @@ function mapStep(nome,get,set,passo,min,max,testo){
 }
 function mapPanel(){
  var bd=wpFrame('Mappa');
- var prev=wpH('div',{style:'position:sticky;top:-12px;z-index:2;background:#f7fafb;margin:-12px 0 10px;padding:12px 0 6px'});
+ var prev=wpH('div',{style:'margin:0 0 10px'});
  function mapRidisegna(){prev.innerHTML=mapPrevSvg();}
  bd.appendChild(prev);
  function mapCard(t){
