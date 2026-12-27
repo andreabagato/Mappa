@@ -263,14 +263,15 @@ function segDisegna(){
   if(!m){ // senza zona A, B, C: area marina di cui mancano le zone (fucsia) o zona con divieto (arancione)
    if(a[3]&&segConZone(a[3]))return; // il perimetro di un’area già colorata a zone resta solo linea
    var r=segAnelli(a[2]);if(!r.length)return;
-   if(a[3]&&(segDati.z||{})[a[3]]){ // le zone A e B del decreto stanno sopra; il resto del perimetro è zona C
+   var dz=a[3]&&(segDati.z||{})[a[3]];
+   if(dz&&dz.z.length){ // le zone A e B del decreto stanno sopra; il resto del perimetro è zona C
     segZonaPoli(r,'C');var zc=Math.max(0,Math.min(1,z-11.5)),pc=zc>0&&segPosto(r,z);
     if(pc)segScritta(pc,'C · '+SEG_ZONE.C,SEG_INCH.C,zc);
     return;
    }
    L.polygon(r,{stroke:false,fillColor:a[3]?'#c2185b':'#e65100',fillOpacity:0.25*va,interactive:false}).addTo(segG);
    var zs=Math.max(0,Math.min(1,z-11.5)),ps=zs>0&&segPosto(r,z);
-   if(ps)segScritta(ps,a[3]?a[3]+' · zone non disponibili':'⛔ '+(a[1]||a[0]),a[3]?'#8e0f45':'#8a3200',zs);
+   if(ps)segScritta(ps,a[3]?a[3]+' · '+(dz?dz.nota:'zone non disponibili'):'⛔ '+(a[1]||a[0]),a[3]?'#8e0f45':'#8a3200',zs);
    return;
   }
   var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
@@ -286,7 +287,7 @@ function segDisegna(){
    segZonaPoli(g,k);
    L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:va,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto([g.concat([g[0]])],z);
-   if(q)segScritta(q,k+' · '+SEG_ZONE[k],SEG_INCH[k],zl);
+   if(q&&k!=='C')segScritta(q,k+' · '+SEG_ZONE[k],SEG_INCH[k],zl);
   });
  });
  if(segPane)segPane.style.opacity=0.28*va;
