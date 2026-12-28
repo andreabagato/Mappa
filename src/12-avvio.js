@@ -230,7 +230,7 @@ function segZonaTxt(nome){
  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
  return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
 }
-// calamita nella scelta «sulla mappa»: se il mirino si ferma su un porto, va al suo centro (anche con i simboli nascosti; il nome compare nel riquadro)
+// calamita nella scelta «sulla mappa»: se il mirino si ferma su un porto, va al suo centro e il nome compare nel riquadro
 function segCalamita(){
  if(!itPicking||!segDati||!segOn.P)return;
  var t=itPicking.bar.firstChild,z=map.getZoom(),c=map.project(map.getCenter()),vicino=null,min=8;
@@ -240,6 +240,7 @@ function segCalamita(){
   var d=map.project([v[1],v[2]]).distanceTo(c);
   if(d<=min){min=d;vicino=v;}
  });
+ itPicking.porto=vicino;
  if(!vicino){t.textContent=itPicking.testo;return;}
  t.textContent='⚓ '+vicino[3];
  if(min>1){vibra('corta');map.panTo([vicino[1],vicino[2]]);}
@@ -255,8 +256,8 @@ function segScheda(v){
 function segVela(z,zmin){return Math.max(0,Math.min(1,z-Math.max(9.5,zmin+1)));}
 function segDisegna(){
  if(segAperto)return;segG.clearLayers();
- // mentre si sceglie un punto dell’itinerario la mappa resta pulita: niente porti, segnali, nomi e aree
- if(itPicking){if(segPane)segPane.style.opacity=0;return;}
+ // mentre si sceglie un punto dell’itinerario restano solo porti e aree protette: niente boe, fari e nomi
+ var scelta=!!itPicking;
  if(!segDati)return;
  var z=map.getZoom(),bb=map.getBounds().pad(0.1),n=0,presi=[],va=segVela(z,9);
  if(segOn.A&&va>0)segDati.a.forEach(function(a){
@@ -304,12 +305,14 @@ function segDisegna(){
  // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
  segDati.p.slice().sort(function(a,b){return a[5]-b[5];}).forEach(function(v){
   var op=segVela(z,v[5]);
-  if(n>=150||!segOn[v[0]]||op<=0||!bb.contains([v[1],v[2]]))return;
+  if(n>=150||(scelta&&v[0]!=='P')||!segOn[v[0]]||op<=0||!bb.contains([v[1],v[2]]))return;
   var s=SEG_ICO[v[0]],p=map.project([v[1],v[2]],z),mx=s?9:v[3].length*3.3+4,my=s?9:8;
   if(presi.some(function(q){return Math.abs(q[0]-p.x)<q[2]+mx&&Math.abs(q[1]-p.y)<q[3]+my;}))return;
   presi.push([p.x,p.y,mx,my]);n++;
   if(!s){L.marker([v[1],v[2]],{interactive:false,keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600;font-size:calc(11px*var(--fs));color:#10262e;text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(v[3])+'</span>'})}).addTo(segG);return;}
-  L.marker([v[1],v[2]],{title:v[3],opacity:op,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<span style="display:block;margin:7px;width:14px;height:14px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 1px #000;background:'+s[0]+';color:'+s[1]+';font-weight:700;font-size:calc(9px*var(--fs));line-height:14px;text-align:center">'+s[2]+'</span>'})}).bindPopup(function(){return segScheda(v);}).addTo(segG);
+  var porto=L.marker([v[1],v[2]],{title:v[3],opacity:op,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<span style="display:block;margin:7px;width:14px;height:14px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 1px #000;background:'+s[0]+';color:'+s[1]+';font-weight:700;font-size:calc(9px*var(--fs));line-height:14px;text-align:center">'+s[2]+'</span>'})}).addTo(segG);
+  // durante la scelta un tocco sul porto lo porta sotto il mirino; altrimenti apre la scheda
+  if(scelta)porto.on('click',function(){map.panTo([v[1],v[2]]);});else porto.bindPopup(function(){return segScheda(v);});
  });
 }
 function segCarica(){

@@ -41,7 +41,7 @@ function itPick(label,done){
  wpP.style.display='none';
  document.body.className='pick';
  map.getContainer().appendChild(bar);L.DomEvent.disableClickPropagation(bar);
- map.closePopup();if(typeof segDisegna==='function')segDisegna(); // durante la scelta: via porti, segnali e aree protette
+ map.closePopup();if(typeof segDisegna==='function')segDisegna(); // durante la scelta: restano solo porti e aree protette
  itDraw();
  if(typeof xhWake==='function')xhWake();
 }
@@ -53,7 +53,7 @@ function itPickEnd(ok,quiet){
  gps.follow=p.follow;gpsUI();
  if(quiet)return;
  itDraft=p.draft;
- if(ok){var c=map.getCenter();p.done({lat:c.lat,lng:c.lng});}
+ if(ok){var c=map.getCenter(),q=p.porto,nome=q&&map.project([q[1],q[2]]).distanceTo(map.project(c))<=8?q[3]:'';p.done({lat:c.lat,lng:c.lng,name:nome});}
  map.closePopup();itPlan();
 }
 // rimandato di un giro: prima deve finire la chiusura normale della finestra, poi si riapre la pianificazione
@@ -162,7 +162,7 @@ function itCancel(){
 var itx=itArmBtn('','',itCancel);itx.id='itx';map.getContainer().appendChild(itx);L.DomEvent.disableClickPropagation(itx);
 function itNewPoint(c){
  var m=0;itDraft.stops.forEach(function(s){var r=typeof s==='object'&&/^Punto mappa (\d+)$/.exec(s.name||'');if(r)m=Math.max(m,+r[1]);});
- return {id:'pt'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:'Punto mappa '+(m+1),lat:c.lat,lon:c.lng};
+ return {id:'pt'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:c.name||'Punto mappa '+(m+1),lat:c.lat,lon:c.lng};
 }
 function itPoint(st){
  if(st.t==='gps')return gps.last?{lat:gps.last.lat,lng:gps.last.lng}:null;
