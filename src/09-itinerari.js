@@ -41,6 +41,7 @@ function itPick(label,done){
  wpP.style.display='none';
  document.body.className='pick';
  map.getContainer().appendChild(bar);L.DomEvent.disableClickPropagation(bar);
+ map.closePopup();if(typeof segDisegna==='function')segDisegna(); // durante la scelta: via porti, segnali e aree protette
  itDraw();
  if(typeof xhWake==='function')xhWake();
 }
@@ -48,6 +49,7 @@ function itPickEnd(ok,quiet){
  var p=itPicking;if(!p)return;
  itPicking=null;
  map.getContainer().removeChild(p.bar);document.body.className='';
+ if(typeof segDisegna==='function')segDisegna();
  gps.follow=p.follow;gpsUI();
  if(quiet)return;
  itDraft=p.draft;

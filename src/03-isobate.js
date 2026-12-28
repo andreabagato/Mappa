@@ -298,6 +298,7 @@ map.on('popupclose',function(){popOn=false;});
 map.on('preclick',function(){soloChiudi=menuOpen||popOn;});
 map.on('click',function(e){
  if(soloChiudi){soloChiudi=false;return;}
+ if(typeof itPicking!=='undefined'&&itPicking)return; // scelta di un punto dell’itinerario: il tocco non apre nulla
  if(!T||gps.cu)return;var p=probe(e.latlng.lat,e.latlng.lng),txt='Nessun dato qui';
  if(p&&!p.none)txt=p.land===true?'Terraferma':(p.d>0?'Profondità stimata: <b>'+depthFmt(p.d)+'</b>':(p.f>0?'Nessun dato EMODnet qui.<br>Profondità <b>ipotizzata</b> dai punti vicini: circa '+depthFmt(p.f)+' (poco affidabile, zona tratteggiata)':'Terraferma o dato assente'));
  var box=document.createElement('div');box.innerHTML=txt;
