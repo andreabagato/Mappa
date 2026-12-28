@@ -246,6 +246,8 @@ body:has(#gpsi.nv) #itx{display:none!important}
 body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew,body.pick #barra #gpsrc,body.pick #barra #cmp,body.pick #regb,body.pick #regn{visibility:hidden}
 /* scelta di un punto dell’itinerario: dati in alto e avvisi si leggono soltanto */
 body.pick #dati *,body.pick #wpt *{pointer-events:none!important}
+/* le aree protette si vedono ma non si toccano */
+body.pick .leaflet-overlay-pane path,body.pick .leaflet-zoneD-pane path,body.pick .leaflet-marker-pane .leaflet-marker-icon:not([title]){pointer-events:none!important}
 body.pick #dati [data-x],body.pick #dati [data-n],body.pick #dati button{visibility:hidden}
 #barra #cmp svg{width:34px!important;height:34px!important;margin:-4px 0}
 #barra #mnub,#barra #qkb,#barra #wpnew,#barra #gpsrc,#barra #cmp{font-size:min(var(--t12),3.4vw);overflow:visible}
