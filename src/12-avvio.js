@@ -230,6 +230,20 @@ function segZonaTxt(nome){
  var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
  return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
 }
+// calamita nella scelta «sulla mappa»: se il mirino si ferma su un porto, va al suo centro (anche con i simboli nascosti; il nome compare nel riquadro)
+function segCalamita(){
+ if(!itPicking||!segDati||!segOn.P)return;
+ var t=itPicking.bar.firstChild,z=map.getZoom(),c=map.project(map.getCenter()),vicino=null,min=8;
+ if(!itPicking.testo)itPicking.testo=t.textContent;
+ segDati.p.forEach(function(v){
+  if(v[0]!=='P'||segVela(z,v[5])<=0)return; // solo i porti che a questo ingrandimento si vedrebbero
+  var d=map.project([v[1],v[2]]).distanceTo(c);
+  if(d<=min){min=d;vicino=v;}
+ });
+ if(!vicino){t.textContent=itPicking.testo;return;}
+ t.textContent='⚓ '+vicino[3];
+ if(min>1){vibra('corta');map.panTo([vicino[1],vicino[2]]);}
+}
 var segGet=wpGet;wpGet=function(id){return id==='seg'?segMeta:segGet(id);};
 function segScheda(v){
  var c=map.getCenter(),me=gps.last?{lat:gps.last.lat,lng:gps.last.lng}:c,qui={lat:v[1],lng:v[2]};
@@ -313,7 +327,7 @@ function segCard(c){
 }
 // la scheda aperta non va cancellata dal ridisegno
 map.on('popupopen',function(){segAperto=true;});map.on('popupclose',function(){segAperto=false;});
-map.on('moveend',segDisegna);segCarica();
+map.on('moveend',segDisegna);map.on('moveend',segCalamita);segCarica();
 
 // Disposizione (dicembre 2026): dati in alto e cinque tasti in basso, fuori dalla mappa. Si spostano gli elementi già creati, con i loro eventi.
 (function(){
