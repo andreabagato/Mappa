@@ -243,7 +243,10 @@ body:has(#gpsi.nv) #itx{display:none!important}
 #barra #barra #qkb.rec::before{content:'';position:absolute;top:4px;right:calc(50% - 22px);width:10px;height:10px;border-radius:50%;background:var(--rosso);border:2px solid #fff}
 #barra #mnud,#barra #qkd{position:absolute;top:auto;bottom:calc(100% + 6px);left:6px;margin:0;color:var(--testo);max-height:70vh}
 #wpt,#itpick{left:10px;right:10px}
-body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew{visibility:hidden}
+body.pick #barra .mnuw,body.pick #barra .qkw,body.pick #barra #wpnew,body.pick #barra #gpsrc,body.pick #barra #cmp,body.pick #regb,body.pick #regn{visibility:hidden}
+/* scelta di un punto dell’itinerario: dati in alto e avvisi si leggono soltanto */
+body.pick #dati *,body.pick #wpt *{pointer-events:none!important}
+body.pick #dati [data-x],body.pick #dati [data-n],body.pick #dati button{visibility:hidden}
 #barra #cmp svg{width:34px!important;height:34px!important;margin:-4px 0}
 #barra #mnub,#barra #qkb,#barra #wpnew,#barra #gpsrc,#barra #cmp{font-size:min(var(--t12),3.4vw);overflow:visible}
 #splash{flex-direction:column}
