@@ -222,6 +222,12 @@ function segZonaPoli(g,k){
  if(!segPane){segPane=map.createPane('zoneD');segPane.style.zIndex=395;segPane.style.pointerEvents='none';segSvg=L.svg({pane:'zoneD'});}
  L.polygon(g,{renderer:segSvg,stroke:false,fillColor:SEG_COL[k],fillOpacity:1,interactive:false}).addTo(segG);
 }
+// divieti (arancione): in un piano a parte, così due aree sovrapposte non si scuriscono
+var segDivPane=null,segDivSvg=null;
+function segDivPoli(g){
+ if(!segDivPane){segDivPane=map.createPane('divieti');segDivPane.style.zIndex=394;segDivPane.style.pointerEvents='none';segDivSvg=L.svg({pane:'divieti'});}
+ L.polygon(g,{renderer:segDivSvg,stroke:false,fillColor:'#e65100',fillOpacity:1,interactive:false}).addTo(segG);
+}
 function segConZone(amp){return (segDati.m||[]).some(function(x){return x[0]===amp&&x[4];});}
 function segScritta(q,testo,colore,op){
  return L.marker(q,{keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+colore+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(testo)+'</span>'})}).addTo(segG);
@@ -260,6 +266,7 @@ function segDisegna(){
  var scelta=!!itPicking;
  if(!segDati)return;
  var z=map.getZoom(),bb=map.getBounds().pad(0.1),n=0,presi=[],va=segVela(z,9);
+ var scritti=[]; // divieti già scritti: sulle aree sovrapposte con lo stesso divieto la scritta è una sola
  if(segOn.A&&va>0)segDati.a.forEach(function(a){
   var l=L.polyline(a[2],{color:a[3]===''?'#e65100':'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
@@ -275,8 +282,10 @@ function segDisegna(){
     if(pc&&!dz.z.some(function(q){return q[0]==='C';}))segScritta(pc,'C · '+SEG_ZONE.C,SEG_INCH.C,zc);
     return;
    }
-   L.polygon(r,{stroke:false,fillColor:a[3]?'#c2185b':'#e65100',fillOpacity:0.25*va,interactive:false}).addTo(segG);
+   if(a[3])L.polygon(r,{stroke:false,fillColor:'#c2185b',fillOpacity:0.25*va,interactive:false}).addTo(segG);else segDivPoli(r);
    var zs=Math.max(0,Math.min(1,z-11.5)),ps=zs>0&&segPosto(r,z);
+   if(ps&&!a[3]){var box=l.getBounds(),testo=a[1]||a[0];
+    if(scritti.some(function(s){return s[0]===testo&&s[1].intersects(box);}))ps=null;else scritti.push([testo,box]);}
    if(ps)segScritta(ps,a[3]?a[3]+' · '+(dz?dz.nota:'zone non disponibili'):'⛔ '+(a[1]||a[0]),a[3]?'#8e0f45':'#8a3200',zs);
    return;
   }
@@ -292,14 +301,17 @@ function segDisegna(){
    var k=zz[0],g=zz[1];if(!bb.intersects(L.latLngBounds(g)))return;
    segZonaPoli(g,k);
    L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:va,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
-   var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto([g.concat([g[0]])],z);
+   // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
+   var anelli=[g.concat([g[0]])];if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')anelli.push(o[1].concat([o[1][0]]));});
+   var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(anelli,z);
    if(q)segScritta(q,k+' · '+SEG_ZONE[k],SEG_INCH[k],zl);
   });
  });
  if(segPane)segPane.style.opacity=0.28*va;
+ if(segDivPane)segDivPane.style.opacity=0.25*va;
  // aree di cui non c’è il confine: un avviso nel punto approssimativo, così compaiono tutte
  if(segOn.A&&va>0)(segDati.m||[]).forEach(function(x){
-  if(x[3]||!bb.contains([x[1],x[2]]))return;
+  if(x[3]||((segDati.z||{})[x[0]]||{z:[]}).z.length||!bb.contains([x[1],x[2]]))return;
   segScritta([x[1],x[2]],'⚠ AMP '+x[0],'#8e0f45',va).bindPopup(wpH('div',{},[wpH('b',{text:'Area marina protetta '+x[0]}),wpH('div',{text:'Confini non disponibili: la posizione è approssimativa. Consulta il decreto o l’ente gestore prima di navigare, ancorare o pescare.'})]));
  });
  // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
