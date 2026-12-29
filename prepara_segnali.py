@@ -139,6 +139,16 @@ def area(e):
     return [t.get("name") or "Zona con divieto", info, linee]
 
 
+# aree di OpenStreetMap controllate e risultate sbagliate: (scritta, latitudine massima, longitudine massima)
+SBAGLIATE = [("vietato ancorare", 40.7204, 14.4894)]  # Castellammare: copia spostata verso terra
+
+
+def sbagliata(a):
+    p = [q for linea in a[2] for q in linea]
+    return any(a[1] == t and abs(max(q[0] for q in p) - la) < 0.0005 and abs(max(q[1] for q in p) - lo) < 0.0005
+               for t, la, lo in SBAGLIATE)
+
+
 def converti(elementi):
     punti, aree, visti = [], [], set()
     for e in elementi:
@@ -162,7 +172,7 @@ def converti(elementi):
         sue = [a for a in aree if a[3] == n]
         zone = sorted({m.group()[-1].upper() for a in sue for m in [ZONA.search(a[0])] if m})
         elenco.append([n, lat, lon, 1 if sue else 0, "".join(zone)])
-    return {"p": punti, "a": aree, "m": elenco}
+    return {"p": punti, "a": [a for a in aree if not sbagliata(a)], "m": elenco}
 
 
 def resoconto(d):
