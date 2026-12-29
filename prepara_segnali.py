@@ -140,7 +140,8 @@ def area(e):
 
 
 # aree di OpenStreetMap controllate e risultate sbagliate: (scritta, latitudine massima, longitudine massima)
-SBAGLIATE = [("vietato ancorare", 40.7204, 14.4894)]  # Castellammare: copia spostata verso terra
+SBAGLIATE = [("vietato ancorare", 40.7204, 14.4894),
+             ("vietato ancorare, vietate le immersioni", 40.7019, 14.4304)]  # Castellammare: cerchio al largo, non esiste  # Castellammare: copia spostata verso terra
 
 
 def sbagliata(a):
