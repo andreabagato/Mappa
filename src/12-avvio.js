@@ -181,8 +181,8 @@ var segOn={},segMeta=null,segDati=null,segStato=0,segG=L.layerGroup().addTo(map)
 try{segOn=JSON.parse(lsGet('isobate_layers')||'{}')||{};}catch(e){}
 SEG_LIV.forEach(function(l){if(typeof segOn[l[0]]!=='boolean')segOn[l[0]]=!!l[2];});
 var SEG_ICO={P:['#0b4f9e','#fff','⚓'],F:['#ffd21f','#3a2d00','✱'],B:['#f4b400','#222','◆']};
-var SEG_ZONE={A:'riserva integrale',B:'riserva generale',C:'riserva parziale'};
-var SEG_COL={A:'#d32f2f',B:'#f2b600',C:'#2e9d55'},SEG_INCH={A:'#8e1111',B:'#6b4e00',C:'#12522b'};
+var SEG_ZONE={A:'riserva integrale',B:'riserva generale',C:'riserva parziale',D:'riserva sperimentale'};
+var SEG_COL={A:'#d32f2f',B:'#f2b600',C:'#2e9d55',D:'#2b7bb9'},SEG_INCH={A:'#8e1111',B:'#6b4e00',C:'#12522b',D:'#14456b'};
 // unisce i tratti di un confine in anelli chiusi (quelli che restano aperti si scartano)
 function segAnelli(linee){
  var resto=linee.map(function(l){return l.slice();}),out=[],r,i,l,unito;
@@ -246,12 +246,18 @@ function segZonaPoli(g,k){segPieno(g,SEG_COL[k],'zoneD',395);segPane=map.getPane
 // divieti (arancione) e zone non disponibili (fucsia)
 var segDivPane=null;
 function segDivPoli(g,colore){segPieno(g,colore||'#e65100','divieti',394);segDivPane=map.getPane?map.getPane('divieti'):segDivPane;}
+// il punto cade dentro gli anelli (regola pari/dispari)?
+function segInAnelli(q,an){
+ var la=q.lat===undefined?q[0]:q.lat,lo=q.lng===undefined?q[1]:q.lng,d=false;
+ an.forEach(function(r){for(var i=0;i<r.length-1;i++){var a=r[i],b=r[i+1];if((a[0]>la)!==(b[0]>la)&&lo<a[1]+(la-a[0])*(b[1]-a[1])/(b[0]-a[0]))d=!d;}});
+ return d;
+}
 function segConZone(amp){return (segDati.m||[]).some(function(x){return x[0]===amp&&x[4];});}
 function segScritta(q,testo,colore,op){
  return L.marker(q,{keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+colore+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(testo)+'</span>'})}).addTo(segG);
 }
 function segZonaTxt(nome){
- var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
+ var m=/zona\s+([abcd])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
  return m[1].toUpperCase()==='A'?'Riserva integrale: di norma vietati navigazione, sosta, pesca e bagni.':'Attività limitate: pesca, ancoraggio e navigazione seguono le regole di quest’area.';
 }
 // calamita nella scelta «sulla mappa»: se il mirino si ferma su un porto, va al suo centro e il nome compare nel riquadro
@@ -315,16 +321,20 @@ function segDisegna(){
   if(!q)return;
   L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+SEG_INCH[k]+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
  });
- // zone A e B trascritte dai decreti (data/zone.json)
+ // zone dai decreti e dai dati delle Regioni (data/zone.json): un anello di punti, oppure più anelli (pezzi e buchi)
  if(segOn.A&&va>0)Object.keys(segDati.z||{}).forEach(function(nome){
   var d=segDati.z[nome];d.z.forEach(function(zz){
-   var k=zz[0],g=zz[1];if(!bb.intersects(L.latLngBounds(g)))return;
+   var k=zz[0],g=typeof zz[1][0][0]==='number'?[zz[1]]:zz[1],chiusi=g.map(function(r){return r.concat([r[0]]);});
+   if(!bb.intersects(L.latLngBounds([].concat.apply([],g))))return;
    segZonaPoli(g,k);
-   L.polyline(g.concat([g[0]]),{renderer:segTela('zoneL',396),color:SEG_INCH[k],weight:1,opacity:va,interactive:false}).addTo(segG); // linea visibile, solo sul mare
+   L.polyline(chiusi,{renderer:segTela('zoneL',396),color:SEG_INCH[k],weight:1,opacity:va,interactive:false}).addTo(segG); // linea visibile, solo sul mare
    L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
-   var anelli=[g.concat([g[0]])];if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')anelli.push(o[1].concat([o[1][0]]));});
+   var anelli=chiusi.slice(),dentro=[];
+   if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')(typeof o[1][0][0]==='number'?[o[1]]:o[1]).forEach(function(r){dentro.push(r.concat([r[0]]));});});
+   if(g.length===1)anelli=anelli.concat(dentro);
    var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(anelli,z);
+   if(q&&g.length>1&&segInAnelli(q,dentro))q=null;
    if(q)segScritta(q,k+' · '+SEG_ZONE[k],SEG_INCH[k],zl);
   });
  });
