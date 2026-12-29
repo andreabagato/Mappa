@@ -39,7 +39,7 @@ function ensureCoast(ti,tj){
    L.polyline(line,{renderer:lineR,color:'#fff',weight:2,interactive:false}).addTo(osmG);
    ct.ways.push({ll:ll,m:m});
   });
-  render();
+  render();if(typeof segTerra==='function')segTerra();
  }).catch(function(e){
   var m=e&&e.message?e.message:String(e);
   // -1 = da riprovare quando torna la rete (non se il file non esiste o la costa è già stata letta)

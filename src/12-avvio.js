@@ -216,18 +216,36 @@ function segPosto(anelli,z){
  }
  return best;
 }
-var segPane=null,segSvg=null;
-// colori pieni in un piano semitrasparente: dove le zone si sovrappongono vince quella disegnata dopo, senza mescolarsi
-function segZonaPoli(g,k){
- if(!segPane){segPane=map.createPane('zoneD');segPane.style.zIndex=395;segPane.style.pointerEvents='none';segSvg=L.svg({pane:'zoneD'});}
- L.polygon(g,{renderer:segSvg,stroke:false,fillColor:SEG_COL[k],fillOpacity:1,interactive:false}).addTo(segG);
+// colori pieni su tela in piani semitrasparenti: dove due aree si sovrappongono vince l’ultima, senza mescolarsi; sulla terraferma il colore si cancella
+var segPane=null,segTele={};
+function segTela(nome,z){
+ if(segTele[nome])return segTele[nome];
+ var p=map.createPane(nome);p.style.zIndex=z;p.style.pointerEvents='none';
+ var r=L.canvas({pane:nome}),disegna=r._draw;
+ if(disegna)r._draw=function(){disegna.call(this);segTogliTerra(this);};
+ return segTele[nome]=r;
 }
-// divieti (arancione): in un piano a parte, così due aree sovrapposte non si scuriscono
-var segDivPane=null,segDivSvg=null;
-function segDivPoli(g){
- if(!segDivPane){segDivPane=map.createPane('divieti');segDivPane.style.zIndex=394;segDivPane.style.pointerEvents='none';segDivSvg=L.svg({pane:'divieti'});}
- L.polygon(g,{renderer:segDivSvg,stroke:false,fillColor:'#e65100',fillOpacity:1,interactive:false}).addTo(segG);
+// stessa linea di costa usata per il mare (coastTiles)
+function segTogliTerra(r){
+ var c=r._ctx,b=r._bounds;if(!c||!b)return;
+ var zp=256*Math.pow(2,map.getZoom()),o=map.getPixelOrigin(),ox=o.x+b.min.x,oy=o.y+b.min.y,W=b.max.x-b.min.x,H=b.max.y-b.min.y;
+ for(var k in coastTiles){
+  var ct=coastTiles[k],x0=Math.floor(mercX(ct.w)*zp-ox),x1=Math.ceil(mercX(ct.w+1)*zp-ox),y0=Math.floor(mercY(ct.s+1)*zp-oy),y1=Math.ceil(mercY(ct.s)*zp-oy);
+  if(x1<0||x0>W||y1<0||y0>H)continue;
+  var sp=landSpans(ct.ways,W,H,ox,oy,zp,1,x0+2);if(!sp.length)continue;
+  c.save();c.beginPath();c.rect(b.min.x+x0,b.min.y+y0,x1-x0,y1-y0);c.clip();
+  c.globalCompositeOperation='destination-out';c.globalAlpha=1;c.fillStyle='#000';c.beginPath();
+  for(var i=0;i<sp.length;i+=3){var u=Math.max(0,sp[i+1]),v=Math.min(W,sp[i+2]);if(v>u)c.rect(b.min.x+u,b.min.y+sp[i],v-u,1);}
+  c.fill();c.restore();
+ }
 }
+// la costa arriva dopo il disegno: si ripassa
+function segTerra(){for(var k in segTele)segTogliTerra(segTele[k]);}
+function segPieno(g,colore,nome,z){L.polygon(g,{renderer:segTela(nome,z),stroke:false,fillColor:colore,fillOpacity:1,interactive:false}).addTo(segG);}
+function segZonaPoli(g,k){segPieno(g,SEG_COL[k],'zoneD',395);segPane=map.getPane?map.getPane('zoneD'):segPane;}
+// divieti (arancione) e zone non disponibili (fucsia)
+var segDivPane=null;
+function segDivPoli(g,colore){segPieno(g,colore||'#e65100','divieti',394);segDivPane=map.getPane?map.getPane('divieti'):segDivPane;}
 function segConZone(amp){return (segDati.m||[]).some(function(x){return x[0]===amp&&x[4];});}
 function segScritta(q,testo,colore,op){
  return L.marker(q,{keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+colore+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(testo)+'</span>'})}).addTo(segG);
@@ -270,6 +288,8 @@ function segDisegna(){
  if(segOn.A&&va>0)segDati.a.forEach(function(a){
   var l=L.polyline(a[2],{color:a[3]===''?'#e65100':'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
+  // se le zone vengono dal decreto (compresa la C), i contorni di OpenStreetMap non si disegnano
+  if(a[3]&&(((segDati.z||{})[a[3]]||{}).z||[]).some(function(q){return q[0]==='C';}))return;
   l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:segZonaTxt(a[0])}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
   // zona A, B o C (dal nome): colore dentro il confine e scritta in un punto interno visibile
   var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]);
@@ -282,7 +302,7 @@ function segDisegna(){
     if(pc&&!dz.z.some(function(q){return q[0]==='C';}))segScritta(pc,'C · '+SEG_ZONE.C,SEG_INCH.C,zc);
     return;
    }
-   if(a[3])L.polygon(r,{stroke:false,fillColor:'#c2185b',fillOpacity:0.25*va,interactive:false}).addTo(segG);else segDivPoli(r);
+   segDivPoli(r,a[3]?'#c2185b':'#e65100');
    var zs=Math.max(0,Math.min(1,z-11.5)),ps=zs>0&&segPosto(r,z);
    if(ps&&!a[3]){var box=l.getBounds(),testo=a[1]||a[0];
     if(scritti.some(function(s){return s[0]===testo&&s[1].intersects(box);}))ps=null;else scritti.push([testo,box]);}
@@ -290,7 +310,7 @@ function segDisegna(){
    return;
   }
   var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
-  L.polygon(an,{stroke:false,fillColor:SEG_COL[k],fillOpacity:0.18*va,interactive:false}).addTo(segG);
+  segZonaPoli(an,k);
   var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(an,z); // la scritta sfuma prima dei porti (12,5 → 11,5)
   if(!q)return;
   L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+SEG_INCH[k]+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
@@ -300,7 +320,8 @@ function segDisegna(){
   var d=segDati.z[nome];d.z.forEach(function(zz){
    var k=zz[0],g=zz[1];if(!bb.intersects(L.latLngBounds(g)))return;
    segZonaPoli(g,k);
-   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:va,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
+   L.polyline(g.concat([g[0]]),{renderer:segTela('zoneL',396),color:SEG_INCH[k],weight:1,opacity:va,interactive:false}).addTo(segG); // linea visibile, solo sul mare
+   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
    var anelli=[g.concat([g[0]])];if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')anelli.push(o[1].concat([o[1][0]]));});
    var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(anelli,z);
