@@ -333,7 +333,7 @@ function segDisegna(){
   var l=L.polyline(a[2],{color:a[3]===''?'#e65100':'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
   // se le zone vengono dal decreto (compresa la C), i contorni di OpenStreetMap non si disegnano
-  if(a[3]&&(((segDati.z||{})[a[3]]||{}).z||[]).some(function(q){return q[0]==='C';}))return;
+  var dec=a[3]&&(segDati.z||{})[a[3]];if(dec&&(dec.completa||(dec.z||[]).some(function(q){return q[0]==='C';})))return;
   // doppione di una zona ufficiale: non si ridisegna; il suo divieto passa nella scritta e nella scheda della zona
   var cop=segCopia(a);
   if(cop){if(!a[3])(copie[cop]=copie[cop]||[]).push(a[1]||a[0]);return;}
