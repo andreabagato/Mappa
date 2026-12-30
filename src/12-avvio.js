@@ -364,19 +364,19 @@ function segDisegna(){
  // zone dai decreti e dai dati delle Regioni (data/zone.json): un anello di punti, oppure più anelli (pezzi e buchi)
  if(segOn.A&&va>0)Object.keys(segDati.z||{}).forEach(function(nome){
   var d=segDati.z[nome];d.z.forEach(function(zz,i){
-   var divieti=(copie[nome+'|'+i]||[]).filter(function(x,j,t){return t.indexOf(x)===j;});
+   var divieti=(copie[nome+'|'+i]||[]).concat(zz[2]||[]).filter(function(x,j,t){return t.indexOf(x)===j;});
    var k=zz[0],g=typeof zz[1][0][0]==='number'?[zz[1]]:zz[1],chiusi=g.map(function(r){return r.concat([r[0]]);});
    if(!bb.intersects(L.latLngBounds([].concat.apply([],g))))return;
    segZonaPoli(g,k);
    L.polyline(chiusi,{renderer:segTela('zoneL',396),color:SEG_INCH[k],weight:1,opacity:va,interactive:false}).addTo(segG); // linea visibile, solo sul mare
-   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:divieti.length?'Divieti segnalati: '+divieti.join('; '):''}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
+   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k+(zz[3]?' · '+zz[3]:'')}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:divieti.length?'Divieti segnalati: '+divieti.join('; '):''}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
    var anelli=chiusi.slice(),dentro=[];
    if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')(typeof o[1][0][0]==='number'?[o[1]]:o[1]).forEach(function(r){dentro.push(r.concat([r[0]]));});});
    if(g.length===1)anelli=anelli.concat(dentro);
    var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(anelli,z);
    if(q&&g.length>1&&segInAnelli(q,dentro))q=null;
-   if(q)segScritta(q,k+' · '+SEG_ZONE[k]+(divieti.length?'\n⛔ '+divieti.join('; '):''),SEG_INCH[k],zl);
+   if(q)segScritta(q,k+' · '+(zz[3]||SEG_ZONE[k])+(divieti.length?'\n⛔ '+divieti.join('; '):''),SEG_INCH[k],zl);
   });
  });
  if(segPane)segPane.style.opacity=0.28*va;
