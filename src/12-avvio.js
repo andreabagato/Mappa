@@ -253,8 +253,45 @@ function segInAnelli(q,an){
  return d;
 }
 function segConZone(amp){return (segDati.m||[]).some(function(x){return x[0]===amp&&x[4];});}
+// scritte delle aree: mai una sopra l’altra. Si prova il posto scelto, poi sotto o sopra; se non c’è spazio si tace (resta la scheda al tocco)
+var segOccupati=[];
+function segPostoScritta(q,testo,op){
+ var fs=1;try{fs=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||1;}catch(e){}
+ if(!(op>0)||!map.latLngToContainerPoint)return 0;
+ var p=map.latLngToContainerPoint(q),righe=testo.split('\n'),w=Math.max.apply(null,righe.map(function(r){return r.length;}))*5.8*fs,h=righe.length*13*fs;
+ var prove=[0,h+3,-h-3,2*h+6,-2*h-6];
+ for(var i=0;i<prove.length;i++){
+  var b=[p.x-w/2,p.y+prove[i]-h/2,p.x+w/2,p.y+prove[i]+h/2];
+  if(!segOccupati.some(function(o){return b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1];})){segOccupati.push(b);return prove[i];}
+ }
+ return null;
+}
+// un’area di OpenStreetMap che ricalca una zona ufficiale è un doppione: restituisce «nome|numero» della zona
+function segCopia(a){
+ if(a.copia!==undefined)return a.copia;
+ if(!segDati.z)return ''; // zone non ancora caricate: si ricontrolla
+ a.copia='';
+ var r=segAnelli(a[2]);if(!r.length)return '';
+ function segBox(g){var t=[90,180,-90,-180];g.forEach(function(an){an.forEach(function(p){t=[Math.min(t[0],p[0]),Math.min(t[1],p[1]),Math.max(t[2],p[0]),Math.max(t[3],p[1])];});});return t;}
+ var x=segBox(r),Z=segDati.z||{};
+ Object.keys(Z).some(function(nome){return Z[nome].z.some(function(zz,i){
+  var g=(typeof zz[1][0][0]==='number'?[zz[1]]:zz[1]).map(function(an){return an.concat([an[0]]);}),y=segBox(g);
+  var u=[Math.min(x[0],y[0]),Math.min(x[1],y[1]),Math.max(x[2],y[2]),Math.max(x[3],y[3])];
+  var comune=Math.max(0,Math.min(x[2],y[2])-Math.max(x[0],y[0]))*Math.max(0,Math.min(x[3],y[3])-Math.max(x[1],y[1]));
+  if(comune<0.6*(u[2]-u[0])*(u[3]-u[1]))return false;
+  var due=0,una=0;
+  for(var h=0;h<30;h++)for(var k=0;k<30;k++){
+   var q=[u[0]+(u[2]-u[0])*(h+0.5)/30,u[1]+(u[3]-u[1])*(k+0.5)/30],s=segInAnelli(q,r),t=segInAnelli(q,g);
+   if(s&&t)due++;if(s||t)una++;
+  }
+  if(una&&due/una>=0.7){a.copia=nome+'|'+i;return true;}
+  return false;
+ });});
+ return a.copia;
+}
 function segScritta(q,testo,colore,op){
- return L.marker(q,{keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+colore+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(testo)+'</span>'})}).addTo(segG);
+ var dy=segPostoScritta(q,testo,op);if(dy===null){testo='';dy=0;}
+ return L.marker(q,{keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,calc(-50% + '+dy+'px));white-space:pre;text-align:center;font-weight:700;font-size:calc(10px*var(--fs));color:'+colore+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(testo)+'</span>'})}).addTo(segG);
 }
 function segZonaTxt(nome){
  var m=/zona\s+([abcd])(?![a-zà-ù])/i.exec(nome);if(!m)return '';
@@ -290,12 +327,16 @@ function segDisegna(){
  var scelta=!!itPicking;
  if(!segDati)return;
  var z=map.getZoom(),bb=map.getBounds().pad(0.1),n=0,presi=[],va=segVela(z,9);
+ var copie={};segOccupati=[];
  var scritti=[]; // divieti già scritti: sulle aree sovrapposte con lo stesso divieto la scritta è una sola
  if(segOn.A&&va>0)segDati.a.forEach(function(a){
   var l=L.polyline(a[2],{color:a[3]===''?'#e65100':'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
   // se le zone vengono dal decreto (compresa la C), i contorni di OpenStreetMap non si disegnano
   if(a[3]&&(((segDati.z||{})[a[3]]||{}).z||[]).some(function(q){return q[0]==='C';}))return;
+  // doppione di una zona ufficiale: non si ridisegna; il suo divieto passa nella scritta e nella scheda della zona
+  var cop=segCopia(a);
+  if(cop){if(!a[3])(copie[cop]=copie[cop]||[]).push(a[1]||a[0]);return;}
   l.bindPopup(wpH('div',{},[wpH('b',{text:a[0]}),wpH('div',{text:a[1]}),wpH('div',{text:segZonaTxt(a[0])}),wpH('div',{text:'Elenco incompleto: controlla le ordinanze della Capitaneria e le regole dell’area.'})]));l.addTo(segG);
   // zona A, B o C (dal nome): colore dentro il confine e scritta in un punto interno visibile
   var m=/zona\s+([abc])(?![a-zà-ù])/i.exec(a[0]);
@@ -318,24 +359,24 @@ function segDisegna(){
   var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
   segZonaPoli(an,k);
   var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(an,z); // la scritta sfuma prima dei porti (12,5 → 11,5)
-  if(!q)return;
-  L.marker(q,{interactive:false,keyboard:false,opacity:zl,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:700;font-size:calc(10px*var(--fs));color:'+SEG_INCH[k]+';text-shadow:0 0 3px #fff,0 0 3px #fff">'+k+' · '+SEG_ZONE[k]+'</span>'})}).addTo(segG);
+  if(q)segScritta(q,k+' · '+SEG_ZONE[k],SEG_INCH[k],zl);
  });
  // zone dai decreti e dai dati delle Regioni (data/zone.json): un anello di punti, oppure più anelli (pezzi e buchi)
  if(segOn.A&&va>0)Object.keys(segDati.z||{}).forEach(function(nome){
-  var d=segDati.z[nome];d.z.forEach(function(zz){
+  var d=segDati.z[nome];d.z.forEach(function(zz,i){
+   var divieti=(copie[nome+'|'+i]||[]).filter(function(x,j,t){return t.indexOf(x)===j;});
    var k=zz[0],g=typeof zz[1][0][0]==='number'?[zz[1]]:zz[1],chiusi=g.map(function(r){return r.concat([r[0]]);});
    if(!bb.intersects(L.latLngBounds([].concat.apply([],g))))return;
    segZonaPoli(g,k);
    L.polyline(chiusi,{renderer:segTela('zoneL',396),color:SEG_INCH[k],weight:1,opacity:va,interactive:false}).addTo(segG); // linea visibile, solo sul mare
-   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
+   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:divieti.length?'Divieti segnalati: '+divieti.join('; '):''}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
    var anelli=chiusi.slice(),dentro=[];
    if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')(typeof o[1][0][0]==='number'?[o[1]]:o[1]).forEach(function(r){dentro.push(r.concat([r[0]]));});});
    if(g.length===1)anelli=anelli.concat(dentro);
    var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(anelli,z);
    if(q&&g.length>1&&segInAnelli(q,dentro))q=null;
-   if(q)segScritta(q,k+' · '+SEG_ZONE[k],SEG_INCH[k],zl);
+   if(q)segScritta(q,k+' · '+SEG_ZONE[k]+(divieti.length?'\n⛔ '+divieti.join('; '):''),SEG_INCH[k],zl);
   });
  });
  if(segPane)segPane.style.opacity=0.28*va;
