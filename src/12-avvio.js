@@ -356,7 +356,7 @@ function segDisegna(){
    var zs=Math.max(0,Math.min(1,z-11.5)),ps=zs>0&&segPosto(r,z);
    if(ps&&!a[3]){var box=l.getBounds(),testo=a[1]||a[0];
     if(scritti.some(function(s){return s[0]===testo&&s[1].intersects(box);}))ps=null;else scritti.push([testo,box]);}
-   if(ps)segScritta(ps,a[3]?a[3]+' · '+(dz?dz.nota:'zone non disponibili'):'⛔ '+(a[1]||a[0]),a[3]?'#8e0f45':'#8a3200',zs);
+   if(ps&&!(dz&&dz.sostituisce))segScritta(ps,a[3]?a[3]+' · '+(dz?dz.nota:'zone non disponibili'):'⛔ '+(a[1]||a[0]),a[3]?'#8e0f45':'#8a3200',zs);
    return;
   }
   var k=m[1].toUpperCase(),an=segAnelli(a[2]);if(!an.length)return; // confine non chiuso: resta solo la linea
