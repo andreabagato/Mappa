@@ -333,7 +333,10 @@ function segDisegna(){
   var l=L.polyline(a[2],{color:a[3]===''?'#e65100':'#c2185b',weight:1.5,opacity:0.85*va,dashArray:'5 5',bubblingMouseEvents:false});
   if(!bb.intersects(l.getBounds()))return;
   // se le zone vengono dal decreto (compresa la C), i contorni di OpenStreetMap non si disegnano
-  var dec=a[3]&&(segDati.z||{})[a[3]];if(dec&&(dec.completa||(dec.z||[]).some(function(q){return q[0]==='C';})))return;
+  var dec=a[3]&&(segDati.z||{})[a[3]];
+  // «sostituisce»: dal decreto arriva solo quella lettera, il resto resta com’è in OpenStreetMap
+  if(dec&&dec.sostituisce){if(new RegExp('zona\\s+'+dec.sostituisce+'(?![a-z])','i').test(a[0]))return;}
+  else if(dec&&(dec.completa||(dec.z||[]).some(function(q){return q[0]==='C';})))return;
   // doppione di una zona ufficiale: non si ridisegna; il suo divieto passa nella scritta e nella scheda della zona
   var cop=segCopia(a);
   if(cop){if(!a[3])(copie[cop]=copie[cop]||[]).push(a[1]||a[0]);return;}
@@ -344,7 +347,7 @@ function segDisegna(){
    if(a[3]&&segConZone(a[3]))return; // il perimetro di un’area già colorata a zone resta solo linea
    var r=segAnelli(a[2]);if(!r.length)return;
    var dz=a[3]&&(segDati.z||{})[a[3]];
-   if(dz&&dz.z.length){ // le zone A e B del decreto stanno sopra; il resto del perimetro è zona C
+   if(dz&&dz.z.length&&!dz.sostituisce){ // le zone A e B del decreto stanno sopra; il resto del perimetro è zona C
     segZonaPoli(r,'C');var zc=Math.max(0,Math.min(1,z-11.5)),pc=zc>0&&segPosto(r,z);
     if(pc&&!dz.z.some(function(q){return q[0]==='C';}))segScritta(pc,'C · '+SEG_ZONE.C,SEG_INCH.C,zc);
     return;
@@ -372,7 +375,7 @@ function segDisegna(){
    L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k+(zz[3]?' · '+zz[3]:'')}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:divieti.length?'Divieti segnalati: '+divieti.join('; '):''}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
    var anelli=chiusi.slice(),dentro=[];
-   if(k==='C')d.z.forEach(function(o){if(o[0]!=='C')(typeof o[1][0][0]==='number'?[o[1]]:o[1]).forEach(function(r){dentro.push(r.concat([r[0]]));});});
+   if(k==='C')d.z.forEach(function(o,j){if(j>i&&o[0]!=='C')(typeof o[1][0][0]==='number'?[o[1]]:o[1]).forEach(function(r){dentro.push(r.concat([r[0]]));});});
    if(g.length===1)anelli=anelli.concat(dentro);
    var zl=Math.max(0,Math.min(1,z-11.5)),q=zl>0&&segPosto(anelli,z);
    if(q&&g.length>1&&segInAnelli(q,dentro))q=null;
