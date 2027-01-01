@@ -223,6 +223,10 @@ header{display:none}
 .nvb small{color:#ff9a4d}
 .nvb b{display:block;color:#ff9a4d;font-size:min(calc(40px*var(--fs)),11vw);line-height:1.1;white-space:nowrap}
 .nvb i,#gpsh i{font-style:normal;font-size:calc(18px*var(--fs))}
+/* gradi e lettere della rotta sulla stessa riga («Rotta attuale», quando c’è, va sopra) */
+#dati #gpsh{flex-direction:row;flex-wrap:wrap;justify-content:center;align-content:flex-end;align-items:baseline}
+#dati #gpsh::before{flex-basis:100%}
+#gpsh i{margin-left:.3em}
 /* rotta attuale più grande di quella da seguire */
 #dati #gpsi.nv #gpsh{font-size:min(calc(48px*var(--fs)),13vw)}
 #dati .nvb b{font-size:min(calc(35px*var(--fs)),10vw)}
@@ -313,13 +317,13 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
  #dati{position:absolute;left:0;top:0;width:var(--cw);min-height:var(--st);padding:calc(var(--st) + 2px) 8px 4px calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) + 8px);border-radius:0 0 14px 0}
  #dati #gpsi{grid-template-columns:1fr}
  #dati #gpsv{grid-area:1/1;font-size:calc(36px*var(--fs))}
- #dati #gpsh{grid-area:2/1;border-left:0;align-items:center;font-size:calc(40px*var(--fs))}
+ #dati #gpsh{grid-area:2/1;border-left:0;font-size:calc(40px*var(--fs))}
  #dati #gpsc{grid-row:3}
  /* in navigazione: a sinistra velocità, rotta attuale e da seguire; a destra durata e arrivo; sotto la meta */
  body:has(#gpsi.nv) #dati{display:grid;grid-template-columns:1.6fr 1fr;align-content:start;text-align:center}
  body:has(#gpsi.nv) #dati #gpsi,body:has(#gpsi.nv) #dati #gpsn,body:has(#gpsi.nv) .nvr{display:contents!important}
  body:has(#gpsi.nv) #gpsv{grid-area:1/1}
- body:has(#gpsi.nv) #dati #gpsh{grid-area:2/1;font-size:calc(40px*var(--fs))}
+ body:has(#gpsi.nv) #dati #gpsh{grid-area:2/1;font-size:calc(36px*var(--fs))}
  body:has(#gpsi.nv) .nvb{grid-area:3/1;border-left:0}
  #dati .nvb b{font-size:calc(30px*var(--fs))}
  body:has(#gpsi.nv) .nvt{grid-area:1/2/4/3;flex-direction:column-reverse;border-top:0;border-left:2px solid #31566a}
