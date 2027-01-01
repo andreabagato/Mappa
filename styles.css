@@ -304,7 +304,7 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
 
 /* Telefono in orizzontale: riquadro dei dati in alto a sinistra, tasti in colonna a destra, mappa a tutta altezza */
 @media (orientation:landscape) and (max-height:560px){
- :root{ --cw:calc(214px + var(--safe-area-inset-left,env(safe-area-inset-left,0px))); --rw:calc(80px + var(--safe-area-inset-right,env(safe-area-inset-right,0px))); --st:var(--safe-area-inset-top,env(safe-area-inset-top,0px)); --sb:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)); --off:0px}
+ :root{ --cw:calc(210px + var(--safe-area-inset-left,env(safe-area-inset-left,0px))); --rw:calc(80px + var(--safe-area-inset-right,env(safe-area-inset-right,0px))); --st:var(--safe-area-inset-top,env(safe-area-inset-top,0px)); --sb:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)); --off:0px}
  body{position:relative}
  /* con i dati del GPS la mappa continua oltre il bordo destro di quanto è largo il riquadro: il suo centro (barca e mirino) cade a metà dello spazio libero */
  body:has(#gpsi[style*="block"]){ --off:var(--cw)}
@@ -314,13 +314,13 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
  #map #wpt,#map #itpick{left:calc(var(--off) + 10px);right:calc(var(--off) + 10px)}
  #map #itx{margin-left:0;right:calc(var(--off) + 10px);left:auto;transform:none}
  #map #regb,#map #regn,#map #ver{left:calc(var(--off) + 8px)}
- #dati{position:absolute;left:0;top:0;width:var(--cw);min-height:var(--st);padding:calc(var(--st) + 2px) 8px 4px calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) + 8px);border-radius:0 0 14px 0}
+ #dati{position:absolute;left:0;top:0;width:var(--cw);min-height:var(--st);padding:calc(var(--st) + 2px) 8px 4px calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) + 4px);border-radius:0 0 14px 0}
  #dati #gpsi{grid-template-columns:1fr}
  #dati #gpsv{grid-area:1/1;font-size:calc(36px*var(--fs))}
  #dati #gpsh{grid-area:2/1;border-left:0;font-size:calc(40px*var(--fs))}
  #dati #gpsc{grid-row:3}
  /* in navigazione: a sinistra velocità, rotta attuale e da seguire; a destra durata e arrivo; sotto la meta */
- body:has(#gpsi.nv) #dati{display:grid;grid-template-columns:1.6fr 1fr;align-content:start;text-align:center}
+ body:has(#gpsi.nv) #dati{display:grid;grid-template-columns:min(calc(128px*var(--fs)),150px) minmax(0,1fr);align-content:start;text-align:center}
  body:has(#gpsi.nv) #dati #gpsi,body:has(#gpsi.nv) #dati #gpsn,body:has(#gpsi.nv) .nvr{display:contents!important}
  body:has(#gpsi.nv) #gpsv{grid-area:1/1}
  body:has(#gpsi.nv) #dati #gpsh{grid-area:2/1;font-size:calc(36px*var(--fs))}
@@ -329,6 +329,17 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
  body:has(#gpsi.nv) .nvt{grid-area:1/2/4/3;flex-direction:column-reverse;border-top:0;border-left:2px solid #31566a}
  body:has(#gpsi.nv) .nvf{grid-area:4/1/5/3;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;border-top:2px solid #31566a;margin-top:4px}
  #dati .nvn{flex:1 0 100%}
+ #dati .nvt b{font-size:var(--t17)}
+ /* distanza, tappa, «Salta» e ✕ sulla stessa riga */
+ #dati .nvf{gap:2px 3px}
+ #dati .nvd{font-size:var(--t13)}
+ #dati .nvf .gpsx{padding-left:8px;padding-right:8px}
+ #dati .nvf .nvx{width:34px;min-width:34px;padding:0}
+ #dati .nvx::before,#dati .nvf .nvx .rpw{left:2px}
+ /* «In allontanamento» su una riga tutta sua: nella colonna di destra stringeva la rotta */
+ body:has(#gpsi.nv):has(.nva) #gpsv,body:has(#gpsi.nv):has(.nva) #dati #gpsh,body:has(#gpsi.nv):has(.nva) .nvb{grid-column:1/3}
+ body:has(#gpsi.nv):has(.nva) .nvt{grid-area:4/1/5/3;border-left:0;border-top:2px solid #31566a}
+ body:has(#gpsi.nv):has(.nva) .nvf{grid-row:5/6}
  /* linguetta del cursore agganciata sotto il riquadro, larga uguale */
  #dati #mir{left:0;transform:none;width:100%;border-radius:0 0 14px 0;font-size:calc(12px*var(--fs))}
  body.mir #wpt,body.mir #itpick,body.mir #itx{top:10px}
