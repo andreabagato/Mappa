@@ -7,6 +7,8 @@
  --area:5px;
  --safe-area-inset-top:env(safe-area-inset-top,0px);
  --safe-area-inset-bottom:env(safe-area-inset-bottom,0px);
+ --safe-area-inset-left:env(safe-area-inset-left,0px);
+ --safe-area-inset-right:env(safe-area-inset-right,0px);
  --bs:max(44px,calc(var(--tasto)*var(--fs)));
  --hz:min(var(--area),calc(var(--spazio)/2));
  --mare:#061720;
@@ -220,7 +222,15 @@ header{display:none}
 .nvb{border-left:2px solid #31566a}
 .nvb small{color:#ff9a4d}
 .nvb b{display:block;color:#ff9a4d;font-size:min(calc(40px*var(--fs)),11vw);line-height:1.1;white-space:nowrap}
-.nvb i,#gpsh i{font-style:normal;font-size:.5em}
+.nvb i,#gpsh i{font-style:normal;font-size:calc(18px*var(--fs))}
+/* rotta attuale più grande di quella da seguire */
+#dati #gpsi.nv #gpsh{font-size:min(calc(48px*var(--fs)),13vw)}
+#dati .nvb b{font-size:min(calc(35px*var(--fs)),10vw)}
+/* voci del menu su una riga: se non ci stanno oscillano */
+.mnul{display:block;min-width:0;overflow:hidden;white-space:nowrap}
+.mnumv{ --d:0px;display:inline-block;animation:mnuosc 3s ease-in-out infinite alternate}
+@keyframes mnuosc{0%,20%{transform:translateX(0)}80%,100%{transform:translateX(var(--d))}}
+@media (prefers-reduced-motion:reduce){.mnumv{animation:none}}
 .nvf{display:flex;align-items:center;gap:8px;text-align:left;font-size:var(--t15);white-space:nowrap}
 .nvn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .nvc{color:#ff9a4d;font-weight:700}
@@ -287,3 +297,43 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
 #regn .regh button{flex:none;width:44px;height:44px;margin:0;padding:0;border-radius:10px;background:#e8eff2;color:#12303a;font-size:calc(22px*var(--fs))}
 #regn .regr{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid #dbe5ea}
 #regn .regr b{font-size:calc(17px*var(--fs))}
+
+/* Telefono in orizzontale: riquadro dei dati in alto a sinistra, tasti in colonna a destra, mappa a tutta altezza */
+@media (orientation:landscape) and (max-height:560px){
+ :root{ --cw:calc(214px + var(--safe-area-inset-left,env(safe-area-inset-left,0px))); --rw:calc(80px + var(--safe-area-inset-right,env(safe-area-inset-right,0px))); --st:var(--safe-area-inset-top,env(safe-area-inset-top,0px)); --sb:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px)); --off:0px}
+ body{position:relative}
+ /* con i dati del GPS la mappa continua oltre il bordo destro di quanto è largo il riquadro: il suo centro (barca e mirino) cade a metà dello spazio libero */
+ body:has(#gpsi[style*="block"]){ --off:var(--cw)}
+ main{margin-right:var(--rw);position:relative;overflow:hidden}
+ #map{flex:none;width:calc(100% + var(--off));height:100%}
+ #map .leaflet-right{right:var(--off)}
+ #map #wpt,#map #itpick{left:calc(var(--off) + 10px);right:calc(var(--off) + 10px)}
+ #map #itx{margin-left:0;right:calc(var(--off) + 10px);left:auto;transform:none}
+ #map #regb,#map #regn,#map #ver{left:calc(var(--off) + 8px)}
+ #dati{position:absolute;left:0;top:0;width:var(--cw);min-height:var(--st);padding:calc(var(--st) + 2px) 8px 4px calc(var(--safe-area-inset-left,env(safe-area-inset-left,0px)) + 8px);border-radius:0 0 14px 0}
+ #dati #gpsi{grid-template-columns:1fr}
+ #dati #gpsv{grid-area:1/1;font-size:calc(36px*var(--fs))}
+ #dati #gpsh{grid-area:2/1;border-left:0;align-items:center;font-size:calc(40px*var(--fs))}
+ #dati #gpsc{grid-row:3}
+ /* in navigazione: a sinistra velocità, rotta attuale e da seguire; a destra durata e arrivo; sotto la meta */
+ body:has(#gpsi.nv) #dati{display:grid;grid-template-columns:1.6fr 1fr;align-content:start;text-align:center}
+ body:has(#gpsi.nv) #dati #gpsi,body:has(#gpsi.nv) #dati #gpsn,body:has(#gpsi.nv) .nvr{display:contents!important}
+ body:has(#gpsi.nv) #gpsv{grid-area:1/1}
+ body:has(#gpsi.nv) #dati #gpsh{grid-area:2/1;font-size:calc(40px*var(--fs))}
+ body:has(#gpsi.nv) .nvb{grid-area:3/1;border-left:0}
+ #dati .nvb b{font-size:calc(30px*var(--fs))}
+ body:has(#gpsi.nv) .nvt{grid-area:1/2/4/3;flex-direction:column-reverse;border-top:0;border-left:2px solid #31566a}
+ body:has(#gpsi.nv) .nvf{grid-area:4/1/5/3;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;border-top:2px solid #31566a;margin-top:4px}
+ #dati .nvn{flex:1 0 100%}
+ /* linguetta del cursore agganciata sotto il riquadro, larga uguale */
+ #dati #mir{left:0;transform:none;width:100%;border-radius:0 0 14px 0;font-size:calc(12px*var(--fs))}
+ body.mir #wpt,body.mir #itpick,body.mir #itx{top:10px}
+ #barra{position:absolute;right:0;top:0;bottom:0;width:var(--rw);flex-direction:column;padding:calc(var(--st) + 4px) calc(var(--safe-area-inset-right,env(safe-area-inset-right,0px)) + 4px) calc(var(--sb) + 4px) 4px}
+ #barra>*{min-height:0}
+ #barra #mnub,#barra #qkb,#barra #wpnew,#barra #gpsrc,#barra #cmp{width:100%;height:auto;min-height:0;font-size:var(--t12)}
+ /* menu e tasti rapidi: una colonna stretta accanto ai tasti */
+ #barra #mnud,#barra #qkd{left:auto;right:calc(100% + 6px);top:calc(var(--st) + 4px);bottom:auto;width:206px;min-width:0;max-height:calc(100% - var(--st) - var(--sb) - 8px)!important}
+ #barra .mnui{gap:10px;padding:0 10px;min-height:36px;flex:none}
+ #barra .mnui.mnus{border-bottom-width:3px}
+ #barra .mnul{flex:1}
+}
