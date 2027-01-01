@@ -259,10 +259,12 @@ function segPostoScritta(q,testo,op){
  var fs=1;try{fs=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--fs'))||1;}catch(e){}
  if(!(op>0)||!map.latLngToContainerPoint)return 0;
  var p=map.latLngToContainerPoint(q),righe=testo.split('\n'),w=Math.max.apply(null,righe.map(function(r){return r.length;}))*5.8*fs,h=righe.length*13*fs;
+ // la stessa scritta già presente lì vicino non si ripete
+ if(segOccupati.some(function(o){return o[4]===testo&&Math.abs((o[0]+o[2])/2-p.x)<130&&Math.abs((o[1]+o[3])/2-p.y)<130;}))return null;
  var prove=[0,h+3,-h-3,2*h+6,-2*h-6];
  for(var i=0;i<prove.length;i++){
   var b=[p.x-w/2,p.y+prove[i]-h/2,p.x+w/2,p.y+prove[i]+h/2];
-  if(!segOccupati.some(function(o){return b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1];})){segOccupati.push(b);return prove[i];}
+  if(!segOccupati.some(function(o){return b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1];})){b.push(testo);segOccupati.push(b);return prove[i];}
  }
  return null;
 }
@@ -372,7 +374,7 @@ function segDisegna(){
    if(!bb.intersects(L.latLngBounds([].concat.apply([],g))))return;
    segZonaPoli(g,k);
    L.polyline(chiusi,{renderer:segTela('zoneL',396),color:SEG_INCH[k],weight:1,opacity:va,interactive:false}).addTo(segG); // linea visibile, solo sul mare
-   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k+(zz[3]?' · '+zz[3]:'')}),wpH('div',{text:segZonaTxt('zona '+k)}),wpH('div',{text:divieti.length?'Divieti segnalati: '+divieti.join('; '):''}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
+   L.polygon(g,{fill:false,color:SEG_INCH[k],weight:1,opacity:0,bubblingMouseEvents:false}).bindPopup(wpH('div',{},[wpH('b',{text:nome+' · zona '+k+(zz[3]?' · '+zz[3]:'')}),wpH('div',{text:d.parco&&k!=='A'?'Parco nazionale: valgono le regole del Parco, controllale prima di navigare, ancorare o pescare.':segZonaTxt('zona '+k)}),wpH('div',{text:divieti.length?'Divieti segnalati: '+divieti.join('; '):''}),wpH('div',{text:'Dal '+d.fonte+'. Confini indicativi, soprattutto vicino a costa: verifica le norme in vigore.'})])).addTo(segG);
    // la scritta «C» non deve finire dentro una zona A o B: quelle fanno da buchi
    var anelli=chiusi.slice(),dentro=[];
    if(k==='C')d.z.forEach(function(o,j){if(j>i&&o[0]!=='C')(typeof o[1][0][0]==='number'?[o[1]]:o[1]).forEach(function(r){dentro.push(r.concat([r[0]]));});});
