@@ -169,6 +169,17 @@ function mnuToggle(){
  try{if(!(history.state&&(history.state.mn||history.state.wp)))history.pushState({mn:1},'');}catch(e){}
  var mc=map.getContainer(),mh0=mc.clientHeight||map.getSize().y;
  mnuD.style.maxHeight=Math.max(120,Math.round(mh0*0.9))+'px';mnuD.style.display='block';mnuD.scrollTop=0;mnuB.className='open';
+ if(typeof mnuScorri==='function')mnuScorri(mnuD);
+}
+// le voci più lunghe del menu oscillano a destra e sinistra, così si leggono per intero
+function mnuScorri(d){
+ if(!d||!d.querySelectorAll)return;
+ [].forEach.call(d.querySelectorAll('.mnul'),function(l){
+  var t=l.firstChild;if(!t||!t.style)return;
+  t.className='';
+  var di=l.scrollWidth-l.clientWidth;
+  if(di>1){t.style.setProperty('--d',-di+'px');t.className='mnumv';}
+ });
 }
 var devUnlock=null; // aggiunge la voce «Sviluppatore» al menu (si sblocca con 5 tocchi sulla versione, vedi srcPanel)
 var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
@@ -177,7 +188,7 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  mnuB.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7H20M4 12H20M4 17H20"/></svg>';
  mnuD=wpH('div',{id:'mnud'});
  function item(label,svg,fn){
-  var a=wpH('a',{tabindex:'0',class:'mnui',role:'button'}),lab=wpH('span',{text:label});
+  var a=wpH('a',{tabindex:'0',class:'mnui',role:'button'}),lab=wpH('span',{class:'mnul'});lab.appendChild(wpH('span',{text:label}));
   a.innerHTML=svg;a.appendChild(lab);a._lab=lab;
   a.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuClose();fn();});
   mnuD.appendChild(a);return a;
@@ -192,7 +203,7 @@ var MenuCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  fine(item('Checklist',MNU_SVG.check,clList));
  item('Personalizza barca e rotta',MNU_SVG.boat,brPanel);
  fine(item('Impostazioni',MNU_SVG.set,settingsPanel));
- item('Informazioni e sicurezza',MNU_SVG.info,srcPanel);
+ item('Info e sicurezza',MNU_SVG.info,srcPanel);
  devUnlock=function(){if(devUnlock.done)return;devUnlock.done=true;item('Sviluppatore',MNU_SVG.dev,devPanel);};
  if(lsGet('isobate_dev')==='1')devUnlock();
  mnuB.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();mnuToggle();});

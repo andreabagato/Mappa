@@ -439,7 +439,7 @@ function gpsRender(){
  var vh=gpsFV(),us=unitSpeed(),u=us[3],k=us[2];
  var vs=vh.v===null?'—':(vh.v<GPS_MINV?0:vh.v*k).toFixed(1).replace('.',',');
  var hh=vh.h!==null?vh.h:((typeof gps.lastH==='number'&&isFinite(gps.lastH))?gps.lastH:null),hn=hh===null?0:Math.round(hh)%360;
- var hd=hh===null?'—°':hn+'° '+GPS_DIR[Math.round(hn/45)%8];
+ var hd=hh===null?'—°':hn+'°<i> '+GPS_DIR[Math.round(hn/45)%8]+'</i>';
  gpsMsg('<div id="gpsv">'+vs+' <small>'+u+'</small></div><div id="gpsc">'+coordFmt(c.latitude,c.longitude)+'</div><div id="gpsh"'+(vh.h===null?' class="old"':'')+'>'+hd+'</div>');
 }
 function gpsLayers(){
