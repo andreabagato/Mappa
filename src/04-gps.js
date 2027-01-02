@@ -17,6 +17,17 @@ function gpsNatConv(l){
  if(!l||typeof l.latitude!=='number'||typeof l.longitude!=='number'||!isFinite(l.latitude)||!isFinite(l.longitude)||Math.abs(l.latitude)>90||Math.abs(l.longitude)>180)return null;
  return {coords:{latitude:l.latitude,longitude:l.longitude,accuracy:gpsNatNum(l.accuracy),speed:gpsNatNum(l.speed),heading:gpsNatNum(l.bearing),altitude:gpsNatNum(l.altitude)},timestamp:gpsNatNum(l.time)||Date.now()};
 }
+// Posizione da rete (Wi-Fi, celle) quando il GPS tace: si riconosce dall’errore oltre 50 m; lo dice una scritta piccola che scompare.
+var gpsApx={on:false,el:null,t:0};
+function gpsAvvisoApx(c){
+ var apx=!!c&&c.accuracy>50;
+ if(apx===gpsApx.on)return;
+ gpsApx.on=apx;clearTimeout(gpsApx.t);
+ if(!gpsApx.el){gpsApx.el=document.createElement('div');gpsApx.el.id='gpsapx';map.getContainer().appendChild(gpsApx.el);}
+ gpsApx.el.textContent=apx?'Posizione approssimata ±'+Math.round(c.accuracy)+' m':'';
+ gpsApx.el.className=apx?'on':'';
+ if(apx)gpsApx.t=setTimeout(function(){gpsApx.el.className='';},5000);
+}
 function gpsNatErr(e){
  if(e&&e.code==='NOT_AUTHORIZED'){
   gpsErr({code:1});
@@ -48,7 +59,7 @@ function gpsNatStart(pl){
  var id=++gpsNatN;
  gps.watch=GPS_NAT;gpsNatP=pl;
  try{
-  var pr=pl.start({backgroundTitle:'SEAQUEST',backgroundMessage:gpsNatRec?'Registrazione della posizione in corso':'In funzione',requestPermissions:true,stale:false,distanceFilter:0},function(loc,err){
+  var pr=pl.start({backgroundTitle:'SEAQUEST',backgroundMessage:gpsNatRec?'Registrazione della posizione in corso':'In funzione',requestPermissions:true,stale:false,distanceFilter:0,networkFallback:true},function(loc,err){
    if(id!==gpsNatN||gps.watch!==GPS_NAT)return;
    if(err){gpsNatErr(err);return;}
    var c=gpsNatConv(loc);
@@ -68,7 +79,7 @@ function gpsStop(){
  if(gps.watch!==null){if(gps.watch===GPS_NAT)gpsNatStop();else navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
  ['dot','acc','arrow','shaft','shaftH','gline'].forEach(function(k){if(gps[k]){map.removeLayer(gps[k]);gps[k]=null;}});
  gps.h=null;gps.lastH=null;bowClear();
- gps.c=null;gps.t=null;gps.last=null;gps.follow=false;gpsFReset();
+ gps.c=null;gps.t=null;gps.last=null;gps.follow=false;gpsFReset();gpsAvvisoApx(null);
  if(gps.lock){gps.lock.release().catch(function(){});gps.lock=null;}
  gpsMsg('');gpsUI();
 }
@@ -78,7 +89,10 @@ var GPS_SEG_MS=10000,gpsSg={c:null,rx:0,tick:0,lost:false};
 function gpsSegnale(){
  var n=Date.now();
  if(gps.watch===null||!gps.c){gpsSg.c=null;gpsSg.lost=false;gpsSg.tick=n;return;}
- if(gpsSg.c!==gps.c){gpsSg.c=gps.c;gpsSg.rx=n;}
+ // le posizioni approssimate non contano come segnale GPS: non devono nascondere che il GPS è perso, né far scattare l’avviso se non c’è mai stato
+ var apx=gps.c.accuracy>50;
+ if(apx&&gpsSg.c===null){gpsSg.tick=n;return;}
+ if(!apx&&gpsSg.c!==gps.c){gpsSg.c=gps.c;gpsSg.rx=n;}
  if(n-gpsSg.tick>3000&&!gpsSg.lost)gpsSg.rx=n;
  gpsSg.tick=n;
  if(document.visibilityState==='hidden')return;

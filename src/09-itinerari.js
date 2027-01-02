@@ -275,7 +275,7 @@ function itStep(){
  if(!w||!gps.last||!gps.c||gps.watch===null)return;
  var v=itRun.view,me={lat:gps.last.lat,lng:gps.last.lng};
  if(v.start.t==='gps'&&!v.p0){v.p0=me;itDraw();}
- if(wpDist(me,{lat:w.lat,lng:w.lon})>=25)return;
+ if(wpDist(me,{lat:w.lat,lng:w.lon})>=25||gps.c.accuracy>50)return;
  if(itRun.i<itRun.ids.length-1)itNext('Arrivato a '+w.name+'. ');
  else if(!itRun.done){itRun.done=true;itDraw();}
 }

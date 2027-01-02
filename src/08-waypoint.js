@@ -147,7 +147,7 @@ function wpNavRender(){
  var w=gps.goto?wpGet(gps.goto):null,me=gps.last;
  if(!w||!me||!gps.c||gps.watch===null){wpEtaReset();gpsNav.style.display='none';gpsNav.innerHTML='';gpsInfo.className='';return;}
  var a={lat:me.lat,lng:me.lng},b={lat:w.lat,lng:w.lon},d=wpDist(a,b),x='<span data-x="1" class="gpsx nvx" role="button" aria-label="Annulla navigazione">✕</span>',h='',nome='→ <b>'+escHtml(w.name)+'</b>',dist='';
- if(d<25){nome='<b>Arrivato</b> · '+escHtml(w.name);if(!gps.arrived){gps.arrived=true;vibra('tre');}}
+ if(d<25&&!(gps.c.accuracy>50)){nome='<b>Arrivato</b> · '+escHtml(w.name);if(!gps.arrived){gps.arrived=true;vibra('tre');}}
  else{
   if(d>60)gps.arrived=false;
   var r=wpEta(w,a,b,d),dir=wpDir(wpBrg(a,b)),sp=dir.indexOf(' ');
