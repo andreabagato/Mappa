@@ -61,6 +61,7 @@ function terraDraw(rec){
  if(!on)return;
  L.DomUtil.setPosition(cT,L.DomUtil.getPosition(cB));
  var x=cT.getContext('2d');x.setTransform(cB.width/w,0,0,cB.height/h,0,0);x.fillStyle=(typeof BAND_PALS!=='undefined'&&BAND_PALS[bandPal]&&BAND_PALS[bandPal].land)||TERRA; // terraferma abbinata alla tavolozza dei fondali
+ if(typeof notteP!=='undefined'&&notteP)x.fillStyle=notteP.terra; // di notte la terra è scura
  var dett=map.getZoom()>=TERRA_DETT;
  terraLontana(x,w,h,dett);
  if(dett)rec.forEach(function(r){
@@ -129,7 +130,7 @@ function netAvviso(){
  clearTimeout(netElT);netElT=setTimeout(function(){netEl.className='';},4000);
 }
 function netMappa(){
- var si=lsGet('isobate_base')==='osm'&&!netGiu;
+ var si=lsGet('isobate_base')==='osm'&&!netGiu&&!(typeof notteP!=='undefined'&&notteP);
  if(si){if(!map.hasLayer(osm))osm.addTo(map);}else if(map.hasLayer(osm))map.removeLayer(osm);
 }
 function netSet(giu){
@@ -419,10 +420,12 @@ function segDisegna(){
  // prima i più importanti: chi finirebbe sopra un altro non si disegna (compare ingrandendo)
  segDati.p.slice().sort(function(a,b){return a[5]-b[5];}).forEach(function(v){
   var op=segVela(z,v[5]);
-  if(n>=150||(scelta&&v[0]!=='P')||!segOn[v[0]]||op<=0||!bb.contains([v[1],v[2]]))return;
+  if(n>=150||(scelta&&v[0]!=='P')||!(segOn[v[0]]||(v[0]==='F'&&notteP))||op<=0||!bb.contains([v[1],v[2]]))return;
   var s=SEG_ICO[v[0]],p=map.project([v[1],v[2]],z),mx=s?9:v[3].length*3.3+4,my=s?9:8;
   if(presi.some(function(q){return Math.abs(q[0]-p.x)<q[2]+mx&&Math.abs(q[1]-p.y)<q[3]+my;}))return;
   presi.push([p.x,p.y,mx,my]);n++;
+  // di notte i fanali hanno il loro colore e il lampeggio scritto
+  if(notteP&&v[0]==='F'){L.marker([v[1],v[2]],{opacity:op,icon:L.divIcon({className:'ntfaro',iconSize:[12,12],html:'<i style="background:'+(/rossa/.test(v[4])?'#ff3b30':/verde/.test(v[4])?'#30d158':'#ffe27a')+'"></i>'+(z>=12?'<span>'+escHtml(String(v[4]).replace(/^luce /,'').replace('ritmo ',''))+'</span>':'')})}).bindPopup(function(){return segScheda(v);}).addTo(segG);return;}
   if(!s){L.marker([v[1],v[2]],{interactive:false,keyboard:false,opacity:op,icon:L.divIcon({className:'',iconSize:[0,0],html:'<span style="position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-weight:600;font-size:calc(11px*var(--fs));color:#10262e;text-shadow:0 0 3px #fff,0 0 3px #fff">'+escHtml(v[3])+'</span>'})}).addTo(segG);return;}
   var porto=L.marker([v[1],v[2]],{title:v[3],opacity:op,icon:L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:'<span style="display:block;margin:7px;width:14px;height:14px;border-radius:50%;border:1px solid #fff;box-shadow:0 0 1px #000;background:'+s[0]+';color:'+s[1]+';font-weight:700;font-size:calc(9px*var(--fs));line-height:14px;text-align:center">'+s[2]+'</span>'})}).addTo(segG);
   // durante la scelta un tocco sul porto lo porta sotto il mirino; altrimenti apre la scheda
@@ -481,6 +484,73 @@ function segAllerta(c){
   if(!segAvvSu){segAvvSu=true;segAvvMostra(d===0?'⚠ Sei in un’area con limiti':'⚠ Stai entrando in un’area con limiti');}
  }else if(d>SEG_AVV_FUORI&&!(c.accuracy>50))segAvvSu=false; // una posizione approssimata non riarma l’avviso
 }
+// Modalità notte: sfondo nero, profondità sotto i 10 m in rosso tenue, fascia personalizzata accesa; dati, tasti e scritte in un colore solo.
+var NOTTE_COL={rosso:{nome:'Rosso',ui:[255,59,48],basso:'#4a1808',terra:'#211600',min:'#7a5510',maj:'#d99a1e',testo:'#ffc766',fascia:'rgba(255,176,0,.28)'},
+ ambra:{nome:'Ambra',ui:[255,176,0],basso:'#4a1808',terra:'#261a00',min:'#7a5510',maj:'#d99a1e',testo:'#ffc766',fascia:'rgba(255,190,40,.3)'},
+ verde:{nome:'Verde',ui:[52,208,88],basso:'#4a1808',terra:'#0d1c0c',min:'#1f6b34',maj:'#3fbf62',testo:'#9af0ae',fascia:'rgba(60,220,100,.26)'}};
+var notteP=null,notteCfg={col:'rosso',auto:false,su:false,forz:null,base:null},notteOp=null,notteGiorno=ZONE_FILL;
+try{var ntS=JSON.parse(lsGet('isobate_notte')||'{}');for(var ntK in ntS)notteCfg[ntK]=ntS[ntK];}catch(e){}
+if(!NOTTE_COL[notteCfg.col])notteCfg.col='rosso';
+// è buio? altezza del sole sull’orizzonte nel punto dato (formula approssimata, errore di pochi minuti)
+function notteBuio(ms,la,lo){
+ var r=Math.PI/180,d=ms/86400000-10957.5,g=(357.529+0.98560028*d)*r,L=(280.459+0.98564736*d)*r+(1.915*Math.sin(g)+0.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*d)*r;
+ var ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L)),dec=Math.asin(Math.sin(e)*Math.sin(L)),H=((18.697374558+24.06570982441908*d)*15+lo)*r-ra;
+ return Math.asin(Math.sin(la*r)*Math.sin(dec)+Math.cos(la*r)*Math.cos(dec)*Math.cos(H))<-0.833*r;
+}
+function notteSole(){var p=gps.last||map.getCenter();return notteBuio(Date.now(),p.lat,p.lng);}
+// con l’automatico un tocco a mano vale fino al tramonto o all’alba successivi
+function notteVuole(){
+ if(!notteCfg.auto)return !!notteCfg.su;
+ var s=notteSole();
+ if(notteCfg.forz!==null&&notteCfg.base!==s)notteCfg.forz=null;
+ return notteCfg.forz!==null?notteCfg.forz:s;
+}
+function notteSalva(){lsSet('isobate_notte',JSON.stringify(notteCfg));}
+function notteImposta(su){
+ if(notteCfg.auto){notteCfg.forz=su;notteCfg.base=notteSole();}else notteCfg.su=su;
+ notteSalva();notteApplica();
+}
+function notteTocco(){notteImposta(!notteP);}
+// due filtri colore: uno per le parti già scure, uno che rovescia quelle bianche
+function notteFiltri(u){
+ var el=document.getElementById('ntsvg');
+ if(!el){el=document.createElement('div');el.id='ntsvg';document.body.appendChild(el);}
+ function f(id,inv){
+  var m=u.map(function(v){var k=(v/255)*(inv?-1:1);return [k*0.3,k*0.59,k*0.11,0,inv?v/255:0].join(' ');}).join(' ');
+  return '<filter id="'+id+'" x="-20%" y="-50%" width="140%" height="250%" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="'+m+' 0 0 0 1 0"/></filter>';
+ }
+ el.innerHTML='<svg width="0" height="0">'+f('ntS',false)+f('ntC',true)+'</svg>';
+}
+function notteApplica(forza){
+ var su=notteVuole(),P=su?NOTTE_COL[notteCfg.col]:null;
+ if(P===notteP&&!forza)return;
+ var prima=notteP;notteP=P;
+ var b=document.body,op=map.getPane('bands').style;
+ b.classList.toggle('notte',!!P);
+ if(P){
+  notteFiltri(P.ui);b.style.setProperty('--ntc','rgb('+P.ui+')');
+  if(!prima)notteOp=op.opacity;op.opacity=1;ZONE_FILL=P.fascia;
+ }else if(prima){op.opacity=notteOp;ZONE_FILL=notteGiorno;}
+ netMappa();
+ hatchPat=null;if(osmG.eachLayer)osmG.eachLayer(function(l){if(l.setStyle)l.setStyle({color:P?P.maj:'#fff'});}); // tratteggio e costa
+ if(gps.shaft){var ls=gpsLS();gps.shaft.setStyle({color:ls[2]});gps.shaftH.setStyle({color:ls[4]});}
+ if(gps.gline)gps.gline.setStyle({color:P?'#fff':'#e8590c'});
+ if(P||prima){bandApply(bandPal,bandShift,false);segDisegna();}
+}
+function notteEtichetta(d){
+ [].forEach.call(d.querySelectorAll?d.querySelectorAll('.mnui span'):[],function(s){if(/^Modalità notte/.test(s.textContent))s.textContent='Modalità notte · '+(notteP?'accesa':'spenta');});
+}
+// riquadro nella scheda «Mappa»
+function notteScheda(card){
+ card.appendChild(stGrid([['no','Spenta'],['si','Accesa']],notteP?'si':'no',2,function(){return '';},function(id){notteImposta(id==='si');mapPanel();}));
+ card.appendChild(stGrid(Object.keys(NOTTE_COL).map(function(k){return [k,NOTTE_COL[k].nome];}),notteCfg.col,3,function(){return '';},function(id){notteCfg.col=id;notteSalva();notteApplica(true);mapPanel();}));
+ var cb=wpH('input',{type:'checkbox',class:'sw'});cb.checked=!!notteCfg.auto;
+ cb.addEventListener('change',function(){notteCfg.auto=cb.checked;notteCfg.forz=null;if(!cb.checked)notteCfg.su=!!notteP;notteSalva();notteApplica();mapPanel();});
+ card.appendChild(wpH('label',{style:'display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px'},[wpH('span',{text:'Automatica dal tramonto all’alba'}),cb]));
+ return card;
+}
+function notteAvvia(){try{notteApplica();}catch(e){if(typeof console!=='undefined')console.warn(e);}}
+setTimeout(notteAvvia,0);setInterval(notteAvvia,60000);
 function segCarica(){
  if(segStato)return;segStato=1;
  fetch('data/segnali.json').then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){segDati=d;segStato=2;segDisegna();

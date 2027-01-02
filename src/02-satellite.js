@@ -90,7 +90,7 @@ var bandPal=0,bandShift=0,bandK=1,bandCache={},bandT=0,BAND_MS=80; // BAND_MS: a
 function bandLoad(){var bp=parseInt(lsGet('isobate_bandpal'),10),bs=parseInt(lsGet('isobate_bandshift'),10);bandPal=(bp>=0&&bp<BAND_PALS.length)?bp:0;bandShift=(bs>=-100&&bs<=100)?bs:0;bandK=Math.pow(2,bandShift/100);bandCache={};}
 try{bandLoad();}catch(e){bandPal=0;bandShift=0;bandK=1;bandCache={};}
 function bandColorFor(p,e){if(e<=250)return d3.interpolateRgb(p.a,p.b)(Math.sqrt(e/250));var st=[[250,p.b]].concat(p.deep),c=st[st.length-1][1];for(var i=1;i<st.length;i++)if(e<=st[i][0]){c=d3.interpolateRgb(st[i-1][1],st[i][1])((e-st[i-1][0])/(st[i][0]-st[i-1][0]));break;}return c;}
-function bandColor(d){var k=Math.round(d*10)/10;if(bandCache[k])return bandCache[k];return (bandCache[k]=bandColorFor(BAND_PALS[bandPal],d/bandK));}
+function bandColor(d){if(typeof notteP!=='undefined'&&notteP)return d<10?notteP.basso:'#000';var k=Math.round(d*10)/10;if(bandCache[k])return bandCache[k];return (bandCache[k]=bandColorFor(BAND_PALS[bandPal],d/bandK));}
 function bandSwatch(p){return 'linear-gradient(90deg,'+p.land+' 0,'+p.land+' 15%,transparent 15%),linear-gradient(90deg,'+[0,4,16,50,120,250,700].map(function(e){return bandColorFor(p,e);}).join(',')+')';} // a sinistra la terraferma abbinata, poi il mare dal basso al profondo
 function bandRedraw(){if(bandT)return;bandT=setTimeout(function(){bandT=0;render();},BAND_MS);}
 function bandApply(pal,shift,save){pal=(pal>=0&&pal<BAND_PALS.length)?Math.floor(pal):0;shift=Math.max(-100,Math.min(100,Math.round(+shift||0)));bandPal=pal;bandShift=shift;bandK=Math.pow(2,shift/100);bandCache={};if(save){lsSet('isobate_bandpal',String(pal));lsSet('isobate_bandshift',String(shift));}bandRedraw();}
@@ -130,6 +130,7 @@ function pescaBlock(v){
 }
 function pescaVis(ln,z){return !ln.x||z>=(ln.lv>=300?PESCA_ZD:PESCA_ZB)[pescaBlock(ln.lv)-1];}
 function pescaStyle(ln,on,z){
+ if(typeof notteP!=='undefined'&&notteP){if(on?ln.lv&&!pescaVis(ln,z):ln.x)return null;var nm=!ln.lv||pescaMajor(ln.lv);return {color:nm?notteP.maj:notteP.min,w:nm?2:0.8};}
  if(!on)return ln.x?null:ln;
  if(ln.lv===0)return ln;
  if(!pescaVis(ln,z))return null;

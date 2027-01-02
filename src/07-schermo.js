@@ -92,6 +92,8 @@ function mapPanel(){
  var prev=wpH('div',{style:'margin:0 0 10px'});
  function mapRidisegna(){prev.innerHTML=mapPrevSvg();}
  bd.appendChild(prev);
+ if(typeof notteP!=='undefined'&&notteP)prev.style.display='none'; // di notte l’anteprima, rovesciata dal filtro, abbaglierebbe
+ if(typeof notteScheda==='function')bd.appendChild(notteScheda(mapCard('Modalità notte')));
  function mapCard(t){
   var c=wpH('div',{style:'background:#fff;border:1px solid #dbe5ea;border-radius:12px;padding:10px;margin:0 0 10px'},[wpH('div',{style:'margin:0 0 6px;font-weight:700;font-size:calc(15px*var(--fs))',text:t})]);
   c.addEventListener('change',mapRidisegna);bd.appendChild(c);return c;

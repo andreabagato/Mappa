@@ -152,7 +152,7 @@ var sw=lsGet('isobate_bowstyle');if(sw&&BOWLINE_MAP[sw])gps.bowId=sw;
 gps.lineOn=lsGet('isobate_lineon')!=='0';
 var st=lsGet('isobate_linethr');if(st&&LN_THR.indexOf(st)>=0)gps.lineThr=st;
 var bt=lsGet('isobate_bowthr');if(bt&&BOW_THR.indexOf(bt)>=0)gps.bowThr=bt;
-function gpsLS(){return LINE_MAP[gps.lineId]||LINES[0];}
+function gpsLS(){var l=LINE_MAP[gps.lineId]||LINES[0];return (typeof notteP!=='undefined'&&notteP)?[l[0],l[1],'#ffd060',l[3],'#000',l[5]]:l;}
 function bowLS(){return BOWLINE_MAP[gps.bowId]||BOWLINES[0];}
 function gpsLineH(v,h){
  if(!gps.lineOn)return null;
