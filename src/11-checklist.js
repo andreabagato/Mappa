@@ -139,7 +139,7 @@ function clOpen(id,edit,editId,focusAdd){
 }
 natReady(clLoad);
 
-var MNU_SVG={
+var MNU_SVG={notte:'<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l2 2 3-4M4 17l2 2 3-4M13 7h7M13 17h7"/></svg>',
  route:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L10 8L15 15L19 5"/><circle cx="5" cy="19" r="2"/><circle cx="10" cy="8" r="1.5" fill="currentColor"/><circle cx="15" cy="15" r="1.5" fill="currentColor"/><circle cx="19" cy="5" r="2"/></svg>',
  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4.5" cy="6" r="1" fill="currentColor"/><circle cx="4.5" cy="12" r="1" fill="currentColor"/><circle cx="4.5" cy="18" r="1" fill="currentColor"/></svg>',
@@ -227,6 +227,7 @@ function qkToggle(){
  menuOpen=true;qkOpen=true;
  try{if(!(history.state&&(history.state.mn||history.state.wp)))history.pushState({mn:1},'');}catch(e){}
  qkCl.textContent='Checklist ('+CL.length+')';qkD.style.display='block';quickMark();
+ if(typeof notteEtichetta==='function')notteEtichetta(qkD);
 }
 var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  var w=L.DomUtil.create('div','qkw'),bar=L.DomUtil.create('div','leaflet-bar',w);
@@ -243,6 +244,7 @@ var QuickCtl=L.Control.extend({options:{position:'topleft'},onAdd:function(){
  riga('Registra traccia',MNU_SVG.rec,function(){if(trkCur)askConfirm('Fermare la registrazione?','La traccia verrà salvata fin qui.','Ferma e salva',trkStop);else trkStart();},'rec');
  QUICK_TOOLS.forEach(function(q){riga(q[1],MNU_SVG[q[0]]||MNU_SVG.band,function(){quickSet(q[0],!quickTools[q[0]]);},q[0]);});
  qkCl=riga('Checklist',MNU_SVG.check,function(){mnuClose();clList();});
+ var ntL=riga('Modalità notte',MNU_SVG.notte,function(){if(typeof notteTocco==='function'){notteTocco();ntL.textContent='Modalità notte · '+(notteP?'accesa':'spenta');}});
  qkBtn.addEventListener('click',function(e){if(e&&e.preventDefault)e.preventDefault();qkToggle();});
  bar.appendChild(qkBtn);w.appendChild(qkD);quickMark();
  L.DomEvent.disableClickPropagation(w);return w;
