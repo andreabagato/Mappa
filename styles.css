@@ -352,3 +352,7 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
  #barra .mnui.mnus{border-bottom-width:3px}
  #barra .mnul{flex:1}
 }
+
+/* posizione da rete: scritta molto piccola in basso, sparisce da sola */
+#gpsapx{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:1000;padding:2px 8px;border-radius:9px;background:rgba(13,44,60,.85);color:#fff;font-size:var(--t12);white-space:nowrap;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .6s,visibility .6s}
+#gpsapx.on{opacity:1;visibility:visible}
