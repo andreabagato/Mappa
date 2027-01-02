@@ -458,6 +458,7 @@ function gpsOk(p){
  if(gps.first){gps.first=false;if(covB&&!covB.contains(ll))wpToast('Sei fuori dall’area coperta dai dati: la mappa mostra solo la zona preparata.',null,9000);map.setView(ll,Math.max(map.getZoom(),14));}
  else if(gps.follow&&!gps.zooming&&!(map.dragging&&map.dragging.moving&&map.dragging.moving()))map.panTo(ll);
  gpsRender();
+ if(typeof gpsAvvisoApx==='function')gpsAvvisoApx(c);
 }
 function gpsErr(e){
  if(e&&e.code===1){gpsStop();gpsMsg('Permesso di posizione negato.<small>Attivalo nelle impostazioni del sito in Chrome, poi tocca la freccia per riprovare.</small>');setTimeout(function(){if(gps.watch===null)gpsMsg('');},10000);return;}
