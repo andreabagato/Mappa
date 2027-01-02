@@ -363,3 +363,16 @@ body.zoomon div.leaflet-control-zoom a{background:#fff!important}
 #netavv{bottom:92px;padding:4px 10px;border-radius:10px;background:rgba(13,44,60,.9);color:#fff;font-size:var(--t12)}
 #areaavv.on{opacity:1;visibility:visible;pointer-events:auto}
 #netavv.on{opacity:1;visibility:visible}
+
+/* modalità notte: parti scure (dati, tasti, scritte) e parti bianche (menu, schede) nel colore scelto */
+.ntfaro i{display:block;width:12px;height:12px;border-radius:50%;border:1px solid #000}
+.ntfaro span{position:absolute;left:15px;top:-1px;white-space:nowrap;color:#ffc766;font-size:var(--t12);text-shadow:0 0 3px #000}
+body.notte{ --ntc:#ff3b30;background:#000}
+body.notte #map{background:#000}
+body.notte #dati,body.notte #barra #mnub,body.notte #barra #qkb,body.notte #barra #wpnew,body.notte #barra #gpsrc,body.notte #barra #cmp,body.notte #xh,body.notte #xhc,body.notte #ver,body.notte #gpsapx,body.notte #netavv,body.notte #areaavv{filter:url(#ntS)}
+body.notte #barra{background:#0a0303}
+body.notte #mnud,body.notte #qkd,body.notte #wpp,body.notte #regb,body.notte #regn,body.notte #wpt,body.notte #map .leaflet-control-zoom,body.notte #map .leaflet-popup,body.notte #map .leaflet-control-attribution,body.notte>div:not([id])>div{filter:url(#ntC)}
+body.notte .leaflet-marker-pane span:not(.ntfaro span){color:var(--ntc)!important;text-shadow:0 0 3px #000!important}
+body.notte .gpsai{filter:brightness(0) invert(1) drop-shadow(0 0 2px #000)}
+body.notte #wpp .bar{background:var(--bianco);color:#000}
+body.notte #wpp .bar button{background:#ccc;color:#000}
