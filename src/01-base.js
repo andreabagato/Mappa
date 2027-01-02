@@ -1,6 +1,6 @@
 (function(){
 // Versione mostrata in basso sulla mappa e in «Informazioni e sicurezza». APP_VER: terzo numero per le piccole modifiche, secondo per quelle grandi, primo solo su richiesta; il segnaposto di APP_BUILD lo sostituisce il workflow con data e ora.
-var APP_VER='0.3.25',APP_BUILD='__BUILD__',APP_TAG='ALFA '+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
+var APP_VER='0.3.26',APP_BUILD='__BUILD__',APP_TAG='ALFA '+APP_VER+(APP_BUILD.charAt(0)==='_'?'':' · '+APP_BUILD);
 // Testo dell'avviso di sicurezza: unico per la schermata iniziale (a ogni apertura) e per la scheda «Informazioni e sicurezza» (avvShow in 07-schermo.js).
 var AVV_TXT=['Non è una carta nautica: non usarla per la navigazione né per la sicurezza in mare. Usa carte ufficiali aggiornate e gli strumenti di bordo.','Le profondità possono essere sbagliate, e secche, scogli o ostacoli possono mancare. Nelle zone tratteggiate la profondità è solo ipotizzata.','Posizione GPS, tracce, maree, rotte e stime dei consumi sono solo indicative.'];
 // il testo si scrive nella schermata iniziale subito, prima del resto dell'avvio
@@ -87,4 +87,4 @@ map.zoomIn=function(){return map.setZoom(Math.floor(map.getZoom()*2+0.01)/2+0.5)
 map.zoomOut=function(){return map.setZoom(Math.ceil(map.getZoom()*2-0.01)/2-0.5);};
 var OSM_CRED='<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>';
 if(map.zoomControl&&map.zoomControl.setPosition)map.zoomControl.setPosition('bottomleft'); // zoom in basso a sinistra, in un riquadro (vedi styles.css)
-map.attributionControl.setPrefix(false);map.attributionControl.addAttribution(OSM_CRED);// Satellite Esri: al largo e con molto zoom Esri non ha foto e manda un segnaposto («Map data not yet available»).
+map.attributionControl.setPrefix(false);map.attributionControl.addAttribution(OSM_CRED);

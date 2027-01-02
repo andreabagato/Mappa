@@ -1,88 +1,9 @@
-// Da zoom SAT_Z il tassello si nasconde (si vede lo sfondo blu con i colori di profondità) quando in tutti i suoi punti campione è
-// mare con profondità oltre SAT_DEEP m oppure mare a più di SAT_NEAR m dalla costa. Terra, costa e basso fondale restano con la foto.
-var SAT_Z=14,SAT_DEEP=500,SAT_NEAR=5000,SAT_STEP=500,satT=0;
-function satTileBounds(c){
- var n=Math.pow(2,c.z);
- function lat(y){var r=Math.PI*(1-2*y/n);return 180/Math.PI*Math.atan(0.5*(Math.exp(r)-Math.exp(-r)));}
- return {n:lat(c.y),s:lat(c.y+1),w:c.x/n*360-180,e:(c.x+1)/n*360-180};
-}
-function depthQuick(la,lo){
- if(!T)return null;
- var Ls=['F','M','C'];
- for(var q=0;q<3;q++){
-  var L=Ls[q],s=LV[L].s,st=240*s/960,ti=Math.floor((la-T.lat0)/st),tj=Math.floor((lo-T.lon0)/st),r=store[L+ti+'_'+tj];
-  if(!r||r.st!==1)continue;
-  var g=r.g,i=Math.round((lo-g.lon0)/g.d),j=Math.round((g.lat0-la)/g.d);
-  if(i<0||j<0||i>=N||j>=N)continue;
-  var d=r.depth[j*N+i];return d>0?d:null;
- }
- return null;
-}
-function coastPts(ct){
- if(ct.pts)return ct.pts;
- var g={},cell=0.01;
- function add(la,lo){var k=Math.floor(la/cell)+'_'+Math.floor(lo/cell),a=g[k];if(a)a.push(la,lo);else g[k]=[la,lo];}
- ct.ways.forEach(function(w){
-  var p=w.ll;if(p.length<2)return;
-  var cl=Math.cos(p[0]*Math.PI/180),acc=0;add(p[0],p[1]);
-  for(var i=0;i+3<p.length;i+=2){
-   var la1=p[i],lo1=p[i+1],la2=p[i+2],lo2=p[i+3],dy=(la2-la1)*111320,dx=(lo2-lo1)*111320*cl,len=Math.sqrt(dx*dx+dy*dy),pos=0;
-   while(acc+len-pos>=SAT_STEP){pos+=SAT_STEP-acc;acc=0;var f=len>0?pos/len:0;add(la1+(la2-la1)*f,lo1+(lo2-lo1)*f);}
-   acc+=len-pos;
-  }
-  add(p[p.length-2],p[p.length-1]);
- });
- return ct.pts={g:g,cell:cell};
-}
-function coastNear(la,lo,R){
- var cell=0.01,cl=Math.max(0.2,Math.cos(la*Math.PI/180)),nla=Math.ceil(R/(cell*111320)),nlo=Math.ceil(R/(cell*111320*cl)),
-  ci=Math.floor(la/cell),cj=Math.floor(lo/cell),unk=false,R2=R*R;
- for(var a=ci-nla;a<=ci+nla;a++)for(var b=cj-nlo;b<=cj+nlo;b++){
-  var seen={},las=[a*cell,(a+1)*cell-1e-9],los=[b*cell,(b+1)*cell-1e-9];
-  for(var u=0;u<2;u++)for(var v=0;v<2;v++){
-   var sk=Math.floor(las[u]-T.lat0)+'_'+Math.floor(los[v]-T.lon0);
-   if(seen[sk])continue;seen[sk]=1;
-   var ct=coastTiles[sk];
-   if(!ct){if(coastAvail[sk])unk=true;continue;}
-   var arr=coastPts(ct).g[a+'_'+b];if(!arr)continue;
-   for(var i=0;i<arr.length;i+=2){var dy=(arr[i]-la)*111320,dx=(arr[i+1]-lo)*111320*cl;if(dx*dx+dy*dy<=R2)return true;}
-  }
- }
- return unk?null:false;
-}
-function satDecide(c){
- if(!T||c.z<SAT_Z)return false;
- var b=satTileBounds(c),cy=(b.n+b.s)/2,cx=(b.w+b.e)/2,hd=Math.sqrt(Math.pow((b.n-b.s)*111320,2)+Math.pow((b.e-b.w)*111320*Math.cos(cy*Math.PI/180),2))/2,P=[],shallow=false;
- for(var i=0;i<5;i++)for(var j=0;j<5;j++){
-  var la=b.s+(b.n-b.s)*i/4,lo=b.w+(b.e-b.w)*j/4,d=depthQuick(la,lo);
-  if(d===null)return false;
-  if(d<=SAT_DEEP){shallow=true;P.push(la,lo);}
- }
- if(shallow){
-  // costa entro SAT_NEAR da un punto qualsiasi del tassello? una sola ricerca dal centro (raggio + semidiagonale) basta a escluderlo
-  var any=coastNear(cy,cx,SAT_NEAR+hd+SAT_STEP/2);
-  if(any===null)return false;
-  if(any===true)for(var k=0;k<P.length;k+=2)if(coastNear(P[k],P[k+1],SAT_NEAR)!==false)return false;
- }
- return coastNear(cy,cx,hd+SAT_STEP/2)===false;
-}
-function satApply(el,c){el.style.visibility=satDecide(c)?'hidden':'';}
-var SatLayer=L.TileLayer.extend({createTile:function(c,done){var t=L.TileLayer.prototype.createTile.call(this,c,done);satApply(t,c);return t;}});
-// Satellite spento: serve un accordo con Esri. Il codice resta per poterlo riattivare.
-var sat=new SatLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> | Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community'});
-sat.attivo=false; // per riaccenderlo: true (con account e chiave Esri)
-if(sat.attivo)sat.addTo(map);
-function satRefresh(){
- if(!T||!map.hasLayer(sat))return;
- var z=map.getZoom();if(z<SAT_Z)return;
- for(var k in sat._tiles){var t=sat._tiles[k];if(t.coords.z===z)satApply(t.el,t.coords);}
-}
-function satSched(){if(satT)return;satT=setTimeout(function(){satT=0;satRefresh();},200);}
+// Sfondo: la cartina OpenStreetMap, oppure il colore unico (monocromatico).
 // Regole di tile.openstreetmap.org: solo online e solo le tessere che si guardano (niente scaricamento anticipato); la normale memoria temporanea
 // va lasciata (è richiesta). Nell’app Android non si invia il «Referer»: l’app si identifica col nome nello User-Agent (build-apk.yml).
 var apkNativa=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
 var osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:20,keepBuffer:3,updateInterval:150,updateWhenIdle:false,updateWhenZooming:false,attribution:OSM_CRED,referrerPolicy:apkNativa?'no-referrer':false});
-if(lsGet('isobate_base')==='osm'){map.removeLayer(sat);osm.addTo(map);}
+if(lsGet('isobate_base')==='osm')osm.addTo(map);
 map.createPane('bands').style.zIndex=350;
 var bandOpSaved=lsGet('isobate_bandop');
 map.getPane('bands').style.opacity=(bandOpSaved!==null&&bandOpSaved!==''&&+bandOpSaved>=0&&+bandOpSaved<=100)?(+bandOpSaved/100):0.5;

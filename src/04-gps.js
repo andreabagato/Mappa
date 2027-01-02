@@ -79,7 +79,7 @@ function gpsStop(){
  if(gps.watch!==null){if(gps.watch===GPS_NAT)gpsNatStop();else navigator.geolocation.clearWatch(gps.watch);gps.watch=null;}
  ['dot','acc','arrow','shaft','shaftH','gline'].forEach(function(k){if(gps[k]){map.removeLayer(gps[k]);gps[k]=null;}});
  gps.h=null;gps.lastH=null;bowClear();
- gps.c=null;gps.t=null;gps.last=null;gps.follow=false;gpsFReset();gpsAvvisoApx(null);
+ gps.c=null;gps.t=null;gps.last=null;gps.follow=false;gpsFReset();gpsAvvisoApx(null);if(typeof segAllerta==='function')segAllerta(null);
  if(gps.lock){gps.lock.release().catch(function(){});gps.lock=null;}
  gpsMsg('');gpsUI();
 }

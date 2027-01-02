@@ -52,11 +52,11 @@ function setOrient(o,silent){
  lsSet('isobate_orient',gps.cu?'course':'north');
  if(!silent)wpToast(gps.cu?'Rotta in alto: la mappa ruota e resta centrata su di te. Per esplorare la mappa torna a «Nord in alto».':'Nord in alto: la mappa è ferma.');
 }
-function baseNow(){return map.hasLayer(osm)?'osm':(sat.attivo?'sat':'sand');}
+function baseNow(){return lsGet('isobate_base')==='osm'?'osm':'sand';}
 function baseSet(id){
- if(id==='osm'){if(map.hasLayer(sat))map.removeLayer(sat);if(!map.hasLayer(osm))osm.addTo(map);}
- else{if(map.hasLayer(osm))map.removeLayer(osm);if(sat.attivo&&!map.hasLayer(sat))sat.addTo(map);}
  lsSet('isobate_base',id);
+ netMappa();
+ if(id==='osm'&&netGiu)netAvviso();
 }
 // anteprima della scheda Mappa: disegno di esempio (non è la zona vera) con le scelte attuali
 function mapPrevSvg(){
@@ -100,7 +100,7 @@ function mapPanel(){
  var c1=mapCard('1 · Rotta');
  c1.appendChild(stGrid([['north','Nord in alto'],['course','Rotta in alto']],gps.cu?'course':'north',2,function(){return '';},function(o){setOrient(o);mapRidisegna();}));
  var c2=mapCard('2 · Cartina e colori');
- c2.appendChild(stGrid([sat.attivo?['sat','Satellite']:['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},function(id){baseSet(id);mapRidisegna();}));
+ c2.appendChild(stGrid([['sand','Monocromatico'],['osm','Cartina geografica']],baseNow(),2,function(){return '';},function(id){baseSet(id);mapRidisegna();}));
  stashPut(c2,'g_bands');
  mapSotto(c2,'Tavolozza');
  c2.appendChild(stGrid(BAND_PALS.map(function(q,i){return [i,q.n];}),bandPal,5,function(it){return '<i style="display:block;height:26px;border-radius:5px;margin:0 0 4px;background:'+bandSwatch(BAND_PALS[it[0]])+'"></i>';},function(i){bandApply(i,bandShift,true);mapRidisegna();}));

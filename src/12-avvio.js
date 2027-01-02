@@ -1,8 +1,4 @@
-// ricontrolla il satellite quando arrivano nuovi dati (ogni disegno) e a fine movimento
-map.on('moveend zoomend',satSched);
-var _renderSat=render;render=function(){var r=_renderSat.apply(this,arguments);satSched();return r;};
-
-// Terra color sabbia: un disegno SOTTO le immagini (satellite/OSM), quindi si vede solo dove le immagini mancano (senza rete).
+// Terra color sabbia: un disegno SOTTO le immagini (la cartina), quindi si vede solo dove le immagini mancano (senza rete).
 // Non cambia le funzioni di disegno: le avvolge e riusa le stesse righe di terra già calcolate per la maschera.
 var TERRA='#948d7c',TERRA_Z=6,TERRA_DETT=8,terraSemp=null,terraRec=null,cT=document.createElement('canvas');
 cT.style.cssText='position:absolute;left:0;top:0;pointer-events:none';cT.className='leaflet-zoom-animated';
@@ -123,12 +119,41 @@ function loadIndex(){
  .catch(function(){idxBusy=false;say('Non riesco a caricare i dati della mappa.\nSe manca la rete, riprovo quando torna.');});
 }
 // Al ritorno della rete (o tornando nell'app) si riprova solo ciò che non era stato letto.
-var satKo=false,osmKo=false;
-sat.on('tileerror',function(){satKo=true;});
-osm.on('tileerror',function(){osmKo=true;});
+var osmKo=false;
+// Rete assente o debole: la cartina si toglie (resta il monocromatico, la scelta salvata non cambia) e torna da sola.
+var netGiu=false,netErr=0,netT=0,netProva=0,netEl=null,netElT=0;
+var NET_ICO='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 8.5a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16.2a5 5 0 0 1 6 0M12 20h.01M3 3l18 18"/></svg>';
+function netAvviso(){
+ if(!netEl){netEl=document.createElement('div');netEl.id='netavv';map.getContainer().appendChild(netEl);}
+ netEl.innerHTML=NET_ICO+'<span>Segnale internet debole</span>';netEl.className='on';
+ clearTimeout(netElT);netElT=setTimeout(function(){netEl.className='';},4000);
+}
+function netMappa(){
+ var si=lsGet('isobate_base')==='osm'&&!netGiu;
+ if(si){if(!map.hasLayer(osm))osm.addTo(map);}else if(map.hasLayer(osm))map.removeLayer(osm);
+}
+function netSet(giu){
+ clearTimeout(netT);netErr=0;
+ if(giu===netGiu)return;
+ netGiu=giu;clearInterval(netProva);
+ if(giu){if(lsGet('isobate_base')==='osm')netAvviso();netProva=setInterval(netControlla,20000);}
+ netMappa();
+}
+// mentre la cartina è tolta si prova ogni tanto a leggerne un solo riquadro
+function netControlla(){
+ if(navigator.onLine===false)return;
+ var i=new Image();i.onload=function(){netSet(false);};i.src='https://tile.openstreetmap.org/0/0/0.png?prova='+Date.now();
+}
+// debole: quattro riquadri di fila non arrivati, oppure nessuno entro 15 secondi
+osm.on('tileerror',function(){osmKo=true;if(++netErr>=4)netSet(true);});
+osm.on('tileload',function(){netErr=0;clearTimeout(netT);});
+osm.on('loading',function(){clearTimeout(netT);netT=setTimeout(function(){netSet(true);},15000);});
+osm.on('load',function(){clearTimeout(netT);});
+window.addEventListener('offline',function(){netSet(true);});
+window.addEventListener('online',function(){setTimeout(netControlla,1000);});
+if(navigator.onLine===false)netSet(true);
 function retryNet(){
  if(navigator.onLine===false)return;
- if(satKo){satKo=false;if(map.hasLayer(sat))sat.redraw();}
  if(osmKo){osmKo=false;if(map.hasLayer(osm))osm.redraw();}
  if(!T){loadIndex();return;}
  var k,again=false;
@@ -403,6 +428,58 @@ function segDisegna(){
   // durante la scelta un tocco sul porto lo porta sotto il mirino; altrimenti apre la scheda
   if(scelta)porto.on('click',function(){map.panTo([v[1],v[2]]);});else porto.bindPopup(function(){return segScheda(v);});
  });
+}
+// Avviso generico di area con limiti: da 200 m prima, o se ci si è già dentro. Tutte le aree contano come una sola: si ripete
+// solo dopo essersene allontanati (oltre 250 m, per non ripeterlo a ogni oscillazione del GPS).
+var SEG_AVV_M=200,SEG_AVV_FUORI=250,segAvvSu=false,segAvvEl=null,segAvvT=0,segAvvC=null;
+function segAvvAree(){
+ if(segAvvC&&segAvvC.d===segDati&&segAvvC.z===segDati.z)return segAvvC.l;
+ var l=[],Z=segDati.z||{};
+ function agg(anelli,linee){
+  var t=[90,180,-90,-180];
+  anelli.concat(linee).forEach(function(r){r.forEach(function(p){t=[Math.min(t[0],p[0]),Math.min(t[1],p[1]),Math.max(t[2],p[0]),Math.max(t[3],p[1])];});});
+  l.push({a:anelli,l:linee,b:t});
+ }
+ // stessa scelta del disegno: dove le zone ufficiali sostituiscono il contorno di OpenStreetMap, quello non conta
+ (segDati.a||[]).forEach(function(a){
+  var dec=a[3]&&Z[a[3]];
+  if(dec&&dec.sostituisce){if(new RegExp('zona\\s+'+dec.sostituisce+'(?![a-z])','i').test(a[0]))return;}
+  else if(dec&&(dec.completa||(dec.z||[]).some(function(q){return q[0]==='C';})))return;
+  var r=segAnelli(a[2]);agg(r,r.length?[]:a[2]);
+ });
+ Object.keys(Z).forEach(function(n){Z[n].z.forEach(function(zz){
+  var g=typeof zz[1][0][0]==='number'?[zz[1]]:zz[1];
+  agg(g.map(function(r){return r.concat([r[0]]);}),[]);
+ });});
+ segAvvC={d:segDati,z:segDati.z,l:l};
+ return l;
+}
+// distanza in metri dall’area più vicina (0 dentro); oltre circa 300 m dà Infinity
+function segAvvDist(la,lo){
+ var ky=111320,kx=ky*Math.cos(la*Math.PI/180),my=300/ky,mx=300/kx,m=Infinity,L0=segAvvAree();
+ for(var i=0;i<L0.length;i++){
+  var o=L0[i],b=o.b;
+  if(la<b[0]-my||la>b[2]+my||lo<b[1]-mx||lo>b[3]+mx)continue;
+  if(o.a.length&&segInAnelli([la,lo],o.a))return 0;
+  o.a.concat(o.l).forEach(function(r){for(var j=1;j<r.length;j++){
+   var ax=(r[j-1][1]-lo)*kx,ay=(r[j-1][0]-la)*ky,dx=(r[j][1]-lo)*kx-ax,dy=(r[j][0]-la)*ky-ay,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy||1)));
+   m=Math.min(m,Math.hypot(ax+t*dx,ay+t*dy));
+  }});
+ }
+ return m;
+}
+function segAvvMostra(testo){
+ if(!segAvvEl){segAvvEl=document.createElement('div');segAvvEl.id='areaavv';segAvvEl.setAttribute('role','alert');segAvvEl.addEventListener('click',function(e){e.stopPropagation();segAvvEl.className='';});map.getContainer().appendChild(segAvvEl);}
+ segAvvEl.textContent=testo;segAvvEl.className='on';
+ clearTimeout(segAvvT);segAvvT=setTimeout(function(){segAvvEl.className='';},8000);
+}
+function segAllerta(c){
+ if(!c){segAvvSu=false;if(segAvvEl)segAvvEl.className='';return;}
+ if(!segDati||!segDati.z)return;
+ var d=segAvvDist(c.latitude,c.longitude);
+ if(d<=SEG_AVV_M){
+  if(!segAvvSu){segAvvSu=true;segAvvMostra(d===0?'⚠ Sei in un’area con limiti':'⚠ Stai entrando in un’area con limiti');}
+ }else if(d>SEG_AVV_FUORI&&!(c.accuracy>50))segAvvSu=false; // una posizione approssimata non riarma l’avviso
 }
 function segCarica(){
  if(segStato)return;segStato=1;
